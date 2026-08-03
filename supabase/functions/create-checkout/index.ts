@@ -52,6 +52,11 @@ Deno.serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
+      // Account uses Stripe Managed Payments (Stripe = merchant of record), which
+      // handles VAT/sales tax. Managed Payments requires automatic tax enabled.
+      // Zero+ carries a tax code (set on the product / preset category) so Stripe
+      // can compute tax; £2.99 is treated as tax-inclusive.
+      automatic_tax: { enabled: true },
       line_items: [{ price: PRICE, quantity: 1 }],
       ...(existingCustomer ? { customer: existingCustomer } : { customer_email: user.email }),
       client_reference_id: user.id,

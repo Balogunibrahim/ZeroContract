@@ -16,6 +16,8 @@ import OnboardingWelcome from "./components/OnboardingWelcome";
 import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
+import NotificationsPanel from "./components/NotificationsPanel";
+import { buildNudges } from "./lib/nudges";
 import { estimateTax } from "./utils/taxUtils";
 import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
 
@@ -46,7 +48,7 @@ function Spinner() {
 }
 
 // Sticky top bar with the logo, carried across every screen
-function TopBar({ firstName, onProfile }) {
+function TopBar({ firstName, onProfile, onBell, hasUnread }) {
   const initial = (firstName || "?").charAt(0).toUpperCase();
   return (
     <div
@@ -72,7 +74,9 @@ function TopBar({ firstName, onProfile }) {
       >
         <LogoLockup size={26} />
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
+          <button
+            onClick={onBell}
+            aria-label={hasUnread ? "Notifications, new items" : "Notifications"}
             style={{
               position: "relative",
               width: 38,
@@ -83,22 +87,25 @@ function TopBar({ firstName, onProfile }) {
               display: "grid",
               placeItems: "center",
               color: UI.inkSoft,
+              cursor: "pointer",
             }}
           >
             <Bell size={18} strokeWidth={1.9} />
-            <span
-              style={{
-                position: "absolute",
-                top: 8,
-                right: 9,
-                width: 7,
-                height: 7,
-                borderRadius: "50%",
-                background: UI.gold,
-                border: `1.5px solid ${UI.bg}`,
-              }}
-            />
-          </div>
+            {hasUnread && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: 8,
+                  right: 9,
+                  width: 7,
+                  height: 7,
+                  borderRadius: "50%",
+                  background: UI.gold,
+                  border: `1.5px solid ${UI.bg}`,
+                }}
+              />
+            )}
+          </button>
           <button
             onClick={onProfile}
             aria-label="Profile"
@@ -203,6 +210,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [saveError, setSaveError] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [idleWarning, setIdleWarning] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedNudges, setDismissedNudges] = useState(() => new Set());
   const resetIdle = useRef(() => {});
 
   // Sign out for security when the app stays in the background a while. A short
@@ -563,6 +572,15 @@ function MainApp({ session, onShowPrivacy, offline }) {
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [employers, enriched]);
 
+  // Notification nudges derived from the numbers we already have.
+  const allNudges = useMemo(
+    () => buildNudges(enriched, { today, nextPayday, nextShift }),
+    [enriched, today, nextPayday, nextShift]
+  );
+  const nudges = allNudges.filter((n) => !dismissedNudges.has(n.id));
+  const dismissNudge = (id) => setDismissedNudges((prev) => new Set(prev).add(id));
+  const openNudgeTab = (tab) => { setActiveTab(tab); setNotifOpen(false); };
+
   if (!loaded) return <Spinner />;
 
   if (loadError) {
@@ -584,7 +602,21 @@ function MainApp({ session, onShowPrivacy, offline }) {
 
   return (
     <div style={{ minHeight: "100vh", background: COLORS.paper, textAlign: "left", fontFamily: "'Inter', -apple-system, sans-serif" }}>
-      <TopBar firstName={profile?.first_name || ""} onProfile={() => setActiveTab("profile")} />
+      <TopBar
+        firstName={profile?.first_name || ""}
+        onProfile={() => setActiveTab("profile")}
+        onBell={() => setNotifOpen((v) => !v)}
+        hasUnread={nudges.length > 0}
+      />
+
+      {notifOpen && (
+        <NotificationsPanel
+          nudges={nudges}
+          onNavigate={openNudgeTab}
+          onDismiss={dismissNudge}
+          onClose={() => setNotifOpen(false)}
+        />
+      )}
 
       {offline && (
         <div style={{ background: "#C2543F", color: "white", padding: "8px 16px", textAlign: "center", fontSize: 12.5, fontFamily: "'Inter', sans-serif" }}>
