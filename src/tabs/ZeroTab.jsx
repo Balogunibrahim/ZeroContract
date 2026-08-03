@@ -93,7 +93,7 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onSaveUsage }) {
+export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onSaveUsage, onUpgrade }) {
   const greeting = `Evening${firstName ? `, ${firstName}` : ""}. Ask me anything about your shifts, pay, or tax.`;
   const [messages, setMessages] = useState([{ from: "zero", text: greeting }]);
   const [input, setInput] = useState("");
@@ -198,7 +198,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
                 {m.text}
                 {m.bars && <Bars bars={m.bars} />}
                 {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: 6 }}>{m.caption}</div>}
-                {m.upgrade && <div style={{ marginTop: 12, background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: 10, borderRadius: 11, cursor: "pointer" }}>Go Zero+</div>}
+                {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: 12, background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: 10, borderRadius: 11, cursor: "pointer" }}>Go Zero+</div>}
               </div>
             </div>
           )
@@ -230,7 +230,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
           </button>
         </form>
         <div style={{ textAlign: "center", fontSize: 10.5, color: COLORS.label, marginTop: 8 }}>
-          {isPlus ? "Zero+ · unlimited · estimates, not advice" : (<>{remaining} free question{remaining === 1 ? "" : "s"} left this month · <span style={{ color: COLORS.brand }}>Go Zero+ for unlimited</span></>)}
+          {isPlus ? "Zero+ · unlimited · estimates, not advice" : (<>{remaining} free question{remaining === 1 ? "" : "s"} left this month · <span onClick={() => onUpgrade && onUpgrade()} style={{ color: COLORS.brand, cursor: "pointer", fontWeight: 600 }}>Go Zero+ for unlimited</span></>)}
         </div>
       </div>
     </div>

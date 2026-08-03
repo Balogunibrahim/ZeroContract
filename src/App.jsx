@@ -13,6 +13,7 @@ import TravelTab from "./tabs/TravelTab";
 import ProfileTab from "./tabs/ProfileTab";
 import ZeroTab from "./tabs/ZeroTab";
 import OnboardingWelcome from "./components/OnboardingWelcome";
+import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
 import { estimateTax } from "./utils/taxUtils";
@@ -343,6 +344,55 @@ function MainApp({ session, onShowPrivacy, offline }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [paywallReason, setPaywallReason] = useState("");
+  const [upgradeToast, setUpgradeToast] = useState("");
+  const openPaywall = (reason) => { setPaywallReason(reason || ""); setShowPaywall(true); };
+
+  const manageBilling = async () => {
+    try {
+      const { data } = await supabase.functions.invoke("billing-portal", { body: {} });
+      if (data?.url) { window.location.href = data.url; return; }
+      setUpgradeToast(data?.message || "Couldn't open billing right now.");
+      setTimeout(() => setUpgradeToast(""), 5000);
+    } catch {
+      setUpgradeToast("Couldn't open billing right now.");
+      setTimeout(() => setUpgradeToast(""), 5000);
+    }
+  };
+
+  const refreshProfile = async () => {
+    const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
+    if (data) setProfile(data);
+    return data;
+  };
+
+  // Handle the return from Stripe Checkout (?checkout=success|cancel). The webhook
+  // may lag a second or two, so poll the profile until zeroPlus flips on.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("checkout");
+    if (!result) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (result !== "success") return;
+    let tries = 0;
+    const poll = async () => {
+      tries += 1;
+      const p = await refreshProfile();
+      if (p?.settings?.zeroPlus) {
+        setUpgradeToast("You're on Zero+ 🎉 Unlimited Zero and the payslip checker are unlocked.");
+        setTimeout(() => setUpgradeToast(""), 6000);
+      } else if (tries < 6) {
+        setTimeout(poll, 1500);
+      } else {
+        setUpgradeToast("Payment received — your Zero+ access will appear shortly.");
+        setTimeout(() => setUpgradeToast(""), 6000);
+      }
+    };
+    poll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const resetFormState = () => {
     setEditingShift(null);
     setSaveError("");
@@ -568,9 +618,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
           nextPayday={nextPayday}
           profile={profile}
           onSaveUsage={(next) => saveProfile({ settings: { ...(profile?.settings || {}), zero: next } })}
+          onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
         />
       )}
-      {activeTab === "money" && <MoneyTab profile={profile} taxEstimate={taxEstimate} baselineEarnings={allEarnings} shifts={enriched} employers={employerOptions} />}
+      {activeTab === "money" && <MoneyTab profile={profile} taxEstimate={taxEstimate} baselineEarnings={allEarnings} shifts={enriched} employers={employerOptions} onUpgrade={() => openPaywall("Catch underpayment against the shifts you logged.")} />}
       {activeTab === "travel" && <TravelTab shiftsWithTravel={shiftsWithTravel} totalTravelCost={totalTravelCost} totalEarnings={allEarnings} totalHours={totalHours} />}
       {activeTab === "profile" && (
         <ProfileTab
@@ -579,6 +630,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onSave={saveProfile}
           onShowPrivacy={onShowPrivacy}
           onLogout={() => supabase.auth.signOut()}
+          onUpgrade={() => openPaywall("Unlock unlimited Zero and the payslip checker.")}
+          onManageBilling={manageBilling}
         />
       )}
 
@@ -594,6 +647,14 @@ function MainApp({ session, onShowPrivacy, offline }) {
       )}
 
       <BottomNav active={activeTab} onChange={setActiveTab} />
+
+      {showPaywall && <Paywall reason={paywallReason} onClose={() => setShowPaywall(false)} />}
+
+      {upgradeToast && (
+        <div style={{ position: "fixed", left: "50%", bottom: "calc(90px + env(safe-area-inset-bottom,0px))", transform: "translateX(-50%)", zIndex: 70, maxWidth: 420, width: "calc(100% - 32px)", background: UI.deep, color: "#fff", borderRadius: 14, padding: "13px 16px", fontFamily: UIFONT.body, fontSize: 13.5, lineHeight: 1.4, boxShadow: "0 14px 34px -12px rgba(0,0,0,0.5)", textAlign: "center" }}>
+          {upgradeToast}
+        </div>
+      )}
 
       {showForm && (
         <AddShiftForm

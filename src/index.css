@@ -143,6 +143,12 @@ button {
 .zc-spin-i {
   animation: zc-spin 0.8s linear infinite;
 }
+
+/* Upgrade sheet slide-up */
+@keyframes zc-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
 .zc-spinner {
   width: 36px;
   height: 36px;

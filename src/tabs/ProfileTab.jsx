@@ -18,7 +18,8 @@ import {
 import { attachAutocomplete } from "../utils/mapsUtils";
 import { COLORS, FONTS, ScreenLabel, cardStyle, formatMoney, LogoMark } from "../theme";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onUpgrade, onManageBilling }) {
+  const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
   const lastName = profile?.last_name || "";
@@ -143,6 +144,28 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
       {/* ACCOUNT */}
       <Section title="Account">
         <Row icon={SettingsIcon} title="Preferences" subtitle={prefsSub} onClick={() => setModal("prefs")} right={<ChevronRight size={18} color={COLORS.label} />} first />
+      </Section>
+
+      <Section title="Subscription">
+        {isPlus ? (
+          <Row
+            icon={CreditCard}
+            title="Zero+ · active"
+            subtitle="Manage or cancel your subscription"
+            onClick={() => onManageBilling && onManageBilling()}
+            right={<ChevronRight size={18} color={COLORS.label} />}
+            first
+          />
+        ) : (
+          <Row
+            icon={CreditCard}
+            title="Go Zero+"
+            subtitle="Unlimited Zero + payslip checker · £2.99/mo"
+            onClick={() => onUpgrade && onUpgrade()}
+            right={<span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, color: COLORS.deep, background: COLORS.gold, padding: "3px 7px", borderRadius: 7 }}>ZERO+</span>}
+            first
+          />
+        )}
       </Section>
 
       {/* Sign out */}

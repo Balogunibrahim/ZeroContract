@@ -17,9 +17,10 @@ const REGION_LABEL = {
   scotland: "Scotland",
 };
 
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts, employers }) {
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts, employers, onUpgrade }) {
   const [showCompare, setShowCompare] = useState(false);
   const [showPayslip, setShowPayslip] = useState(false);
+  const isPlus = !!profile?.settings?.zeroPlus;
 
   const gross = taxEstimate ? taxEstimate.grossEarnings : 0;
   const takeHome = taxEstimate ? taxEstimate.estimatedTakeHome : 0;
@@ -130,7 +131,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
 
       {/* Payslip checker CTA (Zero+) */}
       <button
-        onClick={() => setShowPayslip(true)}
+        onClick={() => (isPlus ? setShowPayslip(true) : (onUpgrade && onUpgrade()))}
         style={{ ...cardStyle, borderRadius: 20, width: "100%", display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer", textAlign: "left", marginTop: 12 }}
       >
         <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
