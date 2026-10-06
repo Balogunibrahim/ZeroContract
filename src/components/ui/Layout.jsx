@@ -5,9 +5,10 @@ import { cx, space } from "./cx";
  * room for the bottom navigation. Desktop gets a wider column, not a
  * different layout (spec).
  * size: "narrow" (560) | "default" (720) | "wide" (1040). nav: reserve space
- * for the bottom navigation.
+ * for the bottom navigation. Renders a <div> by default because the app
+ * shell (components/layout/AppShell) owns the page's <main> landmark.
  */
-export function Page({ size = "default", nav = true, as = "main", className, children, ...rest }) {
+export function Page({ size = "default", nav = true, as = "div", className, children, ...rest }) {
   const Tag = as;
   return (
     <Tag className={cx("zc-page", size !== "default" && `zc-page--${size}`, !nav && "zc-page--no-nav", className)} {...rest}>
