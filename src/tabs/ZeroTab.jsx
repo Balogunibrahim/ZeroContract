@@ -1,17 +1,16 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
+import { readFunctionError } from "../lib/functionErrors";
 import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
-const FREE_LIMIT = 10;
-function monthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
+// The free allowance (10 a month) is counted and enforced by the zero Edge
+// Function. This screen only displays what the server reports.
+const UPGRADE_TEXT = "You've used your 10 free questions this month. Go Zero+ for unlimited answers, plus the payslip checker and tax co-pilot.";
 
 // Per-employer real rate (after travel), used both for context and the fallback chart.
 function employerRates(shifts) {
@@ -93,17 +92,30 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onSaveUsage, onUpgrade }) {
+export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade }) {
   const greeting = `Evening${firstName ? `, ${firstName}` : ""}. Ask me anything about your shifts, pay, or tax.`;
   const [messages, setMessages] = useState([{ from: "zero", text: greeting }]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const scrollRef = useRef(null);
 
-  const isPlus = !!profile?.settings?.zeroPlus;
-  const usage = profile?.settings?.zero || { month: monthKey(), count: 0 };
-  const [count, setCount] = useState(usage.month === monthKey() ? usage.count : 0);
-  const remaining = Math.max(0, FREE_LIMIT - count);
+  // Server reported state. null = not loaded yet.
+  const [serverPlus, setServerPlus] = useState(null);
+  const [remaining, setRemaining] = useState(null);
+  const isPlus = serverPlus ?? !!profile?.settings?.zeroPlus;
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.functions
+      .invoke("zero", { body: { action: "usage" } })
+      .then(({ data }) => {
+        if (cancelled || !data || typeof data.plus !== "boolean") return;
+        setServerPlus(data.plus);
+        setRemaining(data.plus ? null : data.remaining);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -146,28 +158,41 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
     setMessages((m) => [...m, { from: "user", text: q }]);
     setInput("");
 
-    // Free-tier cap: 10 questions a month unless the user is on Zero+.
-    if (!isPlus && remaining <= 0) {
-      setMessages((m) => [...m, { from: "zero", upgrade: true, text: "You've used your 10 free questions this month. Go Zero+ for unlimited answers, plus the payslip checker and tax co-pilot." }]);
+    // Shortcut when the server already told us the allowance is used up.
+    // The server enforces the limit regardless of what this screen thinks.
+    if (!isPlus && remaining === 0) {
+      setMessages((m) => [...m, { from: "zero", upgrade: true, text: UPGRADE_TEXT }]);
       return;
-    }
-    if (!isPlus) {
-      const next = { month: monthKey(), count: count + 1 };
-      setCount(next.count);
-      onSaveUsage && onSaveUsage(next);
     }
     setTyping(true);
 
     try {
       const { data, error } = await supabase.functions.invoke("zero", { body: { message: q, history, context: buildContext() } });
+      if (error) {
+        const { status, body } = await readFunctionError(error);
+        if (status === 402) {
+          setTyping(false);
+          setServerPlus(false);
+          setRemaining(0);
+          setMessages((m) => [...m, { from: "zero", upgrade: true, text: body?.reply || UPGRADE_TEXT }]);
+          return;
+        }
+        if (status === 401) {
+          setTyping(false);
+          setMessages((m) => [...m, { from: "zero", text: body?.reply || "Please sign in again." }]);
+          return;
+        }
+        throw error;
+      }
       setTyping(false);
-      if (error) throw error;
+      if (typeof data?.plus === "boolean") setServerPlus(data.plus);
+      if (typeof data?.remaining === "number") setRemaining(data.remaining);
       if (data?.reply) {
         setMessages((m) => [...m, { from: "zero", text: data.reply }]);
         return;
       }
       throw new Error("empty");
-    } catch (_e) {
+    } catch {
       // Offline / not-configured fallback: answer from data locally.
       const a = localAnswer(q, ctx);
       setTyping(false);
@@ -230,7 +255,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
           </button>
         </form>
         <div style={{ textAlign: "center", fontSize: 10.5, color: COLORS.label, marginTop: 8 }}>
-          {isPlus ? "Zero+ · unlimited · estimates, not advice" : (<>{remaining} free question{remaining === 1 ? "" : "s"} left this month · <span onClick={() => onUpgrade && onUpgrade()} style={{ color: COLORS.brand, cursor: "pointer", fontWeight: 600 }}>Go Zero+ for unlimited</span></>)}
+          {isPlus ? "Zero+ · unlimited · estimates, not advice" : (<>{remaining == null ? "Free questions this month" : `${remaining} free question${remaining === 1 ? "" : "s"} left this month`} · <span onClick={() => onUpgrade && onUpgrade()} style={{ color: COLORS.brand, cursor: "pointer", fontWeight: 600 }}>Go Zero+ for unlimited</span></>)}
         </div>
       </div>
     </div>
