@@ -72,6 +72,9 @@
 .zc-btn--tertiary:hover:not(:disabled) { background: var(--zc-color-accent-soft); }
 .zc-btn--danger { background: var(--zc-color-danger-bg); color: var(--zc-color-danger); }
 .zc-btn--danger:hover:not(:disabled) { border-color: var(--zc-color-danger); }
+/* Button placed on the deep green hero card */
+.zc-btn--on-hero { background: transparent; color: var(--zc-color-on-hero); border-color: rgba(255, 255, 255, 0.35); }
+.zc-btn--on-hero:hover:not(:disabled) { border-color: var(--zc-color-on-hero); background: rgba(255, 255, 255, 0.06); }
 .zc-btn__spinner { width: 18px; height: 18px; border-width: 2px; border-color: currentColor; border-top-color: transparent; }
 
 .zc-icon-btn {
@@ -155,7 +158,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   padding: var(--zc-space-6);
 }
 .zc-card--hero .zc-eyebrow, .zc-card--hero .zc-text-muted { color: var(--zc-color-on-hero-muted); }
-.zc-card--hero .zc-money, .zc-card--hero .zc-h1, .zc-card--hero .zc-h2, .zc-card--hero .zc-h3 { color: var(--zc-color-on-hero); }
+.zc-card--hero .zc-money, .zc-card--hero .zc-display, .zc-card--hero .zc-h1, .zc-card--hero .zc-h2, .zc-card--hero .zc-h3 { color: var(--zc-color-on-hero); }
 .zc-card--interactive {
   display: block; width: 100%; text-align: left; font: inherit; cursor: pointer;
   transition: border-color var(--zc-duration-fast) var(--zc-ease);

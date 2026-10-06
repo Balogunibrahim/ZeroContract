@@ -509,7 +509,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // All money maths lives in src/lib/finance (pure, tested functions).
   const enriched = useMemo(() => enrichShifts(shifts), [shifts]);
   const {
-    past, future, totalEarned, totalUnpaid, nextPayday, nextShift,
+    past, future, totalEarned, totalUnpaid, nextPayday,
     allEarnings, totalTravelCost, totalHours,
   } = summariseShifts(enriched, today);
   const taxEstimate = taxEstimateForShifts(enriched, profile, today); // current UK tax year only
@@ -558,14 +558,11 @@ function MainApp({ session, onShowPrivacy, offline }) {
       {activeTab === "home" && (
         <HomeTab
           firstName={profile?.first_name || ""}
-          homeAddress={profile?.home_address || ""}
-          totalEarned={totalEarned}
-          upcomingCount={future.length}
-          totalUnpaid={totalUnpaid}
-          nextPayday={nextPayday}
-          taxEstimate={taxEstimate}
-          nextShift={nextShift}
-          onSeeBreakdown={() => setActiveTab("money")}
+          shifts={enriched}
+          weekStart={profile?.settings?.weekStart || "Mon"}
+          onAddShift={openAddShift}
+          onViewShift={openEditShift}
+          onNavigate={setActiveTab}
         />
       )}
       {activeTab === "planner" && (
