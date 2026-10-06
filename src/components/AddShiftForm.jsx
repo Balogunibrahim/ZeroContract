@@ -1,50 +1,82 @@
-import { useState, useEffect, useRef } from "react";
-import { X, CalendarPlus } from "lucide-react";
+// Add / edit shift (ZC 050: fast shift entry).
+// Employer, date, start and end come first; a returning user gets their last
+// employer with its known rate, times, workplace and travel already filled.
+// The live estimate sits beside the primary button so it is visible before
+// saving. Everything optional lives under "More details".
+// Saving still goes through App.jsx handleSave with the same payload shape.
+import { useState, useEffect, useRef, useMemo } from "react";
+import { CalendarPlus, ChevronDown, MoonStar, Plus } from "lucide-react";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { downloadShiftICS } from "../utils/calendar";
-import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
-import { calcHours, realHourlyRate } from "../lib/finance/shifts";
+import { Sheet, Button, Input, MoneyInput, Select, DateInput, TimeInput, Textarea, MoneyDisplay } from "./ui";
+import { calcHours, shiftEarnings, realHourlyRate } from "../lib/finance/shifts";
 import { todayISO } from "../lib/finance/dates";
-
-const flabel = {
-  fontFamily: FONTS.body,
-  fontSize: 10,
-  fontWeight: 600,
-  letterSpacing: 1,
-  textTransform: "uppercase",
-  color: COLORS.label,
-  display: "block",
-  marginBottom: 7,
-};
-
-function money(n) {
-  return (Number(n) || 0).toFixed(2);
-}
+import { formatAmount, formatHours } from "../lib/format";
+import {
+  recentEmployers, initialNewShift, formFromShift, applyEmployer, quickDates,
+} from "../lib/shiftDefaults";
 
 const MODES = [
   { id: "driving", label: "Drive" },
   { id: "transit", label: "Bus / train" },
   { id: "walking", label: "Walk" },
 ];
+const OTHER = "__other";
+const NEW = "__new";
+const FORM_ID = "zc-shift-form";
+const newId = () => ((typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()));
 
-export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddress, employers = [], onAddEmployer, onSave, onClose, saving, saveError }) {
-  const [form, setForm] = useState({
-    date: todayISO(),
-    start: "09:00",
-    end: "17:00",
-    rate: "",
-    payday: "",
-    paid: false,
-    notes: "",
-    travelCost: "0",
-    workAddress: lastWorkAddress || "",
-    travelMode: "driving",
-    employer: "",
-  });
+function Chip({ pressed, onClick, children, ...rest }) {
+  return (
+    <button type="button" className="zc-chip" aria-pressed={pressed} onClick={onClick} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+/** Live estimate shown next to the primary button. */
+export function ShiftEstimate({ hours, rate, travel }) {
+  if (!(rate > 0)) {
+    return <p className="zc-shift-estimate zc-shift-estimate--empty">Add an hourly rate to see what this shift pays.</p>;
+  }
+  const gross = shiftEarnings(hours, rate);
+  const real = realHourlyRate(gross, travel, hours);
+  return (
+    <div className="zc-shift-estimate" aria-live="polite">
+      <div>
+        <p className="zc-eyebrow">This shift pays</p>
+        <MoneyDisplay amount={gross} size="lg" />
+      </div>
+      <p className="zc-shift-estimate__detail zc-num">
+        {formatHours(hours)} × {formatAmount(rate)}/h · before tax
+        {travel > 0 && (
+          <>
+            <br />
+            {formatAmount(travel)} travel · {formatAmount(real)}/h real rate
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddress, shifts = [], employers = [], onAddEmployer, onSave, onClose, saving, saveError }) {
+  const today = todayISO();
+  const editing = !!editingShift;
+  const [form, setForm] = useState(() =>
+    editing ? formFromShift(editingShift) : initialNewShift({ shifts, employers, today, lastWorkAddress }),
+  );
+  const touched = useRef(new Set());
+  const recent = useMemo(() => recentEmployers(shifts, employers, 4), [shifts, employers]);
+  const [pickerOpen, setPickerOpen] = useState(() => recent.length === 0 || (editing && !!form.employer && !recent.some((e) => e.name === form.employer)));
+  const [moreOpen, setMoreOpen] = useState(editing);
+  const [rateError, setRateError] = useState("");
+  // Rate shows up front when we don't know it; once shown it stays put.
+  const [rateUpFront, setRateUpFront] = useState(() => !(parseFloat(form.rate) > 0));
+
   const [estBusy, setEstBusy] = useState(false);
   const [estError, setEstError] = useState("");
   const [estInfo, setEstInfo] = useState("");
-  const [distanceKm, setDistanceKm] = useState(null);
   const [addingEmp, setAddingEmp] = useState(false);
   const [newEmp, setNewEmp] = useState({ name: "", rate: "" });
   const [empErr, setEmpErr] = useState("");
@@ -52,33 +84,19 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const workAddressRef = useRef(null);
 
   useEffect(() => {
-    attachAutocomplete(workAddressRef.current, (address) =>
-      setForm((f) => ({ ...f, workAddress: address }))
-    );
-  }, []);
+    if (moreOpen) attachAutocomplete(workAddressRef.current, (address) => setForm((f) => ({ ...f, workAddress: address })));
+  }, [moreOpen]);
 
-  useEffect(() => {
-    if (editingShift) {
-      setForm({
-        date: editingShift.date,
-        start: editingShift.start,
-        end: editingShift.end,
-        rate: String(editingShift.rate),
-        payday: editingShift.payday || "",
-        paid: editingShift.paid,
-        notes: editingShift.notes || "",
-        travelCost: String(editingShift.travelCost || 0),
-        workAddress: editingShift.workAddress || "",
-        travelMode: editingShift.travelMode || "driving",
-        employer: editingShift.employer || "",
-      });
-      setDistanceKm(editingShift.distanceKm || null);
-    }
-  }, [editingShift]);
+  const set = (patch) => {
+    Object.keys(patch).forEach((k) => touched.current.add(k));
+    setForm((f) => ({ ...f, ...patch }));
+  };
 
-  const selectEmployer = (name) => {
-    const emp = employers.find((e) => e.name === name);
-    setForm((f) => ({ ...f, employer: name, ...(emp ? { rate: String(emp.rate) } : {}) }));
+  const chooseEmployer = (name) => {
+    const next = applyEmployer(form, name, { shifts, employers, touched: touched.current, rateOnly: editing });
+    setForm(next);
+    if (!(parseFloat(next.rate) > 0)) setRateUpFront(true);
+    setRateError("");
   };
 
   const saveNewEmployer = async () => {
@@ -92,13 +110,13 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
       return;
     }
     setEmpBusy(true);
-    const id = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
     try {
-      await onAddEmployer({ id, name, rate });
-      setForm((f) => ({ ...f, employer: name, rate: String(rate) }));
+      await onAddEmployer({ id: newId(), name, rate });
+      setForm((f) => ({ ...applyEmployer(f, name, { shifts, employers, touched: touched.current, rateOnly: editing }), rate: String(rate) }));
       setNewEmp({ name: "", rate: "" });
       setAddingEmp(false);
-    } catch (err) {
+      setRateError("");
+    } catch {
       setEmpErr("Couldn't save that employer. Try again.");
     }
     setEmpBusy(false);
@@ -107,28 +125,20 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const handleEstimate = async () => {
     setEstError("");
     setEstInfo("");
-    if (!homeAddress) {
-      setEstError("Add your home address in Settings first, then come back here.");
-      return;
-    }
-    if (!form.workAddress.trim()) {
-      setEstError("Type the workplace address first.");
-      return;
-    }
+    if (!homeAddress) { setEstError("Add your home address in Settings first, then come back here."); return; }
+    if (!form.workAddress.trim()) { setEstError("Type the workplace address first."); return; }
     setEstBusy(true);
     try {
       const result = await getDistance(homeAddress, form.workAddress.trim(), form.travelMode);
-      setDistanceKm(result.distanceKm);
       const cost = estimateTravelCost(result.distanceKm, form.travelMode, result.fare);
       if (cost != null) {
-        setForm((f) => ({ ...f, travelCost: String(cost) }));
-        if (form.travelMode === "walking") {
-          setEstInfo(result.distanceKm + " km each way, about " + result.durationText + " on foot. No travel cost.");
-        } else {
-          setEstInfo(result.distanceKm + " km each way, about " + result.durationText + ". Round trip estimate filled in below.");
-        }
+        set({ travelCost: String(cost), distanceKm: result.distanceKm });
+        setEstInfo(form.travelMode === "walking"
+          ? `${result.distanceKm} km each way, about ${result.durationText} on foot. No travel cost.`
+          : `${result.distanceKm} km each way, about ${result.durationText}. Round trip estimate filled in below.`);
       } else {
-        setEstInfo(result.distanceKm + " km each way, about " + result.durationText + ". Google doesn't know the fare here, so type your usual return fare into Travel cost.");
+        set({ distanceKm: result.distanceKm });
+        setEstInfo(`${result.distanceKm} km each way, about ${result.durationText}. Google doesn't know the fare here, so type your usual return fare into Travel cost.`);
       }
     } catch (err) {
       setEstError(err.message || "Something went wrong looking that up.");
@@ -139,404 +149,200 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const hours = calcHours(form.start, form.end);
   const rate = parseFloat(form.rate) || 0;
   const travel = parseFloat(form.travelCost) || 0;
-  const gross = hours * rate;
-  const takeHome = gross - travel;
-  const realRate = realHourlyRate(gross, travel, hours);
+  const overnight = form.start && form.end && form.end < form.start;
+  const showRateUpFront = rateUpFront || !(rate > 0);
 
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const submit = (e) => {
+    e?.preventDefault();
+    if (!(rate > 0)) {
+      setRateError("Enter the hourly rate for this shift.");
+      setRateUpFront(true);
+      return;
+    }
+    onSave({ ...form });
+  };
+
+  const summary = [
+    rate > 0 && `${formatAmount(rate)}/h`,
+    travel > 0 && `${formatAmount(travel)} travel`,
+    form.workAddress && "workplace set",
+    form.payday && "payday set",
+    form.paid && "paid",
+    form.notes && "notes",
+  ].filter(Boolean).join(" · ");
+
+  const inRecent = recent.some((e) => e.name === form.employer);
+  const selectValue = form.employer && !employers.some((e) => e.name === form.employer) ? OTHER : form.employer;
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(11,33,25,0.55)",
-        backdropFilter: "blur(2px)",
-        WebkitBackdropFilter: "blur(2px)",
-        zIndex: 60,
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "flex-end",
-        fontFamily: FONTS.body,
-      }}
-      onClick={onClose}
+    <Sheet
+      open
+      onClose={onClose}
+      title={editing ? "Edit shift" : "Add shift"}
+      className="zc-dialog--form"
+      footer={
+        <>
+          <ShiftEstimate hours={hours} rate={rate} travel={travel} />
+          {saveError && <p className="zc-field__error" role="alert">{saveError}</p>}
+          <Button type="submit" form={FORM_ID} block size="lg" raised loading={saving}>
+            {editing ? "Save changes" : "Add shift"}
+          </Button>
+        </>
+      }
     >
-      <style>{`
-        .asf-inp{width:100%;padding:12px 14px;border:1px solid ${COLORS.border};border-radius:13px;
-          background:var(--zc-card);font-family:'Inter',sans-serif;font-size:15px;color:${COLORS.ink};outline:none;
-          box-sizing:border-box;transition:border-color .15s,box-shadow .15s}
-        .asf-inp:focus{border-color:${COLORS.brand};box-shadow:0 0 0 3px rgba(10,123,87,.12)}
-        .asf-body::-webkit-scrollbar{display:none}
-      `}</style>
+      <form id={FORM_ID} onSubmit={submit} noValidate className="zc-shift-form">
+        {/* 1. Employer */}
+        <fieldset className="zc-fieldset">
+          <legend className="zc-field__label">Employer</legend>
+          {recent.length > 0 && (
+            <div className="zc-chip-row">
+              {recent.map((e) => (
+                <Chip key={e.name} pressed={!pickerOpen && form.employer === e.name} onClick={() => { setPickerOpen(false); setAddingEmp(false); chooseEmployer(e.name); }}>
+                  {e.name}
+                </Chip>
+              ))}
+              <Chip pressed={pickerOpen || (!!form.employer && !inRecent)} onClick={() => setPickerOpen(true)}>
+                Other
+              </Chip>
+            </div>
+          )}
+          {(pickerOpen || recent.length === 0) && !addingEmp && (
+            <Select
+              label={recent.length ? "Choose employer" : "Employer"}
+              className="zc-visually-hidden-label"
+              value={selectValue}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === NEW) { setEmpErr(""); setAddingEmp(true); }
+                else if (v !== OTHER) chooseEmployer(v);
+              }}
+            >
+              <option value="">No employer / one off</option>
+              {selectValue === OTHER && <option value={OTHER}>{form.employer}</option>}
+              {employers.map((e) => (
+                <option key={e.id || e.name} value={e.name}>{e.name} · £{e.rate}/h</option>
+              ))}
+              <option value={NEW}>+ Add new employer…</option>
+            </Select>
+          )}
+          {addingEmp && (
+            <div className="zc-subform">
+              <Input label="Employer name" value={newEmp.name} onChange={(e) => setNewEmp((n) => ({ ...n, name: e.target.value }))} autoFocus />
+              <MoneyInput label="Hourly rate" value={newEmp.rate} onChange={(e) => setNewEmp((n) => ({ ...n, rate: e.target.value }))} placeholder="12.50" error={empErr || undefined} />
+              <div className="zc-subform__actions">
+                <Button onClick={saveNewEmployer} loading={empBusy} iconLeft={<Plus size={18} aria-hidden="true" />}>Save employer</Button>
+                <Button variant="tertiary" onClick={() => { setAddingEmp(false); setEmpErr(""); setNewEmp({ name: "", rate: "" }); }}>Cancel</Button>
+              </div>
+            </div>
+          )}
+        </fieldset>
 
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: COLORS.bg,
-          borderRadius: "26px 26px 0 0",
-          boxShadow: "0 -20px 50px rgba(0,0,0,.3)",
-          maxWidth: 480,
-          width: "100%",
-          maxHeight: "94vh",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* grab handle */}
-        <div style={{ width: 38, height: 5, borderRadius: 3, background: "#D3DAD6", margin: "10px auto 0" }} />
+        {/* 2. Date */}
+        <fieldset className="zc-fieldset">
+          <legend className="zc-field__label">Date</legend>
+          <div className="zc-chip-row">
+            {quickDates(today).map((d) => (
+              <Chip key={d.label} pressed={form.date === d.value} onClick={() => set({ date: d.value })}>{d.label}</Chip>
+            ))}
+          </div>
+          <DateInput label="Shift date" className="zc-visually-hidden-label" value={form.date} onChange={(e) => set({ date: e.target.value })} required />
+        </fieldset>
 
-        {/* header */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px 8px" }}>
-          <h2 style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: COLORS.ink, margin: 0 }}>
-            {editingShift ? "Edit shift" : "Add shift"}
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            style={{ width: 34, height: 34, borderRadius: 11, border: `1px solid ${COLORS.border}`, background: "#fff", display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}
-          >
-            <X size={16} />
-          </button>
+        {/* 3 and 4. Start and end */}
+        <div>
+          <div className="zc-time-row">
+            <TimeInput label="Start" value={form.start} onChange={(e) => set({ start: e.target.value })} />
+            <TimeInput label="End" value={form.end} onChange={(e) => set({ end: e.target.value })} />
+          </div>
+          <p className="zc-field__hint zc-num" style={{ marginTop: "var(--zc-space-2)", display: "flex", alignItems: "center", gap: 6 }}>
+            {formatHours(hours)}
+            {overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
+          </p>
         </div>
 
-        {/* scrollable body */}
-        <div className="asf-body" style={{ overflowY: "auto", padding: "6px 20px 22px" }}>
-          {/* live preview */}
-          <div
-            style={{
-              background: "linear-gradient(150deg,#0B4835,#0B3D2E 70%,#092b21)",
-              borderRadius: 20,
-              padding: 18,
-              color: "#fff",
-              position: "relative",
-              overflow: "hidden",
-              marginBottom: 20,
-            }}
-          >
-            <div style={{ position: "absolute", right: -30, top: -40, width: 150, height: 150, background: "radial-gradient(circle,rgba(224,160,43,.22),transparent 70%)", borderRadius: "50%" }} />
-            <div style={{ fontSize: 11, color: "#9FD0BE", letterSpacing: ".04em", textTransform: "uppercase", fontWeight: 600, position: "relative", zIndex: 2 }}>
-              This shift pays
-            </div>
-            <div style={{ fontFamily: FONTS.display, fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", margin: "2px 0 0", lineHeight: 1, fontVariantNumeric: "tabular-nums", position: "relative", zIndex: 2 }}>
-              <span style={{ color: "#7FC9AC", fontSize: 22 }}>{currencySymbol()}</span>
-              {money(gross)}
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "14px 18px", marginTop: 14, position: "relative", zIndex: 2 }}>
-              <div style={{ fontSize: 11, color: "#BFE0D3" }}>
-                <b style={{ display: "block", fontFamily: FONTS.display, fontSize: 15, color: "#fff", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{hours.toFixed(1)}h</b>
-                worked
-              </div>
-              <div style={{ fontSize: 11, color: "#BFE0D3" }}>
-                <b style={{ display: "block", fontFamily: FONTS.display, fontSize: 15, color: "#fff", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{currencySymbol()}{money(travel)}</b>
-                travel
-              </div>
-              <div style={{ fontSize: 11, color: "#BFE0D3" }}>
-                <b style={{ display: "block", fontFamily: FONTS.display, fontSize: 15, color: "#7FC9AC", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{currencySymbol()}{money(takeHome)}</b>
-                take home
-              </div>
-              <div style={{ fontSize: 11, color: "#BFE0D3" }}>
-                <b style={{ display: "block", fontFamily: FONTS.display, fontSize: 15, color: "#F0C766", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{currencySymbol()}{realRate.toFixed(2)}/h</b>
-                real rate
-              </div>
-            </div>
-          </div>
+        {/* Rate up front only when we don't already know it */}
+        {showRateUpFront && (
+          <MoneyInput
+            label="Hourly rate"
+            value={form.rate}
+            onChange={(e) => { set({ rate: e.target.value }); setRateError(""); setRateUpFront(true); }}
+            placeholder="12.50"
+            error={rateError || undefined}
+            hint={form.employer ? "Saved for this employer next time" : undefined}
+          />
+        )}
 
-          {/* Date */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Date</label>
-            <input aria-label="Shift date" className="asf-inp" type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
-          </div>
-
-          {/* Start / End */}
-          <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-            <div style={{ flex: 1 }}>
-              <label style={flabel}>Start</label>
-              <input aria-label="Start time" className="asf-inp" type="time" value={form.start} onChange={(e) => set({ start: e.target.value })} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={flabel}>End</label>
-              <input aria-label="End time" className="asf-inp" type="time" value={form.end} onChange={(e) => set({ end: e.target.value })} />
-            </div>
-          </div>
-
-          {/* Employer */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Employer</label>
-            {!addingEmp ? (
-              <select
-                aria-label="Employer"
-                className="asf-inp"
-                value={form.employer && !employers.some((e) => e.name === form.employer) ? "__custom" : form.employer}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === "__new") { setEmpErr(""); setAddingEmp(true); }
-                  else if (v === "__custom") { /* keep current custom value */ }
-                  else selectEmployer(v);
-                }}
-                style={{ appearance: "none", WebkitAppearance: "none", cursor: "pointer" }}
-              >
-                <option value="">No employer / one-off</option>
-                {form.employer && !employers.some((e) => e.name === form.employer) && (
-                  <option value="__custom">{form.employer}</option>
-                )}
-                {employers.map((e) => (
-                  <option key={e.id || e.name} value={e.name}>
-                    {e.name} · £{e.rate}/h
-                  </option>
-                ))}
-                <option value="__new">+ Add new employer…</option>
-              </select>
-            ) : (
-              <div style={{ background: "#fff", border: `1px solid ${COLORS.border}`, borderRadius: 13, padding: 12 }}>
-                <input
-                  aria-label="New employer name"
-                  className="asf-inp"
-                  type="text"
-                  placeholder="Employer name"
-                  value={newEmp.name}
-                  onChange={(e) => setNewEmp((n) => ({ ...n, name: e.target.value }))}
-                  style={{ marginBottom: 8 }}
-                  autoFocus
-                />
-                <input
-                  aria-label="New employer hourly rate"
-                  className="asf-inp"
-                  type="number"
-                  step="0.25"
-                  inputMode="decimal"
-                  placeholder="Hourly rate (£)"
-                  value={newEmp.rate}
-                  onChange={(e) => setNewEmp((n) => ({ ...n, rate: e.target.value }))}
-                />
-                {empErr && <p style={{ color: COLORS.danger, fontSize: 12, margin: "8px 0 0" }}>{empErr}</p>}
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <button
-                    type="button"
-                    onClick={saveNewEmployer}
-                    disabled={empBusy}
-                    style={{ flex: 1, padding: "10px 0", borderRadius: 11, border: "none", background: COLORS.brand, color: "#fff", fontFamily: FONTS.body, fontWeight: 600, fontSize: 13, cursor: "pointer" }}
-                  >
-                    {empBusy ? "Saving…" : "Save employer"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setAddingEmp(false); setEmpErr(""); setNewEmp({ name: "", rate: "" }); }}
-                    style={{ flex: "0 0 auto", padding: "10px 16px", borderRadius: 11, border: `1px solid ${COLORS.border}`, background: "#fff", color: COLORS.inkSoft, fontFamily: FONTS.body, fontWeight: 600, fontSize: 13, cursor: "pointer" }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Rate */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Hourly rate (£){form.employer ? " · from employer, editable" : ""}</label>
-            <input aria-label="Hourly rate in pounds" className="asf-inp" type="number" step="0.25" inputMode="decimal" placeholder="12.50" value={form.rate} onChange={(e) => set({ rate: e.target.value })} />
-          </div>
-
-          {/* Workplace address + estimate */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Workplace address</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                ref={workAddressRef}
-                aria-label="Workplace address"
-                className="asf-inp"
-                type="text"
-                placeholder="Where is the shift?"
-                value={form.workAddress}
-                onChange={(e) => set({ workAddress: e.target.value })}
-                style={{ flex: 1 }}
-              />
-              <button
-                type="button"
-                onClick={handleEstimate}
-                disabled={estBusy}
-                style={{
-                  flex: "0 0 auto",
-                  padding: "0 15px",
-                  borderRadius: 13,
-                  border: `1px solid ${COLORS.brand}`,
-                  background: COLORS.tint,
-                  color: COLORS.brand,
-                  fontFamily: FONTS.body,
-                  fontWeight: 600,
-                  fontSize: 12.5,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {estBusy ? "…" : "Estimate travel"}
-              </button>
-            </div>
-            {estInfo && (
-              <div style={{ fontSize: 11.5, color: COLORS.brand, marginTop: 7, background: COLORS.tint, borderRadius: 10, padding: "8px 11px", lineHeight: 1.4 }}>
-                {estInfo}
-              </div>
-            )}
-            {estError && (
-              <div style={{ fontSize: 11.5, color: COLORS.danger, marginTop: 7, lineHeight: 1.4 }}>
-                {estError}
-              </div>
-            )}
-          </div>
-
-          {/* Getting there */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Getting there</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              {MODES.map((m) => {
-                const on = form.travelMode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => set({ travelMode: m.id })}
-                    style={{
-                      flex: 1,
-                      padding: "10px 0",
-                      borderRadius: 12,
-                      border: on ? "1px solid transparent" : `1px solid ${COLORS.border}`,
-                      background: on ? COLORS.deep : COLORS.card,
-                      color: on ? "#fff" : COLORS.inkSoft,
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      fontFamily: FONTS.body,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Travel cost */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Travel cost, round trip (£)</label>
-            <input aria-label="Travel cost, round trip, in pounds" className="asf-inp" type="number" step="0.50" inputMode="decimal" placeholder="0.00" value={form.travelCost} onChange={(e) => set({ travelCost: e.target.value })} />
-          </div>
-
-          {/* Payday */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Payday</label>
-            <input aria-label="Payday date" className="asf-inp" type="date" value={form.payday} onChange={(e) => set({ payday: e.target.value })} />
-          </div>
-
-          {/* Already paid toggle */}
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: `1px solid ${COLORS.border}`, borderRadius: 13, padding: "13px 15px" }}>
-              <div style={{ fontSize: 14, fontWeight: 500, color: COLORS.ink }}>
-                Already paid?
-                <small style={{ display: "block", fontSize: 11.5, color: COLORS.inkSoft, fontWeight: 400, marginTop: 2 }}>Mark this shift as settled</small>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={form.paid}
-                aria-label="Already paid"
-                onClick={() => set({ paid: !form.paid })}
-                style={{
-                  width: 46,
-                  height: 27,
-                  borderRadius: 20,
-                  background: form.paid ? COLORS.brand : "#D3DAD6",
-                  position: "relative",
-                  cursor: "pointer",
-                  flex: "0 0 46px",
-                  border: "none",
-                  padding: 0,
-                  transition: "background .18s",
-                }}
-              >
-                <span
-                  style={{
-                    position: "absolute",
-                    top: 3,
-                    left: form.paid ? 22 : 3,
-                    width: 21,
-                    height: 21,
-                    borderRadius: "50%",
-                    background: "#fff",
-                    boxShadow: "0 1px 3px rgba(0,0,0,.25)",
-                    transition: "left .18s",
-                  }}
-                />
-              </button>
-            </div>
-          </div>
-
-          {/* Notes */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={flabel}>Notes</label>
-            <textarea
-              aria-label="Notes"
-              className="asf-inp"
-              placeholder="Anything to remember about this shift"
-              value={form.notes}
-              onChange={(e) => set({ notes: e.target.value })}
-              style={{ resize: "none", minHeight: 64 }}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!form.date || !form.start) return;
-              downloadShiftICS(
-                { id: editingShift?.id, date: form.date, start: form.start, end: form.end, hours, rate: parseFloat(form.rate) || 0, notes: form.notes, workAddress: form.workAddress, employer: form.employer },
-                form.employer || "Shift"
-              );
-            }}
-            style={{
-              width: "100%",
-              padding: 13,
-              borderRadius: 14,
-              border: `1px solid ${COLORS.border}`,
-              background: COLORS.tint,
-              color: COLORS.brand,
-              cursor: "pointer",
-              fontFamily: FONTS.body,
-              fontWeight: 600,
-              fontSize: 14,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              marginBottom: 10,
-            }}
-          >
-            <CalendarPlus size={17} /> Add 1-hour reminder to calendar
+        {/* Optional details */}
+        <div className="zc-disclosure">
+          <button type="button" className="zc-disclosure__toggle" aria-expanded={moreOpen} aria-controls="zc-shift-more" onClick={() => setMoreOpen((o) => !o)}>
+            <span>
+              <span className="zc-disclosure__title">More details</span>
+              <span className="zc-disclosure__summary">{summary || "Rate, travel, payday, notes, workplace"}</span>
+            </span>
+            <ChevronDown size={20} aria-hidden="true" className="zc-disclosure__chevron" />
           </button>
-
-          {saveError && <p style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 13, margin: "0 0 12px" }}>{saveError}</p>}
-
-          <button
-            onClick={() => onSave({ ...form, distanceKm })}
-            disabled={saving}
-            style={{
-              width: "100%",
-              padding: 15,
-              borderRadius: 15,
-              border: "none",
-              cursor: "pointer",
-              background: "linear-gradient(135deg,#0A7B57,#0B3D2E)",
-              color: "#fff",
-              fontFamily: FONTS.body,
-              fontWeight: 600,
-              fontSize: 15,
-              boxShadow: "0 12px 24px -10px rgba(10,123,87,.6)",
-              marginTop: 6,
-              opacity: saving ? 0.7 : 1,
-            }}
-          >
-            {saving ? "Saving…" : editingShift ? "Save changes" : "Save shift"}
-          </button>
+          {moreOpen && (
+            <div id="zc-shift-more" className="zc-disclosure__body">
+              {!showRateUpFront && (
+                <MoneyInput
+                  label="Hourly rate"
+                  value={form.rate}
+                  onChange={(e) => { set({ rate: e.target.value }); setRateError(""); }}
+                  hint={form.employer ? `Known rate for ${form.employer}, change it for this shift if needed` : undefined}
+                />
+              )}
+              <div className="zc-field">
+                <Input
+                  ref={workAddressRef}
+                  label="Workplace"
+                  optional
+                  value={form.workAddress}
+                  onChange={(e) => set({ workAddress: e.target.value })}
+                  placeholder="Where is the shift?"
+                />
+                <fieldset className="zc-fieldset" style={{ marginTop: "var(--zc-space-3)" }}>
+                  <legend className="zc-field__label">Getting there</legend>
+                  <div className="zc-chip-row">
+                    {MODES.map((m) => (
+                      <Chip key={m.id} pressed={form.travelMode === m.id} onClick={() => set({ travelMode: m.id })}>{m.label}</Chip>
+                    ))}
+                  </div>
+                </fieldset>
+                <Button variant="secondary" onClick={handleEstimate} loading={estBusy} style={{ marginTop: "var(--zc-space-3)" }}>
+                  Estimate travel
+                </Button>
+                {estInfo && <p className="zc-field__hint" role="status">{estInfo}</p>}
+                {estError && <p className="zc-field__error" role="alert">{estError}</p>}
+              </div>
+              <MoneyInput label="Travel cost, round trip" optional value={form.travelCost} onChange={(e) => set({ travelCost: e.target.value })} placeholder="0.00" />
+              <DateInput label="Payday" optional value={form.payday} onChange={(e) => set({ payday: e.target.value })} />
+              <div className="zc-switch-row">
+                <span>
+                  <span className="zc-switch-row__title" id="zc-paid-label">Already paid</span>
+                  <span className="zc-field__hint">Mark this shift as settled</span>
+                </span>
+                <button type="button" role="switch" aria-checked={form.paid} aria-labelledby="zc-paid-label" className="zc-switch" onClick={() => set({ paid: !form.paid })}>
+                  <span className="zc-switch__thumb" />
+                </button>
+              </div>
+              <Textarea label="Notes" optional value={form.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Anything to remember about this shift" rows={3} />
+              <Button
+                variant="outline"
+                iconLeft={<CalendarPlus size={18} aria-hidden="true" />}
+                onClick={() => {
+                  if (!form.date || !form.start) return;
+                  downloadShiftICS(
+                    { id: editingShift?.id, date: form.date, start: form.start, end: form.end, hours, rate, notes: form.notes, workAddress: form.workAddress, employer: form.employer },
+                    form.employer || "Shift",
+                  );
+                }}
+              >
+                Add a reminder to your calendar
+              </Button>
+            </div>
+          )}
         </div>
-      </div>
-    </div>
+      </form>
+    </Sheet>
   );
 }
