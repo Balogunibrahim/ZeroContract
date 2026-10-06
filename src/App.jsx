@@ -571,6 +571,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           editingShift={editingShift}
           homeAddress={profile?.home_address || ""}
           lastWorkAddress={[...enriched].reverse().find((s) => s.workAddress)?.workAddress || ""}
+          shifts={enriched}
           employers={employerOptions}
           onAddEmployer={addEmployer}
           onSave={handleSave}
