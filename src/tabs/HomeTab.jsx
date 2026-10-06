@@ -1,325 +1,200 @@
+// Home (ZC 040). Answers three questions immediately (UI spec):
+//   What am I working next?  How much am I making?  Is there anything I need to know?
+// Every value comes from the user's recorded shifts via lib/finance/home.js.
+import { useMemo } from "react";
+import { Plus, Car, CheckCircle2, MoonStar } from "lucide-react";
+import { Page, Stack, Cluster, Grid, Card, Button, Badge, StatusChip, SectionHeader, MoneyDisplay, Metric } from "../components/ui";
 import {
-  COLORS,
-  FONTS,
-  cardStyle,
-  formatMoney,
-  formatRate,
-  formatDate,
-  daysUntil,
-  Ring,
-} from "../theme";
-import WeatherCard from "../components/WeatherCard";
+  londonClock,
+  nextUpcomingShift,
+  dayLabel,
+  isOvernight,
+  weekSummary,
+  unpaidSummary,
+  homeInsight,
+  greetingFor,
+} from "../lib/finance/home";
+import { formatAmount, formatHours, formatLongDate, formatShortDate } from "../lib/format";
 
-export default function HomeTab({
-  firstName,
-  homeAddress,
-  totalEarned,
-  upcomingCount,
-  totalUnpaid,
-  nextPayday,
-  nextShift,
-}) {
-  const pdDays = daysUntil(nextPayday);
-  // Cosmetic ring fill: how close payday is, on a rough 30-day view
-  const pdFill =
-    pdDays == null ? 0 : Math.max(6, Math.min(100, (1 - pdDays / 30) * 100));
-
-  const shiftDay = nextShift
-    ? new Date(nextShift.date + "T00:00:00").getDate()
-    : null;
-
+function NextShiftCard({ shift, today, clock, onView }) {
+  if (!shift) {
+    return (
+      <Card variant="tint" as="section" aria-labelledby="home-next-title">
+        <Stack gap={2}>
+          <p className="zc-eyebrow">Next shift</p>
+          <h2 className="zc-h2" id="home-next-title">No shifts planned</h2>
+          <p className="zc-text-muted" style={{ margin: 0 }}>Add your next shift to see when you're working and what you'll earn.</p>
+        </Stack>
+      </Card>
+    );
+  }
+  const overnight = isOvernight(shift);
+  const started = (shift.date === clock.date && shift.start && clock.minutes >= Number(shift.start.slice(0, 2)) * 60 + Number(shift.start.slice(3, 5))) || shift.date < clock.date;
   return (
-    <div
-      style={{
-        maxWidth: 560,
-        margin: "0 auto",
-        padding: "1.5rem 1.25rem calc(6rem + env(safe-area-inset-bottom, 0px))",
-        textAlign: "left",
-      }}
-    >
-      <p style={{ ...label, marginBottom: 2 }}>Welcome back</p>
-      <h2
-        style={{
-          fontFamily: FONTS.display,
-          fontWeight: 700,
-          fontSize: 24,
-          letterSpacing: "-0.02em",
-          color: COLORS.ink,
-          margin: "0 0 16px",
-        }}
-      >
-        {firstName ? `Hi, ${firstName}` : "Your ledger"}
-      </h2>
-
-      {/* Earnings hero */}
-      <div
-        style={{
-          background: "linear-gradient(150deg,#0B4835,#0B3D2E 70%,#092b21)",
-          borderRadius: 24,
-          padding: "24px 22px",
-          color: "#fff",
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "0 18px 38px -18px rgba(11,61,46,.6)",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            right: -40,
-            top: -50,
-            width: 180,
-            height: 180,
-            background:
-              "radial-gradient(circle,rgba(224,160,43,.22),transparent 70%)",
-            borderRadius: "50%",
-          }}
-        />
-        <p style={{ ...label, color: "#9FD0BE", position: "relative" }}>
-          Earned so far
-        </p>
-        <p
-          style={{
-            fontFamily: FONTS.display,
-            fontWeight: 700,
-            fontSize: "clamp(40px, 12vw, 52px)",
-            lineHeight: 1,
-            letterSpacing: "-0.03em",
-            margin: "4px 0 0",
-            position: "relative",
-          }}
-        >
-          {formatMoney(totalEarned)}
-        </p>
-        <div
-          style={{
-            display: "flex",
-            gap: 22,
-            marginTop: 18,
-            position: "relative",
-          }}
-        >
-          <HeroStat label="Upcoming" value={String(upcomingCount)} />
-          <HeroStat label="Unpaid" value={formatMoney(totalUnpaid)} />
-        </div>
-      </div>
-
-      {/* Payday countdown */}
-      {nextPayday && (
-        <div
-          style={{
-            marginTop: 14,
-            background: "linear-gradient(135deg,#FDF6E6,#FBF1DC)",
-            border: "1px solid #EFDCAF",
-            borderRadius: 20,
-            padding: "16px 18px",
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-          }}
-        >
-          <Ring
-            percent={pdFill}
-            size={58}
-            thickness={7}
-            color={COLORS.gold}
-            track="#F1E2BC"
-          >
-            <div style={{ textAlign: "center", lineHeight: 1 }}>
-              <div
-                style={{
-                  fontFamily: FONTS.display,
-                  fontSize: 20,
-                  fontWeight: 700,
-                  color: "#B77E17",
-                }}
-              >
-                {pdDays != null ? pdDays : "—"}
-              </div>
-              <div
-                style={{
-                  fontSize: 8,
-                  fontWeight: 700,
-                  letterSpacing: 1,
-                  color: "#C9A24B",
-                }}
-              >
-                DAYS
-              </div>
-            </div>
-          </Ring>
-          <div style={{ flex: 1 }}>
-            <p
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: 1,
-                textTransform: "uppercase",
-                color: "#B08A2E",
-                margin: 0,
-              }}
-            >
-              Next payday
+    <Card variant="hero" as="section" aria-labelledby="home-next-title">
+      <Stack gap={4}>
+        <Cluster justify="space-between">
+          <p className="zc-eyebrow" id="home-next-title">Next shift</p>
+          {started && <Badge tone="gold">In progress</Badge>}
+        </Cluster>
+        <Stack gap={1}>
+          <p className="zc-h3" style={{ margin: 0 }}>
+            {dayLabel(shift.date, today)}
+            <span className="zc-text-muted" style={{ fontWeight: 500 }}> · {formatShortDate(shift.date)}</span>
+          </p>
+          {shift.start && shift.end ? (
+            <p className="zc-display zc-num" style={{ margin: 0 }}>
+              {shift.start}–{shift.end}
             </p>
-            <p
-              style={{
-                fontFamily: FONTS.display,
-                fontSize: 17,
-                fontWeight: 700,
-                color: "#5C4611",
-                margin: "3px 0 0",
-              }}
-            >
-              {formatDate(nextPayday, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-            </p>
-            <p style={{ fontSize: 12, color: "#9A7A28", margin: "3px 0 0" }}>
-              <b style={{ fontFamily: FONTS.display, color: "#7A5D16" }}>
-                {formatMoney(totalUnpaid)}
-              </b>{" "}
-              unpaid so far
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Today's weather + outfit tip */}
-      <div style={{ marginTop: 14 }}>
-        <WeatherCard homeAddress={homeAddress} />
-      </div>
-
-      {/* Next up */}
-      <p style={{ ...label, margin: "24px 0 12px" }}>Next up</p>
-      {nextShift ? (
-        <div
-          style={{
-            ...cardStyle,
-            padding: "15px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-          }}
-        >
-          <div
-            style={{
-              width: 46,
-              height: 46,
-              flex: "0 0 46px",
-              borderRadius: 14,
-              background: COLORS.tint,
-              color: COLORS.brand,
-              display: "grid",
-              placeItems: "center",
-              fontFamily: FONTS.display,
-              fontWeight: 700,
-              fontSize: 18,
-            }}
-          >
-            {shiftDay}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p
-              style={{
-                fontFamily: FONTS.body,
-                fontWeight: 600,
-                fontSize: 14.5,
-                color: COLORS.ink,
-                margin: 0,
-              }}
-            >
-              {formatDate(nextShift.date)}
-            </p>
-            <p
-              style={{
-                fontFamily: FONTS.body,
-                fontSize: 12.5,
-                color: COLORS.inkSoft,
-                margin: "3px 0 0",
-              }}
-            >
-              {nextShift.start} &rarr; {nextShift.end} &middot;{" "}
-              {nextShift.hours.toFixed(1)}h &middot; {formatRate(nextShift.rate)}/h
-            </p>
-            {nextShift.notes && (
-              <p
-                style={{
-                  fontFamily: FONTS.body,
-                  fontSize: 13,
-                  color: COLORS.ink,
-                  margin: "5px 0 0",
-                }}
-              >
-                {nextShift.notes}
-              </p>
+          ) : (
+            <p className="zc-h2" style={{ margin: 0 }}>Times not set</p>
+          )}
+          <Cluster gap={2}>
+            <span style={{ fontWeight: 600 }}>{shift.employer || "No employer set"}</span>
+            {overnight && (
+              <span className="zc-text-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--zc-text-small)" }}>
+                <MoonStar size={14} aria-hidden="true" /> Ends next day
+              </span>
             )}
-          </div>
-          <p
-            style={{
-              fontFamily: FONTS.display,
-              fontWeight: 700,
-              fontSize: 17,
-              color: COLORS.ink,
-              margin: 0,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {formatMoney(nextShift.earnings)}
-          </p>
-        </div>
-      ) : (
-        <div
-          style={{
-            ...cardStyle,
-            padding: "20px 18px",
-            textAlign: "center",
-          }}
-        >
-          <p
-            style={{
-              fontFamily: FONTS.body,
-              fontSize: 14,
-              color: COLORS.inkSoft,
-              margin: 0,
-            }}
-          >
-            No upcoming shifts. Tap + to add one.
-          </p>
-        </div>
-      )}
-    </div>
+          </Cluster>
+        </Stack>
+        <Cluster justify="space-between" align="flex-end" gap={4}>
+          <Stack gap={1}>
+            <p className="zc-eyebrow">Expected pay</p>
+            <MoneyDisplay amount={shift.earnings} size="lg" />
+            <span className="zc-text-muted" style={{ fontSize: "var(--zc-text-small)" }}>
+              Before tax · {formatHours(shift.hours)}
+            </span>
+          </Stack>
+          {shift.travelCost > 0 && (
+            <span className="zc-text-muted zc-num" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--zc-text-small)" }}>
+              <Car size={16} aria-hidden="true" /> {formatAmount(shift.travelCost)} travel
+            </span>
+          )}
+        </Cluster>
+        <Button variant="outline" className="zc-btn--on-hero" onClick={() => onView(shift)}>View shift</Button>
+      </Stack>
+    </Card>
   );
 }
 
-const label = {
-  fontFamily: FONTS.body,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 1.5,
-  textTransform: "uppercase",
-  color: COLORS.label,
-  margin: 0,
-};
-
-function HeroStat({ label: l, value }) {
+function ThisWeek({ week }) {
   return (
-    <div>
-      <p
-        style={{
-          fontFamily: FONTS.display,
-          fontSize: 17,
-          fontWeight: 600,
-          color: "#fff",
-          margin: "0 0 2px",
-        }}
-      >
-        {value}
-      </p>
-      <p style={{ fontFamily: FONTS.body, fontSize: 11.5, color: "#BFE0D3", margin: 0 }}>
-        {l}
-      </p>
-    </div>
+    <section aria-labelledby="home-week-title">
+      <SectionHeader eyebrow="This week" title="What you've earned" id="home-week-title" />
+      <Card>
+        <Stack gap={4}>
+          <Grid cols={3} gap={3}>
+            <Metric label="Earned" value={formatAmount(week.earned)} />
+            <Metric label="Hours worked" value={formatHours(week.hours)} />
+            <Metric label="Real hourly rate" value={week.realRate === null ? "—" : `${formatAmount(week.realRate)}`} hint={week.realRate === null ? undefined : "after travel"} />
+          </Grid>
+          <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-small)" }}>
+            {formatShortDate(week.start)} to {formatShortDate(week.end)} · before tax
+            {week.scheduledCount > 0 && <> · {formatAmount(week.scheduledEarnings)} more scheduled</>}
+          </p>
+        </Stack>
+      </Card>
+    </section>
+  );
+}
+
+function MoneyToChase({ unpaid, onReview }) {
+  return (
+    <section aria-labelledby="home-chase-title">
+      <SectionHeader eyebrow="Money to chase" title={unpaid.count ? "Still marked unpaid" : "All caught up"} id="home-chase-title" />
+      <Card>
+        {unpaid.count ? (
+          <Stack gap={4}>
+            <Cluster justify="space-between" align="flex-end">
+              <Stack gap={1}>
+                <MoneyDisplay amount={unpaid.amount} size="lg" />
+                <span className="zc-text-muted" style={{ fontSize: "var(--zc-text-small)" }}>
+                  from {unpaid.count} completed shift{unpaid.count === 1 ? "" : "s"}
+                </span>
+              </Stack>
+              <StatusChip status="unpaid" />
+            </Cluster>
+            <Button variant="outline" onClick={onReview}>Review unpaid shifts</Button>
+          </Stack>
+        ) : (
+          <Cluster gap={3} align="flex-start" style={{ flexWrap: "nowrap" }}>
+            <CheckCircle2 size={22} aria-hidden="true" style={{ color: "var(--zc-color-success)", flex: "0 0 auto" }} />
+            <p style={{ margin: 0 }}>Every completed shift is marked as paid.</p>
+          </Cluster>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+function ZeroSays({ insight, onAction }) {
+  return (
+    <section aria-labelledby="home-zero-title">
+      <Card variant="tint">
+        <Stack gap={3}>
+          <Cluster gap={2}>
+            <span
+              aria-hidden="true"
+              style={{ width: 28, height: 28, borderRadius: 9, display: "grid", placeItems: "center", background: "var(--zc-color-hero)", color: "var(--zc-color-gold)", fontFamily: "var(--zc-font-display)", fontWeight: 700 }}
+            >
+              Z
+            </span>
+            <h2 className="zc-eyebrow" id="home-zero-title">Zero says</h2>
+          </Cluster>
+          <p style={{ margin: 0, fontSize: "var(--zc-text-body-lg)", lineHeight: "var(--zc-leading-snug)", fontWeight: 500 }}>{insight.text}</p>
+          <div>
+            <Button variant="tertiary" onClick={() => onAction(insight.action.target)} style={{ marginLeft: "calc(-1 * var(--zc-space-3))" }}>
+              {insight.action.label}
+            </Button>
+          </div>
+        </Stack>
+      </Card>
+    </section>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {string} props.firstName
+ * @param {Array} props.shifts       enriched shifts (lib/finance/shifts enrichShifts)
+ * @param {"Mon"|"Sun"} props.weekStart
+ * @param {Function} props.onAddShift
+ * @param {Function} props.onViewShift  (shift) => void
+ * @param {Function} props.onNavigate   (target: "planner"|"money"|"travel"|"zero"|"addShift") => void
+ * @param {Date} [props.now]           for tests
+ */
+export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, now }) {
+  const clock = londonClock(now || new Date());
+  const today = clock.date;
+  const data = useMemo(() => {
+    const next = nextUpcomingShift(shifts, clock);
+    const week = weekSummary(shifts, today, weekStart);
+    const unpaid = unpaidSummary(shifts, today);
+    return { next, week, unpaid, insight: homeInsight({ enriched: shifts, today, next, week, unpaid }) };
+    // clock.minutes only matters for "has today's shift finished?"; refresh per render is fine
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shifts, today, weekStart, clock.minutes]);
+
+  const go = (target) => (target === "addShift" ? onAddShift() : onNavigate(target));
+
+  return (
+    <Page size="narrow">
+      <header style={{ marginBottom: "var(--zc-space-6)" }}>
+        <p className="zc-eyebrow">{formatLongDate(today)}</p>
+        <h1 className="zc-h1" style={{ marginTop: "var(--zc-space-1)" }}>
+          {greetingFor(clock.minutes)}{firstName ? `, ${firstName}` : ""}
+        </h1>
+      </header>
+      <Stack gap={6}>
+        <NextShiftCard shift={data.next} today={today} clock={clock} onView={onViewShift} />
+        <Button block size="lg" raised iconLeft={<Plus size={20} aria-hidden="true" />} onClick={onAddShift}>
+          Add shift
+        </Button>
+        <ThisWeek week={data.week} />
+        <MoneyToChase unpaid={data.unpaid} onReview={() => onNavigate("planner")} />
+        <ZeroSays insight={data.insight} onAction={go} />
+      </Stack>
+    </Page>
   );
 }
