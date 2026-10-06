@@ -149,7 +149,8 @@ describe("feedback and loading", () => {
 
 describe("layout and navigation", () => {
   it("Page reserves room for the nav by default", () => {
-    expect(html(<Page>x</Page>)).toMatch(/^<main class="zc-page"/);
+    expect(html(<Page>x</Page>)).toMatch(/^<div class="zc-page"/); // the app shell owns <main> (ZC 033)
+    expect(html(<Page as="main">x</Page>)).toMatch(/^<main class="zc-page"/);
     expect(html(<Page nav={false} size="wide">x</Page>)).toContain("zc-page--wide zc-page--no-nav");
   });
   it("Stack and Grid use spacing tokens", () => {
