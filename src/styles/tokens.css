@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Zero Contract design tokens (ZC 030)
+   Source of truth: docs/zero-contract-ui-spec.md
+   --------------------------------------------------------------------------
+   Three layers, all CSS custom properties so light/dark switching keeps
+   working through :root[data-theme="dark"] (set by applyTheme in theme.jsx):
+
+   1. Palette:  --zero-*   raw brand colours from the spec. Never flip.
+   2. Semantic: --zc-color-*, --zc-text-*, --zc-space-*, --zc-radius-*, ...
+                what components use. Colours flip in dark mode.
+   3. Legacy:   --zc-bg, --zc-ink, ... the names existing screens already
+                use, now defined from layer 2 so there is one system.
+                Retire each one as screens move to V2 components.
+
+   Contrast: every text/background pair below is at least 4.5:1, and form
+   control borders at least 3:1 (WCAG AA), in both themes.
+   ========================================================================== */
+
+:root {
+  /* ---- 1. Palette (spec) ------------------------------------------------ */
+  --zero-green-950: #09261f;
+  --zero-green-900: #0e342b;
+  --zero-green-700: #175447;
+  --zero-green-500: #2d7664;
+  --zero-green-100: #e5f1ed;
+  --zero-green-50: #f3f8f6;
+  --zero-gold-500: #d8a84e;
+  --zero-gold-100: #f8eed8;
+  --zero-gold-700: #8a6516; /* added: gold text on light, 4.6:1 on gold-100 */
+  --zero-cream: #f7f5ef;
+  --zero-white: #ffffff;
+  --zero-charcoal: #18201d;
+  --zero-muted: #68736f;
+  --zero-border: #dde4e0;
+  /* Spec danger/success (#B94A48, #2E7D5B) measure 4.46:1 and 4.48:1 on their
+     tints, just under AA, so the text shades are a touch deeper. */
+  --zero-danger: #a8403e;
+  --zero-danger-bg: #fbedec;
+  --zero-success: #276e50;
+  --zero-success-bg: #eaf5ef;
+
+  /* ---- 2. Semantic colours (light) -------------------------------------- */
+  --zc-color-bg: var(--zero-cream);
+  --zc-color-surface: var(--zero-white);
+  --zc-color-surface-sunken: #efede6;
+  --zc-color-surface-tint: var(--zero-green-50);
+  --zc-color-text: var(--zero-charcoal);
+  --zc-color-text-muted: var(--zero-muted);
+  --zc-color-border: var(--zero-border);
+  --zc-color-border-strong: #85918b; /* form controls: 3:1 on white */
+  --zc-color-accent: var(--zero-green-700); /* primary buttons */
+  --zc-color-accent-hover: var(--zero-green-900);
+  --zc-color-on-accent: var(--zero-white);
+  --zc-color-accent-text: var(--zero-green-700);
+  --zc-color-accent-soft: var(--zero-green-100);
+  --zc-color-gold: var(--zero-gold-500);
+  --zc-color-gold-soft: var(--zero-gold-100);
+  --zc-color-gold-text: var(--zero-gold-700);
+  --zc-color-success: var(--zero-success);
+  --zc-color-success-bg: var(--zero-success-bg);
+  --zc-color-danger: var(--zero-danger);
+  --zc-color-danger-bg: var(--zero-danger-bg);
+  --zc-color-warning: var(--zero-gold-700);
+  --zc-color-warning-bg: var(--zero-gold-100);
+  --zc-color-info: var(--zero-green-700);
+  --zc-color-info-bg: var(--zero-green-100);
+  --zc-color-focus: var(--zero-green-500);
+  --zc-color-overlay: rgba(9, 38, 31, 0.55);
+  /* Deep green "hero" surface (next shift, take home). Same in both themes. */
+  --zc-color-hero: var(--zero-green-900);
+  --zc-color-on-hero: var(--zero-white);
+  --zc-color-on-hero-muted: #a9c9bd;
+  --zc-color-skeleton: #e9e6dd;
+  --zc-color-nav: rgba(247, 245, 239, 0.94);
+
+  /* ---- Typography ------------------------------------------------------- */
+  /* Display per spec. Body keeps Inter (already loaded and part of the
+     current identity) with the system sans serif stack as the fallback. */
+  --zc-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --zc-font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --zc-text-display: clamp(2.25rem, 1.9rem + 1.6vw, 2.75rem); /* 36–44px */
+  --zc-text-h1: clamp(1.75rem, 1.6rem + 0.6vw, 2rem); /* 28–32px */
+  --zc-text-h2: clamp(1.375rem, 1.3rem + 0.3vw, 1.5rem); /* 22–24px */
+  --zc-text-h3: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem); /* 18–20px */
+  --zc-text-body: 1rem; /* 16px */
+  --zc-text-body-lg: 1.0625rem; /* 17px */
+  --zc-text-small: 0.875rem; /* 14px */
+  --zc-text-micro: 0.75rem; /* 12px */
+
+  --zc-weight-regular: 400;
+  --zc-weight-medium: 500;
+  --zc-weight-semibold: 600;
+  --zc-weight-bold: 700;
+  --zc-weight-heavy: 800;
+
+  --zc-leading-tight: 1.1;
+  --zc-leading-snug: 1.3;
+  --zc-leading-body: 1.5;
+  --zc-tracking-tight: -0.02em;
+  --zc-tracking-label: 0.06em;
+
+  /* ---- Spacing (4px base) ----------------------------------------------- */
+  --zc-space-1: 4px;
+  --zc-space-2: 8px;
+  --zc-space-3: 12px;
+  --zc-space-4: 16px;
+  --zc-space-5: 20px;
+  --zc-space-6: 24px;
+  --zc-space-8: 32px;
+  --zc-space-10: 40px;
+  --zc-space-12: 48px;
+  --zc-page-x: 20px; /* 24px tablet, 32px desktop (below) */
+  --zc-section-gap: 28px; /* spec: 24–32px */
+
+  /* ---- Shape ------------------------------------------------------------ */
+  --zc-radius-sm: 10px; /* small controls, chips */
+  --zc-radius-md: 12px;
+  --zc-radius-control: 14px; /* buttons and inputs */
+  --zc-radius-card: 20px;
+  --zc-radius-sheet: 24px;
+  --zc-radius-pill: 999px;
+
+  /* ---- Elevation: surface contrast first; shadows only for floating ---- */
+  --zc-shadow-none: none;
+  --zc-shadow-float: 0 24px 48px -20px rgba(9, 38, 31, 0.35), 0 2px 6px rgba(9, 38, 31, 0.06);
+  --zc-shadow-primary: 0 10px 22px -12px rgba(23, 84, 71, 0.6);
+  --zc-shadow-nav: 0 -1px 0 var(--zc-color-border);
+
+  /* ---- Motion ----------------------------------------------------------- */
+  --zc-duration-fast: 150ms;
+  --zc-duration-base: 200ms;
+  --zc-duration-slow: 220ms;
+  --zc-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- Layout ----------------------------------------------------------- */
+  --zc-touch: 44px; /* minimum touch target */
+  --zc-content-narrow: 560px;
+  --zc-content: 720px;
+  --zc-content-wide: 1040px;
+  --zc-nav-height: 64px;
+
+  --zc-z-nav: 40;
+  --zc-z-sheet: 60;
+  --zc-z-modal: 70;
+  --zc-z-toast: 80;
+}
+
+@media (min-width: 768px) {
+  :root { --zc-page-x: 24px; }
+}
+@media (min-width: 1024px) {
+  :root { --zc-page-x: 32px; }
+}
+
+/* ---- Dark theme: semantic layer only ------------------------------------ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --zc-color-bg: #0b1411;
+  --zc-color-surface: #131e1a;
+  --zc-color-surface-sunken: #0f1915;
+  --zc-color-surface-tint: #16241f;
+  --zc-color-text: #ecf1ee;
+  --zc-color-text-muted: #a3b2ab;
+  --zc-color-border: #24322c;
+  --zc-color-border-strong: #5c6d66;
+  --zc-color-accent: #63c6a0;
+  --zc-color-accent-hover: #7dd3b1;
+  --zc-color-on-accent: #07120e;
+  --zc-color-accent-text: #63c6a0;
+  --zc-color-accent-soft: #17302a;
+  --zc-color-gold: #e2b65e;
+  --zc-color-gold-soft: #2a2213;
+  --zc-color-gold-text: #e2b65e;
+  --zc-color-success: #6fd3a3;
+  --zc-color-success-bg: #11281f;
+  --zc-color-danger: #f08a86;
+  --zc-color-danger-bg: #2a1716;
+  --zc-color-warning: #e2b65e;
+  --zc-color-warning-bg: #2a2213;
+  --zc-color-info: #63c6a0;
+  --zc-color-info-bg: #17302a;
+  --zc-color-focus: #63c6a0;
+  --zc-color-overlay: rgba(0, 0, 0, 0.6);
+  --zc-color-hero: #0e342b;
+  --zc-color-skeleton: #1c2924;
+  --zc-color-nav: rgba(11, 20, 17, 0.94);
+  --zc-shadow-float: 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+  --zc-shadow-primary: none;
+}
+
+/* ---- 3. Legacy names used by existing screens --------------------------- */
+/* Neutrals now come from the V2 tokens (warm cream base, spec border and
+   text colours). Brand accents keep their current values until each screen
+   is redesigned, so existing screens don't change character mid-migration. */
+:root {
+  --zc-bg: var(--zc-color-bg);
+  --zc-ink: var(--zc-color-text);
+  --zc-inkSoft: var(--zc-color-text-muted);
+  --zc-label: var(--zc-color-text-muted); /* was #93a099 (2.7:1, failed AA) */
+  --zc-card: var(--zc-color-surface);
+  --zc-border: var(--zc-color-border);
+  --zc-line: var(--zc-color-border);
+  --zc-subtle: var(--zc-color-surface-sunken);
+  --zc-nav: var(--zc-color-nav);
+  --zc-danger: var(--zc-color-danger);
+  /* legacy accents (unchanged) */
+  --zc-black: #0b3d2e;
+  --zc-navy: #0a7b57;
+  --zc-brand: #0a7b57;
+  --zc-deep: #0b3d2e;
+  --zc-gold: #e0a02b;
+  --zc-tint: #e6f2ec;
+  --zc-goldTint: #fbf1dc;
+}
+:root[data-theme="dark"] {
+  --zc-brand: #33c48e;
+  --zc-navy: #33c48e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --zc-duration-fast: 1ms;
+    --zc-duration-base: 1ms;
+    --zc-duration-slow: 1ms;
+  }
+}

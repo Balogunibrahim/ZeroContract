@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Bell } from "lucide-react";
+import { Bell, WifiOff } from "lucide-react";
 import { supabase } from "./lib/supabaseClient";
 import AuthScreen from "./components/AuthScreen";
 import PrivacyPolicy from "./components/PrivacyPolicy";
@@ -13,6 +13,7 @@ import TravelTab from "./tabs/TravelTab";
 import ProfileTab from "./tabs/ProfileTab";
 import ZeroTab from "./tabs/ZeroTab";
 import OnboardingWelcome from "./components/OnboardingWelcome";
+import { LoadingScreen, Modal, Button, Toast, ToastRegion, EmptyState } from "./components/ui";
 import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
@@ -22,17 +23,11 @@ import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
 
-const COLORS = { navy: "#F4F6F3", paper: "#F4F6F3", offwhite: "#5E6B63" };
-const FONT_MONO = "'Inter', sans-serif";
-const FONT_DISPLAY = "'Space Grotesk', 'Arial Black', sans-serif";
+// App background comes from the design tokens (follows light/dark).
+const COLORS = { paper: "var(--zc-color-bg)" };
 
 function Spinner() {
-  return (
-    <div style={{ minHeight: "100vh", background: COLORS.paper, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }} role="status" aria-label="Loading">
-      <div className="zc-spinner" />
-      <p style={{ color: COLORS.offwhite, fontFamily: FONT_MONO, fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", opacity: 0.7, margin: 0 }}>Loading your ledger</p>
-    </div>
-  );
+  return <LoadingScreen label="Loading your ledger" />;
 }
 
 // Sticky top bar with the logo, carried across every screen
@@ -539,27 +534,23 @@ function MainApp({ session, onShowPrivacy, offline }) {
 
   if (loadError) {
     return (
-      <div style={{ minHeight: "100vh", background: UI.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-        <div style={{ textAlign: "center", maxWidth: 320 }}>
-          <p style={{ fontFamily: FONT_DISPLAY, fontSize: 22, color: UI.ink, marginBottom: 8 }}>Couldn't load your data</p>
-          <p style={{ color: UI.inkSoft, fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>Check your internet connection and try again.</p>
-          <button
-            onClick={loadAll}
-            style={{ padding: "11px 26px", borderRadius: 12, border: "none", background: UI.deep, color: "#fff", cursor: "pointer", fontSize: 14, fontWeight: 600, fontFamily: FONT_MONO }}
-          >
-            Try again
-          </button>
-        </div>
+      <div style={{ minHeight: "100svh", display: "grid", placeItems: "center", background: "var(--zc-color-bg)" }}>
+        <EmptyState
+          icon={<WifiOff size={26} />}
+          title="Couldn't load your data"
+          description="Check your internet connection and try again."
+          action={<Button onClick={loadAll}>Try again</Button>}
+        />
       </div>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: COLORS.paper, textAlign: "left", fontFamily: "'Inter', -apple-system, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: COLORS.paper, textAlign: "left", fontFamily: "var(--zc-font-body)" }}>
       <TopBar firstName={profile?.first_name || ""} onProfile={() => setActiveTab("profile")} />
 
       {offline && (
-        <div style={{ background: "#C2543F", color: "white", padding: "8px 16px", textAlign: "center", fontSize: 12.5, fontFamily: "'Inter', sans-serif" }}>
+        <div role="status" style={{ background: "var(--zc-color-warning-bg)", color: "var(--zc-color-warning)", padding: "10px 16px", textAlign: "center", fontSize: "var(--zc-text-small)", fontWeight: 600 }}>
           No internet connection. Changes will sync when you're back online.
         </div>
       )}
@@ -622,9 +613,9 @@ function MainApp({ session, onShowPrivacy, offline }) {
       {showPaywall && <Paywall reason={paywallReason} onClose={() => setShowPaywall(false)} />}
 
       {upgradeToast && (
-        <div style={{ position: "fixed", left: "50%", bottom: "calc(90px + env(safe-area-inset-bottom,0px))", transform: "translateX(-50%)", zIndex: 70, maxWidth: 420, width: "calc(100% - 32px)", background: UI.deep, color: "#fff", borderRadius: 14, padding: "13px 16px", fontFamily: UIFONT.body, fontSize: 13.5, lineHeight: 1.4, boxShadow: "0 14px 34px -12px rgba(0,0,0,0.5)", textAlign: "center" }}>
-          {upgradeToast}
-        </div>
+        <ToastRegion>
+          <Toast tone={upgradeToast.startsWith("Couldn't") ? "danger" : "success"} onClose={() => setUpgradeToast("")}>{upgradeToast}</Toast>
+        </ToastRegion>
       )}
 
       {showForm && (
@@ -641,28 +632,18 @@ function MainApp({ session, onShowPrivacy, offline }) {
         />
       )}
 
-      {idleWarning && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,33,25,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem", fontFamily: UIFONT.body }}>
-          <div style={{ background: UI.bg, borderRadius: 24, maxWidth: 360, width: "100%", padding: "1.75rem", boxShadow: "0 30px 60px -22px rgba(0,0,0,.5)", textAlign: "center" }}>
-            <p style={{ fontFamily: UIFONT.display, fontSize: 20, fontWeight: 700, color: UI.ink, margin: "0 0 8px" }}>Still there?</p>
-            <p style={{ fontSize: 14, color: UI.inkSoft, lineHeight: 1.55, margin: "0 0 20px" }}>
-              You've been inactive for a while. For your security we'll sign you out in a minute.
-            </p>
-            <button
-              onClick={() => resetIdle.current()}
-              style={{ width: "100%", padding: 14, borderRadius: 14, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#0A7B57,#0B3D2E)", color: "#fff", fontFamily: UIFONT.body, fontWeight: 600, fontSize: 15, boxShadow: "0 12px 24px -10px rgba(10,123,87,.55)" }}
-            >
-              Stay signed in
-            </button>
-            <button
-              onClick={() => supabase.auth.signOut()}
-              style={{ width: "100%", padding: 12, marginTop: 8, borderRadius: 14, border: "none", background: "none", color: UI.inkSoft, fontFamily: UIFONT.body, fontWeight: 600, fontSize: 14, cursor: "pointer" }}
-            >
-              Sign out now
-            </button>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={idleWarning}
+        onClose={() => resetIdle.current()}
+        title="Still there?"
+        description="You've been inactive for a while. For your security we'll sign you out in a minute."
+        footer={
+          <>
+            <Button block size="lg" onClick={() => resetIdle.current()}>Stay signed in</Button>
+            <Button block variant="tertiary" onClick={() => supabase.auth.signOut()}>Sign out now</Button>
+          </>
+        }
+      />
     </div>
   );
 }

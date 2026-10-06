@@ -1,12 +1,15 @@
 import { todayISO, daysBetween } from "./lib/finance/dates";
+import { currencyCode, currencySymbol, setCurrency } from "./lib/currency";
 // ============================================================
-//  Zero Contract — shared design system
-//  Change a colour or font here and it updates the whole app.
+//  Zero Contract — theme helpers for existing screens
+//  The design system lives in src/styles/tokens.css (tokens) and
+//  src/components/ui (V2 components). Everything here resolves to
+//  those tokens, so there is one source of truth. New screens should
+//  use src/components/ui instead of these inline-style helpers.
 // ============================================================
 
-// Colours resolve to CSS variables (defined in index.css) so the whole app can
-// switch between light and dark. Neutrals (bg/card/ink/…) flip; the green and
-// gold brand accents stay the same in both modes.
+// Colours resolve to CSS variables (tokens.css) so light/dark switching
+// keeps working. Legacy keys first; V2 semantic keys below.
 export const COLORS = {
   bg: "var(--zc-bg)",
   ink: "var(--zc-ink)",
@@ -23,6 +26,17 @@ export const COLORS = {
   gold: "var(--zc-gold)",
   tint: "var(--zc-tint)",
   goldTint: "var(--zc-goldTint)",
+  // V2 semantic tokens (ZC 030)
+  surface: "var(--zc-color-surface)",
+  text: "var(--zc-color-text)",
+  textMuted: "var(--zc-color-text-muted)",
+  accent: "var(--zc-color-accent)",
+  accentText: "var(--zc-color-accent-text)",
+  accentSoft: "var(--zc-color-accent-soft)",
+  hero: "var(--zc-color-hero)",
+  onHero: "var(--zc-color-on-hero)",
+  success: "var(--zc-color-success)",
+  warning: "var(--zc-color-warning)",
 };
 
 
@@ -32,20 +46,14 @@ export function applyTheme(pref) {
   if (typeof document !== "undefined") document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
-const CURRENCY_SYMBOLS = { GBP: "£", EUR: "€", USD: "$" };
-let ACTIVE_CURRENCY = "GBP";
-export function setCurrency(code) {
-  if (CURRENCY_SYMBOLS[code]) ACTIVE_CURRENCY = code;
-}
-export function currencySymbol() {
-  return CURRENCY_SYMBOLS[ACTIVE_CURRENCY] || "£";
-}
+// Display currency lives in lib/currency.js (re-exported here for the
+// existing screens).
+export { setCurrency, currencySymbol };
 
 export const FONTS = {
-  // Characterful grotesk for titles and all the big numbers
-  display: "'Space Grotesk', system-ui, sans-serif",
-  // Clean sans for everything else
-  body: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  // Space Grotesk for titles and big numbers; Inter + system stack for text
+  display: "var(--zc-font-display)",
+  body: "var(--zc-font-body)",
 };
 
 // A small uppercase, letter-spaced label (e.g. "EARNED SO FAR")
@@ -59,12 +67,11 @@ export const labelStyle = {
   margin: 0,
 };
 
-// Standard white card — now soft and rounded
+// Standard card (matches the V2 <Card>: surface + hairline border, no shadow)
 export const cardStyle = {
   background: COLORS.card,
   border: `1px solid ${COLORS.border}`,
-  borderRadius: 18,
-  boxShadow: "0 1px 2px rgba(11,61,46,.05)",
+  borderRadius: "var(--zc-radius-card)",
 };
 
 // ---- Formatting helpers ----------------------------------
@@ -72,7 +79,7 @@ export const cardStyle = {
 export function formatMoney(n) {
   return (Number(n) || 0).toLocaleString(undefined, {
     style: "currency",
-    currency: ACTIVE_CURRENCY,
+    currency: currencyCode(),
   });
 }
 
