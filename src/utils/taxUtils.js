@@ -1,43 +1,37 @@
-// UK Income Tax + National Insurance estimator
-// Based on 2025/26 and 2026/27 rates (unchanged between the two years)
-// This is an ESTIMATE only. Actual tax depends on your tax code,
-// other income sources, pension contributions, student loan plan,
-// and other factors this app cannot know about.
+// UK Income Tax + National Insurance estimator.
+// This is an ESTIMATE only. Actual tax depends on your tax code, other
+// income sources, pension contributions, student loan plan, and other
+// factors this app cannot know about.
+//
+// Rates come from the per tax year table in lib/tax.js (TAX_YEARS).
+// Changed (audit fix 1): rates used to be hard coded here and were out of
+// date: Scottish bands were 2024/25 (starter to £14,876, basic to £26,561)
+// and student loan thresholds were 2024/25. They now follow the tax year
+// being estimated (2026/27: starter to £16,537, basic to £29,526; Plan 1
+// £26,900, Plan 2 £29,385, Plan 4 £33,795, Plan 5 £25,000, PG £21,000).
+// The calculation method itself is unchanged.
 
-// -- England, Wales, Northern Ireland --
-const EW_BANDS = [
-  { limit: 12570, rate: 0 },       // Personal allowance
-  { limit: 50270, rate: 0.20 },    // Basic rate
-  { limit: 125140, rate: 0.40 },   // Higher rate
-  { limit: Infinity, rate: 0.45 }, // Additional rate
-];
+import { TAX_YEARS, DEFAULT_TAX_YEAR } from "../lib/tax.js";
 
-// -- Scotland --
-const SCOTLAND_BANDS = [
-  { limit: 12570, rate: 0 },       // Personal allowance
-  { limit: 14876, rate: 0.19 },    // Starter rate
-  { limit: 26561, rate: 0.20 },    // Basic rate
-  { limit: 43662, rate: 0.21 },    // Intermediate rate
-  { limit: 75000, rate: 0.42 },    // Higher rate
-  { limit: 125140, rate: 0.45 },   // Advanced rate
-  { limit: Infinity, rate: 0.48 }, // Top rate
-];
+/** Rates for a tax year key ("2026-27"); falls back to the latest known year. */
+export function ratesFor(taxYear) {
+  const key = TAX_YEARS[taxYear] ? taxYear : DEFAULT_TAX_YEAR;
+  return { key, ...TAX_YEARS[key] };
+}
 
-// -- National Insurance (Class 1 Employee) --
-// Primary Threshold: GBP 12,570 / year (GBP 242/week)
-// Upper Earnings Limit: GBP 50,270 / year (GBP 967/week)
-const NI_LOWER = 12570;
-const NI_UPPER = 50270;
-const NI_MAIN_RATE = 0.08;   // 8% between PT and UEL
-const NI_UPPER_RATE = 0.02;  // 2% above UEL
+// Bands in this estimator's format: cumulative `limit` in total income,
+// starting with the 0% personal allowance slice.
+function bandsFor(rates, region) {
+  const r = rates.regions[region === "scotland" ? "scotland" : "rest_of_uk"];
+  return [{ limit: rates.personalAllowance, rate: 0 }, ...r.bands.map((b) => ({ limit: b.to, rate: b.rate }))];
+}
 
-function calcIncomeTax(annualIncome, region, pa = 12570) {
-  const base = region === "scotland" ? SCOTLAND_BANDS : EW_BANDS;
+function calcIncomeTax(annualIncome, bands, pa) {
   // Swap the 0%-rate personal-allowance threshold for the code-derived one.
-  const bands = base.map((b, i) => (i === 0 ? { ...b, limit: pa } : b));
+  const adjusted = bands.map((b, i) => (i === 0 ? { ...b, limit: pa } : b));
   let tax = 0;
   let prev = 0;
-  for (const band of bands) {
+  for (const band of adjusted) {
     if (annualIncome <= prev) break;
     const taxable = Math.min(annualIncome, band.limit) - prev;
     if (taxable > 0) tax += taxable * band.rate;
@@ -46,49 +40,28 @@ function calcIncomeTax(annualIncome, region, pa = 12570) {
   return Math.max(0, tax);
 }
 
-function calcNI(annualIncome) {
-  let ni = 0;
-  if (annualIncome > NI_LOWER) {
-    ni += Math.min(annualIncome - NI_LOWER, NI_UPPER - NI_LOWER) * NI_MAIN_RATE;
-    // only apply upper rate to income above NI_UPPER
-    if (annualIncome > NI_UPPER) {
-      ni += (annualIncome - NI_UPPER) * NI_UPPER_RATE;
-    }
+// Class 1 (employee) or Class 4 (self employed) NI between the thresholds.
+function calcNI(annualIncome, ni, mainRate, upperRate) {
+  let total = 0;
+  if (annualIncome > ni.primaryThreshold) {
+    total += Math.min(annualIncome - ni.primaryThreshold, ni.upperEarningsLimit - ni.primaryThreshold) * mainRate;
+    if (annualIncome > ni.upperEarningsLimit) total += (annualIncome - ni.upperEarningsLimit) * upperRate;
   }
-  return Math.max(0, ni);
-}
-
-// Self-employed National Insurance (Class 4): 6% between the thresholds, 2% above.
-const CLASS4_MAIN = 0.06;
-const CLASS4_UPPER = 0.02;
-function calcClass4NI(annualIncome) {
-  let ni = 0;
-  if (annualIncome > NI_LOWER) {
-    ni += Math.min(annualIncome - NI_LOWER, NI_UPPER - NI_LOWER) * CLASS4_MAIN;
-    if (annualIncome > NI_UPPER) ni += (annualIncome - NI_UPPER) * CLASS4_UPPER;
-  }
-  return Math.max(0, ni);
+  return Math.max(0, total);
 }
 
 // Student loan repayment: a % of income above the plan's threshold.
-const STUDENT_LOAN_PLANS = {
-  plan1: { threshold: 24990, rate: 0.09 },
-  plan2: { threshold: 27295, rate: 0.09 },
-  plan4: { threshold: 31395, rate: 0.09 },
-  plan5: { threshold: 25000, rate: 0.09 },
-  postgrad: { threshold: 21000, rate: 0.06 },
-};
-function calcStudentLoan(plan, income) {
-  const p = STUDENT_LOAN_PLANS[plan];
+function calcStudentLoan(plans, plan, income) {
+  const p = plans[plan];
   if (!p) return 0;
   return Math.max(0, (income - p.threshold) * p.rate);
 }
 
 // Personal allowance / special handling from a PAYE tax code.
 // Returns { special } for BR/D0/D1/NT, or { pa } (personal allowance in £).
-function parseTaxCode(code) {
+function parseTaxCode(code, standardPA) {
   const c = (code || "").toUpperCase().replace(/\s/g, "");
-  if (!c) return { pa: 12570 };
+  if (!c) return { pa: standardPA };
   if (c === "NT") return { special: "NT" };
   if (c === "BR") return { special: "BR" };
   if (c === "D0") return { special: "D0" };
@@ -96,32 +69,30 @@ function parseTaxCode(code) {
   if (/^K\d+$/.test(c)) return { pa: -(parseInt(c.slice(1), 10) * 10) }; // K: adds to taxable income
   const m = c.match(/^(\d+)[A-Z]+$/); // e.g. 1257L, 1100M
   if (m) return { pa: parseInt(m[1], 10) * 10 };
-  return { pa: 12570 };
+  return { pa: standardPA };
 }
 
 /**
- * Given the user's annual earnings from this app, plus any other annual income,
- * returns a breakdown of estimated tax and take-home pay.
+ * Estimated tax and take home on a year's shift earnings.
  *
- * @param {number} appEarnings     - total annual earnings from Zero Contract shifts
- * @param {number} otherIncome     - other annual income declared by user (default 0)
- * @param {string} region          - "rest_of_uk" | "scotland" | "skip"
- * @returns {object}
- */
-/**
- * @param {object} opts  { taxCode, employment: "employed"|"self_employed",
- *                         studentLoan: "none"|"plan1"|"plan2"|"plan4"|"plan5"|"postgrad",
- *                         pensionPct: number }
+ * @param {number} appEarnings  shift earnings for the tax year
+ * @param {number} otherIncome  other annual income declared by the user
+ * @param {string} region       "rest_of_uk" | "scotland" | "skip"
+ * @param {object} opts         { taxCode, employment: "employed"|"self_employed",
+ *                                studentLoan: "none"|"plan1"|"plan2"|"plan4"|"plan5"|"postgrad",
+ *                                pensionPct: number, taxYear: "2026-27" }
  */
 export function estimateTax(appEarnings, otherIncome = 0, region = "rest_of_uk", opts = {}) {
   if (region === "skip") return null; // user hasn't set region yet
 
-  const { taxCode, employment = "employed", studentLoan = "none", pensionPct = 0 } = opts;
+  const { taxCode, employment = "employed", studentLoan = "none", pensionPct = 0, taxYear } = opts;
+  const rates = ratesFor(taxYear);
+  const bands = bandsFor(rates, region);
   const pension = Math.max(0, (parseFloat(pensionPct) || 0) / 100) * appEarnings; // reduces take-home
   const totalIncome = appEarnings + otherIncome;
 
   // ---- Income Tax (with tax code + pension relief) ----
-  const parsed = parseTaxCode(taxCode);
+  const parsed = parseTaxCode(taxCode, rates.personalAllowance);
   let totalIncomeTax;
   if (parsed.special === "NT") {
     totalIncomeTax = 0;
@@ -136,15 +107,17 @@ export function estimateTax(appEarnings, otherIncome = 0, region = "rest_of_uk",
     let taxable = Math.max(0, totalIncome - pension);
     if (pa < 0) { taxable += -pa; pa = 0; } // K code adds to taxable income
     // Personal allowance tapers away above £100k
-    if (pa > 0 && totalIncome > 100000) pa = Math.max(0, pa - Math.floor((totalIncome - 100000) / 2));
-    totalIncomeTax = calcIncomeTax(taxable, region, pa);
+    if (pa > 0 && totalIncome > rates.taperFrom) pa = Math.max(0, pa - Math.floor((totalIncome - rates.taperFrom) / 2));
+    totalIncomeTax = calcIncomeTax(taxable, bands, pa);
   }
 
   // ---- National Insurance ----
-  const totalNI = employment === "self_employed" ? calcClass4NI(totalIncome) : calcNI(totalIncome);
+  const totalNI = employment === "self_employed"
+    ? calcNI(totalIncome, rates.ni, rates.class4.mainRate, rates.class4.upperRate)
+    : calcNI(totalIncome, rates.ni, rates.ni.mainRate, rates.ni.upperRate);
 
   // ---- Student loan ----
-  const totalStudentLoan = calcStudentLoan(studentLoan, totalIncome);
+  const totalStudentLoan = calcStudentLoan(rates.studentLoans, studentLoan, totalIncome);
 
   // Attribute deductions to this app's share of total income (special codes are already on app earnings)
   const proportion = totalIncome > 0 ? appEarnings / totalIncome : 1;
@@ -166,22 +139,22 @@ export function estimateTax(appEarnings, otherIncome = 0, region = "rest_of_uk",
     estimatedTakeHome: takeHome,
     effectiveRate,
     region,
+    ratesYear: rates.key,
     // Marginal rate (what the next pound earned will cost)
-    marginalIncomeTaxRate: getMarginalRate(totalIncome, region),
-    marginalNIRate: getMarginalNIRate(totalIncome),
+    marginalIncomeTaxRate: getMarginalRate(totalIncome, bands),
+    marginalNIRate: getMarginalNIRate(totalIncome, rates.ni),
   };
 }
 
-function getMarginalRate(income, region) {
-  const bands = region === "scotland" ? SCOTLAND_BANDS : EW_BANDS;
+function getMarginalRate(income, bands) {
   for (let i = 0; i < bands.length; i++) {
     if (income < bands[i].limit) return bands[i].rate;
   }
   return bands[bands.length - 1].rate;
 }
 
-function getMarginalNIRate(income) {
-  if (income < NI_LOWER) return 0;
-  if (income <= NI_UPPER) return NI_MAIN_RATE;
-  return NI_UPPER_RATE;
+function getMarginalNIRate(income, ni) {
+  if (income < ni.primaryThreshold) return 0;
+  if (income <= ni.upperEarningsLimit) return ni.mainRate;
+  return ni.upperRate;
 }

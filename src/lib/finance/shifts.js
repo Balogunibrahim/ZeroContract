@@ -1,35 +1,61 @@
 // Shift maths: hours, earnings, totals and real hourly rate.
 // Pure functions only (no React, no Supabase) so every rule is testable.
-// ZC 020: moved here unchanged from App.jsx, AddShiftForm.jsx,
-// ShiftComparison.jsx and ZeroTab.jsx.
+// ZC 020: moved here from App.jsx, AddShiftForm.jsx, ShiftComparison.jsx
+// and ZeroTab.jsx.
+// ZC 021 (deterministic): invalid times or numbers now give 0 instead of
+// NaN, shifts on the same date always sort the same way, and money totals
+// are rounded to the penny. Valid inputs give the same results as before.
+
+const round2 = (n) => Math.round(n * 100) / 100;
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// "HH:MM" with HH 0–23 and MM 0–59, else null.
+function parseClock(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = Number(m[2]);
+  return h < 24 && mm < 60 ? h * 60 + mm : null;
+}
 
 /**
  * Paid hours between two "HH:MM" clock times, rounded to 2 decimal places.
  * An end time earlier than the start means the shift ran past midnight.
- * Missing times give 0. A start equal to the end gives 0 (not 24 hours).
+ * Missing or invalid times give 0. A start equal to the end gives 0
+ * (not 24 hours).
  */
 export function calcHours(start, end) {
   if (!start || !end) return 0;
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  let mins = (eh * 60 + em) - (sh * 60 + sm);
+  const s = parseClock(start);
+  const e = parseClock(end);
+  if (s === null || e === null) return 0;
+  let mins = e - s;
   if (mins < 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 100) / 100;
+  return round2(mins / 60);
 }
 
 /** Gross pay for one shift, rounded to the penny. */
 export function shiftEarnings(hours, rate) {
-  return Math.round(hours * rate * 100) / 100;
+  return round2(num(hours) * num(rate));
+}
+
+// Oldest first; same day by start time, then id, so order never varies.
+function byDateThenStart(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  const sa = a.start || "";
+  const sb = b.start || "";
+  if (sa !== sb) return sa < sb ? -1 : 1;
+  return String(a.id ?? "") < String(b.id ?? "") ? -1 : String(a.id ?? "") > String(b.id ?? "") ? 1 : 0;
 }
 
 /** Add `earnings` to each shift and sort oldest first. */
 export function enrichShifts(shifts) {
   return shifts
     .map((s) => ({ ...s, earnings: shiftEarnings(s.hours, s.rate) }))
-    .sort((a, b) => (a.date < b.date ? -1 : 1));
+    .sort(byDateThenStart);
 }
 
-const sum = (list, pick) => list.reduce((n, s) => n + (pick(s) || 0), 0);
+const sum = (list, pick) => round2(list.reduce((n, s) => n + num(pick(s)), 0));
 
 /**
  * Headline totals for the app.
@@ -56,7 +82,7 @@ export function summariseShifts(enriched, today) {
 
 /** Pay per hour once travel is taken off. 0 when there are no hours. */
 export function realHourlyRate(gross, travel, hours) {
-  return hours > 0 ? (gross - travel) / hours : 0;
+  return num(hours) > 0 ? (num(gross) - num(travel)) / num(hours) : 0;
 }
 
 /** Per-employer totals and real rate after travel, best paying first. */
