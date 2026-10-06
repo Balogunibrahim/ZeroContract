@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef } from "react";
 import { X, Check, AlertTriangle, Copy, Upload, Loader } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
+import { readFunctionError } from "../lib/functionErrors";
 import { COLORS, FONTS, formatMoney, formatRate } from "../theme";
 
 function inMonth(dateISO, y, m) {
@@ -31,7 +32,12 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
         r.readAsDataURL(file);
       });
       const { data, error } = await supabase.functions.invoke("parse-payslip", { body: { pdf: base64 } });
-      if (error) throw error;
+      if (error) {
+        // Zero+ is enforced on the server; show its message (e.g. 403 / 413).
+        const { body } = await readFunctionError(error);
+        if (body?.message) { setUploadMsg(body.message); setUploading(false); return; }
+        throw error;
+      }
       if (data?.error) { setUploadMsg(data.message || "Couldn't read that payslip."); setUploading(false); return; }
       const f = data?.fields || {};
       if (f.grossPay != null) setGross(String(f.grossPay));
