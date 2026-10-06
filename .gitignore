@@ -26,3 +26,8 @@ dist-ssr
 .vercel
 .env*
 deno.lock
+
+# Build output and local debris (ZC 001)
+dist*/
+*.backup
+buildlog*.txt
