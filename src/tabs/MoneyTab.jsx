@@ -12,6 +12,13 @@ import {
   Ring,
 } from "../theme";
 
+// "Tax estimate · 6 Apr 2026 to 5 Apr 2027" (worked and scheduled shifts in this tax year)
+function taxYearLabel(taxYear) {
+  if (!taxYear) return "Tax estimate";
+  const f = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return `Tax estimate · ${f(taxYear.start)} to ${f(taxYear.end)}`;
+}
+
 const REGION_LABEL = {
   rest_of_uk: "England, Wales & NI",
   scotland: "Scotland",
@@ -41,7 +48,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
 
       {taxEstimate ? (
         <>
-          <SectionLabel style={{ marginTop: 0 }}>Tax estimate (this period)</SectionLabel>
+          <SectionLabel style={{ marginTop: 0 }}>{taxYearLabel(taxEstimate.taxYear)}</SectionLabel>
 
           {/* Take-home hero */}
           <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 70%,#092b21)", borderRadius: 24, padding: "20px 22px", color: "#fff", position: "relative", overflow: "hidden", boxShadow: "0 18px 38px -18px rgba(11,61,46,.6)", display: "flex", alignItems: "center", gap: 18 }}>

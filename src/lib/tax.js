@@ -10,11 +10,12 @@
    Rates below are for the 2026/27 tax year (6 Apr 2026 – 5 Apr 2027).
    Sources:
      rUK bands / PA frozen to 2031 ....... commonslibrary.parliament.uk/research-briefings/cbp-10618/
-     Scottish bands 2026-27 .............. gov.scot/news/income-tax-proposals-for-2026-27-3/
+     Scottish bands 2026-27 .............. gov.scot/publications/scottish-income-tax-rates-and-bands/pages/rates-and-bands-2026-to-2027/ (checked 6 Oct 2026)
      Employee NI 8% / 2% ................. commonslibrary.parliament.uk/research-briefings/cbp-10618/
 
    UPDATE ME EVERY APRIL. Add the new year as a key in TAX_YEARS and the app
-   picks it up automatically via taxYearOf().
+   picks it up automatically via taxYearOf(). utils/taxUtils.js (the
+   estimator the app uses) reads its rates from this table.
    ========================================================================== */
 
 export const TAX_YEARS = {
@@ -53,6 +54,17 @@ export const TAX_YEARS = {
       upperEarningsLimit: 50270,
       mainRate: 0.08,
       upperRate: 0.02,
+    },
+    // Class 4 self employed NI (same thresholds as Class 1)
+    class4: { mainRate: 0.06, upperRate: 0.02 },
+    // Student loan repayment thresholds 2026/27
+    // Source: cintra.co.uk/blog/student-loan-repayments-26-27 (checked 6 Oct 2026)
+    studentLoans: {
+      plan1: { threshold: 26900, rate: 0.09 },
+      plan2: { threshold: 29385, rate: 0.09 },
+      plan4: { threshold: 33795, rate: 0.09 },
+      plan5: { threshold: 25000, rate: 0.09 },
+      postgrad: { threshold: 21000, rate: 0.06 },
     },
   },
 };

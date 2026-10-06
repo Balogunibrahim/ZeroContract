@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { Trash2, Search, ArrowUpDown, X, FileText, CalendarPlus, Plus } from "lucide-react";
 import CalendarView from "./CalendarView";
+import { todayISO } from "../lib/finance/dates";
 import TimesheetExport from "../components/TimesheetExport";
 import { downloadShiftICS } from "../utils/calendar";
 import {
@@ -13,7 +14,7 @@ import {
   formatDate,
 } from "../theme";
 
-const TODAY = () => new Date().toISOString().slice(0, 10);
+const TODAY = () => todayISO();
 
 const FILTERS = [
   { id: "all", label: "All" },
