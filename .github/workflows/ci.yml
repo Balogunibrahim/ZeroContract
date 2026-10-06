@@ -1,0 +1,29 @@
+name: CI
+
+# ZC 004: run the test suite and the production build on every push to main
+# and every pull request. Lint joins this workflow in ZC 003 once the
+# remaining existing lint problems are fixed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests (money maths, billing, database rules)
+        run: npm test
+      - name: Production build
+        run: npm run build
