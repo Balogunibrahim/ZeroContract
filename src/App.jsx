@@ -17,6 +17,7 @@ import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
 import { estimateTax } from "./utils/taxUtils";
+import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
 
 const COLORS = { navy: "#F4F6F3", paper: "#F4F6F3", offwhite: "#5E6B63" };
@@ -471,22 +472,22 @@ function MainApp({ session, onShowPrivacy, offline }) {
     } catch (err) {}
   };
 
+  // `updates` holds plain profile columns plus an optional `settingsPatch`
+  // containing ONLY the settings keys that changed. The server merges the
+  // patch atomically, so a stale copy of settings can't overwrite other keys
+  // (including the Stripe controlled ones, which the database also blocks).
   const saveProfile = async (updates) => {
-    // Update only the changed columns. An upsert would try to INSERT a row whose
-    // NOT-NULL columns (first_name) aren't in `updates`, which Postgres rejects
-    // even when the row already exists — so use a plain UPDATE here.
-    const { data, error } = await supabase
-      .from("profiles")
-      .update(updates)
-      .eq("id", session.user.id)
-      .select()
-      .maybeSingle();
-
-    if (data) {
-      setProfile(data);
+    let result;
+    try {
+      result = await saveProfileUpdates(supabase, session.user.id, updates);
+    } catch (e) {
+      return e.message;
+    }
+    if (result.error) return result.error;
+    if (result.profile) {
+      setProfile(result.profile);
       return null;
     }
-    if (error) return error.message;
 
     // No row existed yet — create one with the required fields, then the updates.
     const meta = session.user.user_metadata || {};
@@ -494,15 +495,19 @@ function MainApp({ session, onShowPrivacy, offline }) {
     const first = (fullName.split(/\s+/)[0]) || (session.user.email ? session.user.email.split("@")[0] : "there");
     const { data: created, error: insErr } = await supabase
       .from("profiles")
-      .insert({
-        id: session.user.id,
-        first_name: first,
-        last_name: "",
-        profession: "",
-        privacy_consent: true,
-        privacy_consent_at: new Date().toISOString(),
-        ...updates,
-      })
+      .insert(
+        newProfileRow(
+          session.user.id,
+          {
+            first_name: first,
+            last_name: "",
+            profession: "",
+            privacy_consent: true,
+            privacy_consent_at: new Date().toISOString(),
+          },
+          updates
+        )
+      )
       .select()
       .single();
     if (created) setProfile(created);
@@ -512,7 +517,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const employers = profile?.settings?.employers || [];
   const addEmployer = async (emp) => {
     const next = [...employers, emp];
-    await saveProfile({ settings: { ...(profile?.settings || {}), employers: next } });
+    await saveProfile({ settingsPatch: { employers: next } });
     return next;
   };
 
@@ -617,7 +622,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
           totalUnpaid={totalUnpaid}
           nextPayday={nextPayday}
           profile={profile}
-          onSaveUsage={(next) => saveProfile({ settings: { ...(profile?.settings || {}), zero: next } })}
           onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
         />
       )}

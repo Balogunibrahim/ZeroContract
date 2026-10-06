@@ -40,9 +40,8 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
 
   // --- persistence helpers ---
   const persistSettings = async (patch) => {
-    const next = { ...local, ...patch };
-    setLocal(next); // optimistic
-    return onSave({ settings: next });
+    setLocal((prev) => ({ ...prev, ...patch })); // optimistic
+    return onSave({ settingsPatch: patch }); // only the changed keys
   };
 
   const shiftRemindersOn = pushStatus === "subscribed";
@@ -241,8 +240,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           }}
           onClose={() => setModal(null)}
           onSubmit={async (v) => {
-            const next = {
-              ...local,
+            const patch = {
               currency: v.currency,
               weekStart: v.weekStart,
               theme: v.theme,
@@ -251,8 +249,8 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
               studentLoan: v.studentLoan,
               pensionPct: num(v.pensionPct),
             };
-            setLocal(next);
-            return onSave({ tax_region: v.taxRegion, other_income: num(v.otherIncome), settings: next });
+            setLocal((prev) => ({ ...prev, ...patch }));
+            return onSave({ tax_region: v.taxRegion, other_income: num(v.otherIncome), settingsPatch: patch });
           }}
         />
       )}
