@@ -42,7 +42,9 @@ Deno.serve(async (req) => {
     }
 
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
-      apiVersion: "2024-06-20",
+      // Matches the version that was live before ZC 101 (set directly in Supabase).
+      // deno-lint-ignore no-explicit-any
+      apiVersion: "2025-03-31.basil" as any,
       httpClient: Stripe.createFetchHttpClient(),
     });
 
@@ -51,6 +53,11 @@ Deno.serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
+      // Account uses Stripe Managed Payments (Stripe = merchant of record), which
+      // handles VAT/sales tax. Managed Payments requires automatic tax enabled.
+      // Zero+ carries a tax code (set on the product / preset category) so Stripe
+      // can compute tax. (Carried over from the live version before ZC 101.)
+      automatic_tax: { enabled: true },
       line_items: [{ price: PRICE, quantity: 1 }],
       ...(existingCustomer ? { customer: existingCustomer } : { customer_email: user.email || undefined }),
       client_reference_id: user.id,
