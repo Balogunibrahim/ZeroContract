@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Bell, WifiOff } from "lucide-react";
+import { WifiOff, ArrowLeft } from "lucide-react";
 import { supabase } from "./lib/supabaseClient";
 import AuthScreen from "./components/AuthScreen";
 import PrivacyPolicy from "./components/PrivacyPolicy";
 import ResetPassword from "./components/ResetPassword";
-import BottomNav from "./components/BottomNav";
+import AppShell from "./components/layout/AppShell";
+import { resolveScreen, documentTitle } from "./app/navigation";
 import AddShiftForm from "./components/AddShiftForm";
 import HomeTab from "./tabs/HomeTab";
 import PlannerTab from "./tabs/PlannerTab";
@@ -21,91 +22,10 @@ import { calcHours, enrichShifts, summariseShifts } from "./lib/finance/shifts";
 import { todayISO } from "./lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
-import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
-
-// App background comes from the design tokens (follows light/dark).
-const COLORS = { paper: "var(--zc-color-bg)" };
+import { applyTheme, setCurrency } from "./theme";
 
 function Spinner() {
   return <LoadingScreen label="Loading your ledger" />;
-}
-
-// Sticky top bar with the logo, carried across every screen
-function TopBar({ firstName, onProfile }) {
-  const initial = (firstName || "?").charAt(0).toUpperCase();
-  return (
-    <div
-      style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 30,
-        background: UI.bg,
-        borderBottom: `1px solid ${UI.border}`,
-        paddingTop: "env(safe-area-inset-top, 0px)",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 560,
-          margin: "0 auto",
-          height: 56,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "0 20px",
-        }}
-      >
-        <LogoLockup size={26} />
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              position: "relative",
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              background: UI.card,
-              border: `1px solid ${UI.border}`,
-              display: "grid",
-              placeItems: "center",
-              color: UI.inkSoft,
-            }}
-          >
-            <Bell size={18} strokeWidth={1.9} />
-            <span
-              style={{
-                position: "absolute",
-                top: 8,
-                right: 9,
-                width: 7,
-                height: 7,
-                borderRadius: "50%",
-                background: UI.gold,
-                border: `1.5px solid ${UI.bg}`,
-              }}
-            />
-          </div>
-          <button
-            onClick={onProfile}
-            aria-label="Profile"
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              border: "none",
-              cursor: "pointer",
-              background: "linear-gradient(135deg,#0A7B57,#0B3D2E)",
-              color: "#fff",
-              fontFamily: UIFONT.display,
-              fontWeight: 700,
-              fontSize: 14,
-            }}
-          >
-            {initial}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export default function App() {
@@ -178,6 +98,16 @@ export default function App() {
 
 function MainApp({ session, onShowPrivacy, offline }) {
   const [activeTab, setActiveTab] = useState("home");
+  // ZC 033: every navigation goes through go(). Old ids ("planner") resolve
+  // to their V2 screen; switching screens starts at the top of the page.
+  const go = (target) => {
+    const next = resolveScreen(target);
+    setActiveTab(next);
+    if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    document.title = documentTitle(activeTab);
+  }, [activeTab]);
   const [shifts, setShifts] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -546,14 +476,15 @@ function MainApp({ session, onShowPrivacy, offline }) {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: COLORS.paper, textAlign: "left", fontFamily: "var(--zc-font-body)" }}>
-      <TopBar firstName={profile?.first_name || ""} onProfile={() => setActiveTab("profile")} />
-
-      {offline && (
+    <AppShell
+      screen={activeTab}
+      onNavigate={go}
+      banner={offline && (
         <div role="status" style={{ background: "var(--zc-color-warning-bg)", color: "var(--zc-color-warning)", padding: "10px 16px", textAlign: "center", fontSize: "var(--zc-text-small)", fontWeight: 600 }}>
           No internet connection. Changes will sync when you're back online.
         </div>
       )}
+    >
 
       {activeTab === "home" && (
         <HomeTab
@@ -562,10 +493,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
           weekStart={profile?.settings?.weekStart || "Mon"}
           onAddShift={openAddShift}
           onViewShift={openEditShift}
-          onNavigate={setActiveTab}
+          onNavigate={go}
         />
       )}
-      {activeTab === "planner" && (
+      {activeTab === "work" && (
         <PlannerTab future={future} past={past} onEdit={openEditShift} onDelete={handleDelete} onTogglePaid={togglePaid} employers={employerOptions} profile={profile} onAddShift={openAddShift} />
       )}
       {activeTab === "zero" && (
@@ -580,8 +511,29 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
         />
       )}
-      {activeTab === "money" && <MoneyTab profile={profile} taxEstimate={taxEstimate} baselineEarnings={taxYearGross(enriched, today)} shifts={enriched} employers={employerOptions} onUpgrade={() => openPaywall("Catch underpayment against the shifts you logged.")} />}
-      {activeTab === "travel" && <TravelTab shiftsWithTravel={shiftsWithTravel} totalTravelCost={totalTravelCost} totalEarnings={allEarnings} totalHours={totalHours} />}
+      {activeTab === "money" && (
+        <MoneyTab
+          profile={profile}
+          taxEstimate={taxEstimate}
+          baselineEarnings={taxYearGross(enriched, today)}
+          shifts={enriched}
+          employers={employerOptions}
+          onUpgrade={() => openPaywall("Catch underpayment against the shifts you logged.")}
+          travelTotal={totalTravelCost}
+          travelShiftCount={shiftsWithTravel.length}
+          onOpenTravel={() => go("travel")}
+        />
+      )}
+      {activeTab === "travel" && (
+        <>
+          <div className="zc-subpage-bar">
+            <Button variant="tertiary" iconLeft={<ArrowLeft size={18} aria-hidden="true" />} onClick={() => go("money")}>
+              Back to Money
+            </Button>
+          </div>
+          <TravelTab shiftsWithTravel={shiftsWithTravel} totalTravelCost={totalTravelCost} totalEarnings={allEarnings} totalHours={totalHours} />
+        </>
+      )}
       {activeTab === "profile" && (
         <ProfileTab
           profile={profile}
@@ -605,7 +557,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
         />
       )}
 
-      <BottomNav active={activeTab} onChange={setActiveTab} />
 
       {showPaywall && <Paywall reason={paywallReason} onClose={() => setShowPaywall(false)} />}
 
@@ -641,6 +592,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
           </>
         }
       />
-    </div>
+    </AppShell>
   );
 }

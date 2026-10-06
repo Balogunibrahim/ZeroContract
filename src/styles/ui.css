@@ -368,11 +368,66 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   box-shadow: var(--zc-shadow-primary);
 }
 .zc-nav__item--prominent[aria-current="page"] .zc-nav__icon { background: var(--zc-color-hero); }
-/* Opt-in desktop rail (used once the V2 shell lands, ZC 033) */
+.zc-nav__brand { display: none; }
+
+/* ---- App shell (ZC 033) ------------------------------------------------------
+   Mobile/tablet: sticky top bar + bottom navigation.
+   Desktop (>= 1024px): labelled left sidebar, no top bar, content beside it. */
+.zc-shell { min-height: 100svh; background: var(--zc-color-bg); color: var(--zc-color-text); }
+.zc-skip-link {
+  position: absolute; left: var(--zc-space-3); top: calc(-1 * var(--zc-space-12)); z-index: calc(var(--zc-z-toast) + 1);
+  padding: var(--zc-space-3) var(--zc-space-4); border-radius: var(--zc-radius-control);
+  background: var(--zc-color-accent); color: var(--zc-color-on-accent); font-weight: var(--zc-weight-semibold); text-decoration: none;
+}
+.zc-skip-link:focus { top: calc(var(--zc-space-3) + env(safe-area-inset-top, 0px)); outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
+.zc-topbar {
+  position: sticky; top: 0; z-index: var(--zc-z-nav);
+  background: var(--zc-color-nav);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: 0 1px 0 var(--zc-color-border);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.zc-topbar__inner {
+  max-width: calc(var(--zc-content-narrow) + 2 * var(--zc-page-x));
+  margin: 0 auto; height: 56px;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--zc-space-3);
+  padding: 0 calc(var(--zc-page-x) + env(safe-area-inset-right, 0px)) 0 calc(var(--zc-page-x) + env(safe-area-inset-left, 0px));
+}
+.zc-shell__main { display: block; outline: none; min-width: 0; }
+.zc-subpage-bar {
+  max-width: calc(var(--zc-content-narrow) + 2 * var(--zc-page-x));
+  margin: 0 auto; padding: var(--zc-space-3) var(--zc-page-x) 0;
+}
+
 @media (min-width: 1024px) {
-  .zc-nav--rail { top: 0; right: auto; width: 96px; padding: var(--zc-space-6) 0; box-shadow: 1px 0 0 var(--zc-color-border); }
-  .zc-nav--rail .zc-nav__list { display: flex; flex-direction: column; gap: var(--zc-space-2); padding: 0 var(--zc-space-2); }
-  .zc-nav--rail .zc-nav__item--prominent .zc-nav__icon { margin-top: 0; }
+  :root { --zc-sidebar-width: 248px; }
+  /* No bottom bar or top bar here: pages and Zero's chat reclaim that space. */
+  .zc-shell { --zc-nav-height: 0px; --zc-shell-chrome: 48px; }
+  .zc-topbar { display: none; }
+  .zc-shell__main { padding-left: var(--zc-sidebar-width); }
+  .zc-toast-region { left: var(--zc-sidebar-width); bottom: var(--zc-space-6); }
+
+  .zc-nav--rail {
+    top: 0; bottom: 0; right: auto; width: var(--zc-sidebar-width);
+    display: flex; flex-direction: column; gap: var(--zc-space-6);
+    padding: calc(var(--zc-space-6) + env(safe-area-inset-top, 0px)) var(--zc-space-4) var(--zc-space-6);
+    background: var(--zc-color-surface);
+    box-shadow: 1px 0 0 var(--zc-color-border);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .zc-nav--rail .zc-nav__brand { display: block; padding: 0 var(--zc-space-2); }
+  .zc-nav--rail .zc-nav__list { display: flex; flex-direction: column; align-items: stretch; gap: var(--zc-space-1); padding: 0; max-width: none; margin: 0; }
+  .zc-nav--rail .zc-nav__item { width: 100%; }
+  .zc-nav--rail .zc-nav__item {
+    flex-direction: row; justify-content: flex-start; gap: var(--zc-space-3);
+    min-height: 48px; padding: 0 var(--zc-space-3);
+    font-size: var(--zc-text-body); border-radius: var(--zc-radius-control);
+  }
+  .zc-nav--rail .zc-nav__item:hover { background: var(--zc-color-surface-sunken); color: var(--zc-color-text); }
+  .zc-nav--rail .zc-nav__icon { width: 28px; height: 28px; background: none; }
+  .zc-nav--rail .zc-nav__item[aria-current="page"] { background: var(--zc-color-accent-soft); color: var(--zc-color-accent-text); }
+  .zc-nav--rail .zc-nav__item[aria-current="page"] .zc-nav__icon { background: none; }
+  .zc-nav--rail .zc-nav__item--prominent .zc-nav__icon { width: 28px; height: 28px; margin-top: 0; border: 0; box-shadow: none; border-radius: 8px; }
 }
 
 /* ---- Motion ----------------------------------------------------------------- */

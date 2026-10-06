@@ -124,7 +124,7 @@ export function whenPhrase(iso, today) {
  * Priority: pay past its payday → unpaid shifts → payday within a week →
  * nothing planned → travel eating into pay → what's scheduled → ask Zero.
  * Wording is neutral: it reports what the records show, never blames.
- * action.target: "planner" | "money" | "travel" | "zero" | "addShift".
+ * action.target: "work" | "money" | "travel" | "zero" | "addShift".
  */
 export function homeInsight({ enriched, today, next, week, unpaid }) {
   const overdue = unpaid.shifts.filter((s) => s.payday && s.payday < today);
@@ -137,7 +137,7 @@ export function homeInsight({ enriched, today, next, week, unpaid }) {
       id: "overdue",
       tone: "warning",
       text: `${formatAmount(amount)}${employers.length === 1 ? ` from ${employers[0]}` : ""} was due on ${formatShortDate(payday)} and is still marked unpaid.`,
-      action: { label: "Review unpaid shifts", target: "planner" },
+      action: { label: "Review unpaid shifts", target: "work" },
     };
   }
   if (unpaid.count > 0) {
@@ -145,7 +145,7 @@ export function homeInsight({ enriched, today, next, week, unpaid }) {
       id: "unpaid",
       tone: "warning",
       text: `You have ${formatAmount(unpaid.amount)} from ${plural(unpaid.count, "completed shift")} still marked unpaid.`,
-      action: { label: "Review shifts", target: "planner" },
+      action: { label: "Review shifts", target: "work" },
     };
   }
   const upcomingPaydays = enriched.filter((s) => !s.paid && s.payday && s.payday >= today && daysBetween(today, s.payday) <= 7);

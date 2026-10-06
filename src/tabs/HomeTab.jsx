@@ -161,7 +161,7 @@ function ZeroSays({ insight, onAction }) {
  * @param {"Mon"|"Sun"} props.weekStart
  * @param {Function} props.onAddShift
  * @param {Function} props.onViewShift  (shift) => void
- * @param {Function} props.onNavigate   (target: "planner"|"money"|"travel"|"zero"|"addShift") => void
+ * @param {Function} props.onNavigate   (target: "work"|"money"|"travel"|"zero"|"addShift") => void
  * @param {Date} [props.now]           for tests
  */
 export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, now }) {
@@ -192,7 +192,7 @@ export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShi
           Add shift
         </Button>
         <ThisWeek week={data.week} />
-        <MoneyToChase unpaid={data.unpaid} onReview={() => onNavigate("planner")} />
+        <MoneyToChase unpaid={data.unpaid} onReview={() => onNavigate("work")} />
         <ZeroSays insight={data.insight} onAction={go} />
       </Stack>
     </Page>

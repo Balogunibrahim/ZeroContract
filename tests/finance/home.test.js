@@ -115,7 +115,7 @@ describe("Zero says (priority order, neutral wording)", () => {
     const i = run([S({ date: "2026-09-28", payday: "2026-10-03" }), S({ date: "2026-10-01" }), S({ date: "2026-10-09", start: "06:00", end: "14:00" })]);
     expect(i.id).toBe("overdue");
     expect(i.text).toMatch(/^£100\.00 from Tesco was due on Sat 3 Oct and is still marked unpaid\.$/);
-    expect(i.action.target).toBe("planner");
+    expect(i.action.target).toBe("work");
   });
   it("2. unpaid completed shifts (spec example)", () => {
     const i = run([S({ date: "2026-10-01" }), S({ date: "2026-10-02", hours: 6.736 })]);

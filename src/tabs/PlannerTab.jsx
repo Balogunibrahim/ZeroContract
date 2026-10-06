@@ -141,8 +141,8 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
           <Plus size={26} color="#fff" />
         </button>
       )}
-      <ScreenLabel>Shift roster</ScreenLabel>
-      <DisplayHeader>Shifts</DisplayHeader>
+      <ScreenLabel>Shifts and calendar</ScreenLabel>
+      <DisplayHeader>Work</DisplayHeader>
 
       <div style={{ display: "flex", gap: 8, marginBottom: 18, alignItems: "center" }}>
         <Toggle active={view === "list"} onClick={() => setView("list")}>List</Toggle>

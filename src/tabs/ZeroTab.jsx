@@ -184,7 +184,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
   };
 
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100dvh - 150px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))", minHeight: 420 }}>
+    <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))", minHeight: 420 }}>
       <div style={{ padding: "1.25rem 1.25rem 0.5rem" }}>
         <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.label, margin: "0 0 4px" }}>Ask about your money</p>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
