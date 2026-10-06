@@ -16,26 +16,15 @@ import OnboardingWelcome from "./components/OnboardingWelcome";
 import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
-import { estimateTax } from "./utils/taxUtils";
+import { calcHours, enrichShifts, summariseShifts } from "./lib/finance/shifts";
+import { todayISO } from "./lib/finance/dates";
+import { taxEstimateForShifts } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
 
 const COLORS = { navy: "#F4F6F3", paper: "#F4F6F3", offwhite: "#5E6B63" };
 const FONT_MONO = "'Inter', sans-serif";
 const FONT_DISPLAY = "'Space Grotesk', 'Arial Black', sans-serif";
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function calcHours(start, end) {
-  if (!start || !end) return 0;
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  let mins = (eh * 60 + em) - (sh * 60 + sm);
-  if (mins < 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 100) / 100;
-}
 
 function Spinner() {
   return (
@@ -522,35 +511,13 @@ function MainApp({ session, onShowPrivacy, offline }) {
   };
 
   const today = todayISO();
-  const enriched = useMemo(
-    () =>
-      shifts
-        .map((s) => ({ ...s, earnings: Math.round(s.hours * s.rate * 100) / 100 }))
-        .sort((a, b) => (a.date < b.date ? -1 : 1)),
-    [shifts]
-  );
-  const past = enriched.filter((s) => s.date < today);
-  const future = enriched.filter((s) => s.date >= today);
-  const totalEarned = past.reduce((sum, s) => sum + s.earnings, 0);
-  const totalUpcoming = future.reduce((sum, s) => sum + s.earnings, 0);
-  const totalUnpaid = enriched.filter((s) => !s.paid && s.date < today).reduce((sum, s) => sum + s.earnings, 0);
-  const nextPayday = useMemo(() => {
-    const p = enriched.map((s) => s.payday).filter(Boolean).filter((d) => d >= today).sort();
-    return p[0] || null;
-  }, [enriched, today]);
-  const allEarnings = enriched.reduce((sum, s) => sum + s.earnings, 0);
-  const taxEstimate =
-    profile && profile.tax_region !== "skip"
-      ? estimateTax(allEarnings, profile.other_income || 0, profile.tax_region || "rest_of_uk", {
-          taxCode: profile.settings?.taxCode,
-          employment: profile.settings?.employment,
-          studentLoan: profile.settings?.studentLoan,
-          pensionPct: profile.settings?.pensionPct,
-        })
-      : null;
-  const nextShift = future.length > 0 ? future[0] : null;
-  const totalTravelCost = enriched.reduce((sum, s) => sum + (s.travelCost || 0), 0);
-  const totalHours = enriched.reduce((sum, s) => sum + (s.hours || 0), 0);
+  // All money maths lives in src/lib/finance (pure, tested functions).
+  const enriched = useMemo(() => enrichShifts(shifts), [shifts]);
+  const {
+    past, future, totalEarned, totalUnpaid, nextPayday, nextShift,
+    allEarnings, totalTravelCost, totalHours,
+  } = summariseShifts(enriched, today);
+  const taxEstimate = taxEstimateForShifts(enriched, profile);
   const shiftsWithTravel = enriched.filter((s) => s.travelCost > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
 
   // Employers for the picker: saved list + any employer ever used on a shift

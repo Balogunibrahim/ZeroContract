@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, X, Check } from "lucide-react";
 import { estimateTax } from "../utils/taxUtils";
+import { calcHours, shiftEarnings } from "../lib/finance/shifts";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { COLORS, FONTS, formatMoney } from "../theme";
 
@@ -34,15 +35,6 @@ const MODES = [
   { id: "transit", label: "Bus / train" },
   { id: "walking", label: "Walk" },
 ];
-
-function calcHours(start, end) {
-  if (!start || !end) return 0;
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  let mins = (eh * 60 + em) - (sh * 60 + sm);
-  if (mins < 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 100) / 100;
-}
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -113,7 +105,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
     const hours = calcHours(c.start, c.end);
     const rate = parseFloat(c.rate) || 0;
     const travelCost = parseFloat(c.travelCost) || 0;
-    const gross = Math.round(hours * rate * 100) / 100;
+    const gross = shiftEarnings(hours, rate);
     const withShift = estimateTax(baseIncome + gross, 0, region, taxOpts);
     const withoutShift = estimateTax(baseIncome, 0, region, taxOpts);
     const deduction = Math.max(0, withShift.totalDeductions - withoutShift.totalDeductions);

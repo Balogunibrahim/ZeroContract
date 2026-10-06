@@ -3,6 +3,8 @@ import { X, CalendarPlus } from "lucide-react";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { downloadShiftICS } from "../utils/calendar";
 import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
+import { calcHours, realHourlyRate } from "../lib/finance/shifts";
+import { todayISO } from "../lib/finance/dates";
 
 const flabel = {
   fontFamily: FONTS.body,
@@ -15,17 +17,6 @@ const flabel = {
   marginBottom: 7,
 };
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
-function calcHours(start, end) {
-  if (!start || !end) return 0;
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  let mins = (eh * 60 + em) - (sh * 60 + sm);
-  if (mins < 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 100) / 100;
-}
 function money(n) {
   return (Number(n) || 0).toFixed(2);
 }
@@ -150,7 +141,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const travel = parseFloat(form.travelCost) || 0;
   const gross = hours * rate;
   const takeHome = gross - travel;
-  const realRate = hours > 0 ? takeHome / hours : 0;
+  const realRate = realHourlyRate(gross, travel, hours);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
