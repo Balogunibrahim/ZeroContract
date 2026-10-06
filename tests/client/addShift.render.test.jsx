@@ -99,3 +99,29 @@ describe("estimate", () => {
     expect(est(8, 12, 0)).not.toContain("real rate");
   });
 });
+
+describe("ZC 051: optional details are discoverable", () => {
+  it("collapsed summary names the optional fields when nothing is set", () => {
+    const t = text(renderToStaticMarkup(<AddShiftForm shifts={[]} employers={[]} onSave={noop} onClose={noop} onAddEmployer={noop} />));
+    expect(t).toContain("Optional: rate, travel, payday, notes, workplace");
+  });
+  it("every optional field is labelled optional and has a hint", () => {
+    const html = render({ editingShift: shifts[1] });
+    const t = text(html);
+    for (const label of ["Workplace", "Travel cost, round trip", "Payday", "Notes"]) expect(t).toContain(`${label} (optional)`);
+    expect(t).toContain("When you expect to be paid for this shift");
+    expect(t).toContain("Fuel, fares or parking for getting there and back");
+  });
+  it("no errors are shown before the user has done anything", () => {
+    expect(render()).not.toContain("zc-field__error");
+    expect(render()).not.toContain('aria-invalid="true"');
+  });
+});
+
+describe("estimate with no hours", () => {
+  it("asks for times instead of showing £0.00", () => {
+    const t = text(renderToStaticMarkup(<ShiftEstimate hours={0} rate={12.5} travel={0} />));
+    expect(t).toContain("Set a start and end time to see what this shift pays.");
+    expect(t).not.toContain("£0.00");
+  });
+});
