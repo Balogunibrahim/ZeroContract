@@ -393,14 +393,6 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   display: flex; align-items: center; justify-content: space-between; gap: var(--zc-space-3);
   padding: 0 calc(var(--zc-page-x) + env(safe-area-inset-right, 0px)) 0 calc(var(--zc-page-x) + env(safe-area-inset-left, 0px));
 }
-.zc-avatar-btn {
-  display: grid; place-items: center; width: var(--zc-touch); height: var(--zc-touch);
-  border: 0; border-radius: var(--zc-radius-md); cursor: pointer;
-  background: var(--zc-color-hero); color: var(--zc-color-on-hero);
-  font-family: var(--zc-font-display); font-weight: var(--zc-weight-bold); font-size: var(--zc-text-small);
-}
-.zc-avatar-btn[aria-current="page"] { box-shadow: 0 0 0 2px var(--zc-color-bg), 0 0 0 4px var(--zc-color-accent-text); }
-.zc-avatar-btn:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
 .zc-shell__main { display: block; outline: none; min-width: 0; }
 .zc-subpage-bar {
   max-width: calc(var(--zc-content-narrow) + 2 * var(--zc-page-x));
