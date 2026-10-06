@@ -2,31 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
+import { employerRates } from "../lib/finance/shifts";
+import { todayISO } from "../lib/finance/dates";
 import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 // The free allowance (10 a month) is counted and enforced by the zero Edge
 // Function. This screen only displays what the server reports.
 const UPGRADE_TEXT = "You've used your 10 free questions this month. Go Zero+ for unlimited answers, plus the payslip checker and tax co-pilot.";
-
-// Per-employer real rate (after travel), used both for context and the fallback chart.
-function employerRates(shifts) {
-  const byEmp = {};
-  shifts.forEach((sh) => {
-    const e = (sh.employer && sh.employer.trim()) || "Other";
-    const b = (byEmp[e] = byEmp[e] || { earn: 0, travel: 0, hours: 0, shifts: 0 });
-    b.earn += sh.earnings;
-    b.travel += sh.travelCost || 0;
-    b.hours += sh.hours;
-    b.shifts += 1;
-  });
-  return Object.entries(byEmp)
-    .map(([name, v]) => ({ name, realRate: v.hours > 0 ? Math.round(((v.earn - v.travel) / v.hours) * 100) / 100 : 0, hours: Math.round(v.hours * 10) / 10, earned: Math.round(v.earn * 100) / 100, shifts: v.shifts }))
-    .sort((a, b) => b.realRate - a.realRate);
-}
 
 // ---- Offline fallback: data-grounded answers if the AI can't be reached -----
 function localAnswer(q, ctx) {

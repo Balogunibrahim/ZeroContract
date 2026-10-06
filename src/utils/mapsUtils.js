@@ -93,15 +93,6 @@ export async function geocodeAddress(address) {
   });
 }
 
-// Converts a one-way distance into an estimated ROUND TRIP cost in GBP.
-// Driving: 45p per mile (about 28p per km), both ways.
-// Transit: uses Google's fare if known (both ways); otherwise returns null
-// so the user can type the real fare themselves.
-export function estimateTravelCost(distanceKm, mode, fare) {
-  if (mode === "walking") return 0;
-  if (mode === "transit") {
-    if (fare != null) return Math.round(fare * 2 * 100) / 100;
-    return null;
-  }
-  return Math.round(distanceKm * 0.28 * 2 * 100) / 100;
-}
+// Travel cost rule lives in lib/finance/travel.js; re-exported so existing
+// imports keep working.
+export { estimateTravelCost } from "../lib/finance/travel";

@@ -1,3 +1,4 @@
+import { todayISO, daysBetween } from "./lib/finance/dates";
 // ============================================================
 //  Zero Contract — shared design system
 //  Change a colour or font here and it updates the whole app.
@@ -23,6 +24,7 @@ export const COLORS = {
   tint: "var(--zc-tint)",
   goldTint: "var(--zc-goldTint)",
 };
+
 
 // ---- Theme + currency runtime state -----------------------
 export function applyTheme(pref) {
@@ -88,13 +90,10 @@ export function formatDate(iso, opts) {
   );
 }
 
-// Whole days from today until an ISO date (negative if past)
+// Whole days from today (UK date) until an ISO date (negative if past)
 export function daysUntil(iso) {
   if (!iso) return null;
-  const d = new Date(iso + "T00:00:00");
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return Math.round((d - now) / 86400000);
+  return daysBetween(todayISO(), iso);
 }
 
 // ---- Reusable components ---------------------------------
