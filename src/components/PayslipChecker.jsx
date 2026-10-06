@@ -2,13 +2,20 @@ import { useState, useMemo, useRef } from "react";
 import { X, Check, AlertTriangle, Copy, Upload, Loader } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
-import { shiftsForPeriod, comparePayslip } from "../lib/finance/payslip";
+import { shiftsForPeriod, comparePayslip, paydaysFor, defaultPayPeriod, describePeriod } from "../lib/finance/payslip";
+import { todayISO } from "../lib/finance/dates";
 import { COLORS, FONTS, formatMoney, formatRate } from "../theme";
 
 export default function PayslipChecker({ shifts, employers, profile, onClose }) {
   const names = (employers || []).map((e) => e.name);
   const [employer, setEmployer] = useState(names[0] || "");
-  const [period, setPeriod] = useState("lastMonth");
+  // The pay period this payslip covers: a recorded payday, or exact dates.
+  const [period, setPeriod] = useState(() => defaultPayPeriod(shifts, names[0] || "", todayISO()));
+  const paydays = useMemo(() => paydaysFor(shifts, employer), [shifts, employer]);
+  const changeEmployer = (name) => {
+    setEmployer(name);
+    setPeriod(defaultPayPeriod(shifts, name, todayISO()));
+  };
   const [gross, setGross] = useState("");
   const [hoursPaid, setHoursPaid] = useState("");
   const [copied, setCopied] = useState(false);
@@ -40,7 +47,7 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
       if (f.hoursPaid != null) setHoursPaid(String(f.hoursPaid));
       if (f.employer) {
         const match = names.find((n) => n.toLowerCase() === String(f.employer).toLowerCase() || n.toLowerCase().includes(String(f.employer).toLowerCase()) || String(f.employer).toLowerCase().includes(n.toLowerCase()));
-        if (match) setEmployer(match);
+        if (match) changeEmployer(match);
       }
       setUploadMsg("Filled in from your payslip — check the figures below.");
     } catch (e) {
@@ -49,12 +56,7 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
     setUploading(false);
   };
 
-  const periodLabel = useMemo(() => {
-    const now = new Date();
-    if (period === "thisMonth") return now.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    if (period === "lastMonth") return new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    return "all logged shifts";
-  }, [period]);
+  const periodLabel = describePeriod(period);
 
   const matched = useMemo(() => shiftsForPeriod(shifts, { employer, period }), [shifts, employer, period]);
   const { expectedGross, expectedHours, paid, hasGross, diff, hoursDiff, kind } = comparePayslip(matched, { gross, hoursPaid });
@@ -66,7 +68,7 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
 
   const draft = () => {
     const rateHint = matched[0] ? ` at ${formatRate(matched[0].rate)}/h` : "";
-    return `Hi,\n\nI've checked my payslip for ${periodLabel} and it looks about ${formatMoney(-diff)} short. I worked ${matched.length} shift${matched.length === 1 ? "" : "s"} totalling ${expectedHours.toFixed(1)} hours${rateHint}, which I make ${formatMoney(expectedGross)} gross, but I was paid ${formatMoney(paid)}.\n\nCould you take a look and let me know? Thanks,\n${profile?.first_name || ""}`.trim();
+    return `Hi,\n\nI've checked ${period.type === "payday" ? periodLabel : `my pay for ${periodLabel}`} and it looks about ${formatMoney(-diff)} short. I worked ${matched.length} shift${matched.length === 1 ? "" : "s"} totalling ${expectedHours.toFixed(1)} hours${rateHint}, which I make ${formatMoney(expectedGross)} gross, but I was paid ${formatMoney(paid)}.\n\nCould you take a look and let me know? Thanks,\n${profile?.first_name || ""}`.trim();
   };
 
   const copyDraft = async () => {
@@ -103,16 +105,40 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
             {uploadMsg && <p style={{ fontSize: 12, color: COLORS.inkSoft, margin: "0 0 14px", lineHeight: 1.4 }}>{uploadMsg}</p>}
 
             <label style={flabel}>Employer</label>
-            <select aria-label="Employer" value={employer} onChange={(e) => setEmployer(e.target.value)} style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}>
+            <select aria-label="Employer" value={employer} onChange={(e) => changeEmployer(e.target.value)} style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}>
               {names.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
 
-            <label style={flabel}>Pay period</label>
-            <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-              {[["lastMonth", "Last month"], ["thisMonth", "This month"], ["all", "All time"]].map(([id, lbl]) => (
-                <button key={id} onClick={() => setPeriod(id)} style={{ flex: 1, padding: "9px 0", borderRadius: 12, border: `1px solid ${period === id ? COLORS.brand : COLORS.border}`, background: period === id ? COLORS.tint : "#fff", color: period === id ? COLORS.deep : COLORS.inkSoft, fontSize: 12.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}>{lbl}</button>
+            <label style={flabel} htmlFor="zc-pay-period">Pay period</label>
+            <select
+              id="zc-pay-period"
+              value={period.type === "payday" ? `payday:${period.payday}` : "range"}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "range") setPeriod(defaultPayPeriod([], employer, todayISO()));
+                else setPeriod({ type: "payday", payday: v.slice("payday:".length) });
+              }}
+              style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}
+            >
+              {paydays.map((d) => (
+                <option key={d} value={`payday:${d}`}>
+                  Paid {new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+                </option>
               ))}
-            </div>
+              <option value="range">Choose the dates the payslip covers</option>
+            </select>
+            {period.type === "range" && (
+              <div style={{ display: "flex", gap: 12, marginBottom: 14 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={flabel} htmlFor="zc-period-start">From</label>
+                  <input id="zc-period-start" type="date" value={period.start || ""} onChange={(e) => setPeriod({ ...period, start: e.target.value })} style={input} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={flabel} htmlFor="zc-period-end">To</label>
+                  <input id="zc-period-end" type="date" value={period.end || ""} onChange={(e) => setPeriod({ ...period, end: e.target.value })} style={input} />
+                </div>
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
               <div style={{ flex: 1 }}>
@@ -157,7 +183,7 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
             )}
 
             {!verdict && hasGross && matched.length === 0 && (
-              <p style={{ fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.5, margin: "0 0 6px" }}>No shifts logged for {employer} in {periodLabel}, so there's nothing to compare against.</p>
+              <p style={{ fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.5, margin: "0 0 6px" }}>No {employer} shifts match {periodLabel}, so there's nothing to compare against.</p>
             )}
 
             <p style={{ fontSize: 11, color: COLORS.label, marginTop: 8, lineHeight: 1.5 }}>Compares gross pay against your logged shifts. Estimate only — check with your employer for the final word.</p>

@@ -18,7 +18,7 @@ import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
 import { calcHours, enrichShifts, summariseShifts } from "./lib/finance/shifts";
 import { todayISO } from "./lib/finance/dates";
-import { taxEstimateForShifts } from "./lib/finance/tax";
+import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { COLORS as UI, FONTS as UIFONT, LogoLockup, applyTheme, setCurrency } from "./theme";
 
@@ -517,7 +517,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
     past, future, totalEarned, totalUnpaid, nextPayday, nextShift,
     allEarnings, totalTravelCost, totalHours,
   } = summariseShifts(enriched, today);
-  const taxEstimate = taxEstimateForShifts(enriched, profile);
+  const taxEstimate = taxEstimateForShifts(enriched, profile, today); // current UK tax year only
   const shiftsWithTravel = enriched.filter((s) => s.travelCost > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
 
   // Employers for the picker: saved list + any employer ever used on a shift
@@ -592,7 +592,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
         />
       )}
-      {activeTab === "money" && <MoneyTab profile={profile} taxEstimate={taxEstimate} baselineEarnings={allEarnings} shifts={enriched} employers={employerOptions} onUpgrade={() => openPaywall("Catch underpayment against the shifts you logged.")} />}
+      {activeTab === "money" && <MoneyTab profile={profile} taxEstimate={taxEstimate} baselineEarnings={taxYearGross(enriched, today)} shifts={enriched} employers={employerOptions} onUpgrade={() => openPaywall("Catch underpayment against the shifts you logged.")} />}
       {activeTab === "travel" && <TravelTab shiftsWithTravel={shiftsWithTravel} totalTravelCost={totalTravelCost} totalEarnings={allEarnings} totalHours={totalHours} />}
       {activeTab === "profile" && (
         <ProfileTab

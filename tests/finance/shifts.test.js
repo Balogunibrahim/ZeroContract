@@ -117,3 +117,44 @@ describe("real hourly rate", () => {
     ]);
   });
 });
+
+describe("ZC 021: predictable results for bad or tied input", () => {
+  it("invalid clock times give 0 hours (was NaN)", () => {
+    expect(calcHours("aa:bb", "17:00")).toBe(0);
+    expect(calcHours("25:00", "17:00")).toBe(0);
+    expect(calcHours("09:60", "17:00")).toBe(0);
+    expect(calcHours("9am", "5pm")).toBe(0);
+  });
+
+  it("single digit hours are still read correctly", () => {
+    expect(calcHours("9:00", "17:00")).toBe(8);
+  });
+
+  it("non numeric hours or rate give £0 (was NaN)", () => {
+    expect(shiftEarnings("abc", 12)).toBe(0);
+    expect(shiftEarnings(8, undefined)).toBe(0);
+    expect(shiftEarnings(null, null)).toBe(0);
+  });
+
+  it("shifts on the same day sort by start time, then id (was unpredictable)", () => {
+    const sameDay = enrichShifts([
+      { id: "b", date: "2026-10-07", start: "18:00", hours: 6, rate: 12 },
+      { id: "a", date: "2026-10-07", start: "06:00", hours: 6, rate: 12 },
+      { id: "c", date: "2026-10-07", start: "06:00", hours: 6, rate: 12 },
+    ]);
+    expect(sameDay.map((s) => s.id)).toEqual(["a", "c", "b"]);
+    expect(summariseShifts(sameDay, "2026-10-07").nextShift.id).toBe("a"); // the morning shift
+  });
+
+  it("money totals are exact to the penny (no 163.66000000000003)", () => {
+    const t = summariseShifts(enrichShifts(SHIFTS), "2026-10-06");
+    expect(t.totalEarned).toBe(163.66);
+    expect(t.allEarnings).toBe(363.66);
+    expect(t.totalTravelCost).toBe(11.2);
+  });
+
+  it("bad numbers in totals count as 0", () => {
+    const t = summariseShifts(enrichShifts([{ date: "2026-01-01", hours: "x", rate: 12, travelCost: "y" }]), "2026-10-06");
+    expect(t).toMatchObject({ totalEarned: 0, totalTravelCost: 0, totalHours: 0 });
+  });
+});
