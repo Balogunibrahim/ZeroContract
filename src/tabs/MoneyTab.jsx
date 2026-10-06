@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Scale, ReceiptText } from "lucide-react";
+import { Scale, ReceiptText, Car, ChevronRight } from "lucide-react";
 import ShiftComparison from "../components/ShiftComparison";
 import PayslipChecker from "../components/PayslipChecker";
 import {
@@ -24,7 +24,7 @@ const REGION_LABEL = {
   scotland: "Scotland",
 };
 
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts, employers, onUpgrade }) {
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts, employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel }) {
   const [showCompare, setShowCompare] = useState(false);
   const [showPayslip, setShowPayslip] = useState(false);
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -119,6 +119,31 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
             Set your tax region in Settings to see a tax estimate here.
           </p>
         </div>
+      )}
+
+      {/* Travel costs (ZC 033: Travel moved here from the top level nav) */}
+      {onOpenTravel && (
+        <>
+          <SectionLabel>Costs</SectionLabel>
+          <button
+            type="button"
+            onClick={onOpenTravel}
+            style={{ ...cardStyle, borderRadius: 20, width: "100%", minHeight: 44, display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer", textAlign: "left" }}
+          >
+            <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
+              <Car size={22} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span style={{ flex: 1 }}>
+              <span style={{ display: "block", fontFamily: FONTS.display, fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>Travel costs</span>
+              <span style={{ display: "block", fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: 2 }}>
+                {travelShiftCount > 0
+                  ? `${formatMoney(travelTotal)} across ${travelShiftCount} shift${travelShiftCount === 1 ? "" : "s"} with travel`
+                  : "See what getting to work costs you"}
+              </span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" style={{ color: COLORS.inkSoft, flex: "0 0 auto" }} />
+          </button>
+        </>
       )}
 
       {/* Compare CTA */}
