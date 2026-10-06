@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 const noop = () => {};
 const render = (screen, extra = {}) =>
   renderToStaticMarkup(
-    <AppShell screen={screen} onNavigate={noop} firstName="baloo" {...extra}>
+    <AppShell screen={screen} onNavigate={noop} {...extra}>
       <p>screen body</p>
     </AppShell>,
   );
@@ -71,11 +71,12 @@ describe("app shell", () => {
     expect(t).not.toMatch(/>Travel</);
   });
 
-  it("profile is reachable from the mobile top bar and the nav", () => {
-    expect(html).toContain('aria-label="Profile"');
-    expect(html).toMatch(/zc-avatar-btn[^>]*>B</);
+  it("profile is reached through the nav only (no top bar button)", () => {
+    expect(html).not.toContain("zc-avatar-btn");
+    expect(html.match(/<header class="zc-topbar">.*?<\/header>/)[0]).not.toContain("<button");
     const p = render("profile");
-    expect(p.match(/aria-current="page"/g)).toHaveLength(2); // avatar ring + nav item
+    expect(p.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(p).toMatch(/aria-current="page"[^>]*>.*?Profile</);
   });
 
   it("no fake notification bell", () => {

@@ -479,7 +479,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
     <AppShell
       screen={activeTab}
       onNavigate={go}
-      firstName={profile?.first_name || ""}
       banner={offline && (
         <div role="status" style={{ background: "var(--zc-color-warning-bg)", color: "var(--zc-color-warning)", padding: "10px 16px", textAlign: "center", fontSize: "var(--zc-text-small)", fontWeight: 600 }}>
           No internet connection. Changes will sync when you're back online.
