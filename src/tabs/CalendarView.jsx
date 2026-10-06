@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown, Trash2 } from "lucide-react";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
+import { todayISO } from "../lib/finance/dates";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -44,9 +45,6 @@ function getMonthGrid(year, month, weekStart) {
   return cells;
 }
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mon" }) {
   const now = new Date();

@@ -2,12 +2,8 @@ import { useState, useMemo, useRef } from "react";
 import { X, Check, AlertTriangle, Copy, Upload, Loader } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
+import { shiftsForPeriod, comparePayslip } from "../lib/finance/payslip";
 import { COLORS, FONTS, formatMoney, formatRate } from "../theme";
-
-function inMonth(dateISO, y, m) {
-  const d = new Date(dateISO + "T00:00:00");
-  return d.getFullYear() === y && d.getMonth() === m;
-}
 
 export default function PayslipChecker({ shifts, employers, profile, onClose }) {
   const names = (employers || []).map((e) => e.name);
@@ -60,34 +56,13 @@ export default function PayslipChecker({ shifts, employers, profile, onClose }) 
     return "all logged shifts";
   }, [period]);
 
-  const matched = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    return shifts.filter((s) => {
-      if (employer && s.employer !== employer) return false;
-      if (period === "thisMonth") return inMonth(s.date, y, m);
-      if (period === "lastMonth") {
-        const lm = new Date(y, m - 1, 1);
-        return inMonth(s.date, lm.getFullYear(), lm.getMonth());
-      }
-      return true;
-    });
-  }, [shifts, employer, period]);
-
-  const expectedGross = matched.reduce((n, s) => n + s.earnings, 0);
-  const expectedHours = matched.reduce((n, s) => n + s.hours, 0);
-  const paid = parseFloat(gross) || 0;
-  const hasGross = gross !== "" && paid >= 0;
-  const diff = Math.round((paid - expectedGross) * 100) / 100;
-  const hoursDiff = hoursPaid !== "" ? Math.round(((parseFloat(hoursPaid) || 0) - expectedHours) * 10) / 10 : null;
+  const matched = useMemo(() => shiftsForPeriod(shifts, { employer, period }), [shifts, employer, period]);
+  const { expectedGross, expectedHours, paid, hasGross, diff, hoursDiff, kind } = comparePayslip(matched, { gross, hoursPaid });
 
   let verdict = null;
-  if (hasGross && matched.length > 0) {
-    if (Math.abs(diff) <= 1) verdict = { kind: "ok", title: "Looks right", detail: "Your payslip matches what you logged." };
-    else if (diff < 0) verdict = { kind: "under", title: `Underpaid by ${formatMoney(-diff)}`, detail: "Your payslip is less than the shifts you logged for this period." };
-    else verdict = { kind: "over", title: `${formatMoney(diff)} more than expected`, detail: "You were paid more than your logged shifts — could be holiday pay, a bonus, or a shift you didn't log." };
-  }
+  if (kind === "ok") verdict = { kind, title: "Looks right", detail: "Your payslip matches what you logged." };
+  else if (kind === "under") verdict = { kind, title: `Underpaid by ${formatMoney(-diff)}`, detail: "Your payslip is less than the shifts you logged for this period." };
+  else if (kind === "over") verdict = { kind, title: `${formatMoney(diff)} more than expected`, detail: "You were paid more than your logged shifts — could be holiday pay, a bonus, or a shift you didn't log." };
 
   const draft = () => {
     const rateHint = matched[0] ? ` at ${formatRate(matched[0].rate)}/h` : "";
