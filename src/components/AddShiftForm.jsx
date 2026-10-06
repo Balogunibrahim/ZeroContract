@@ -15,6 +15,11 @@ import { formatAmount, formatHours } from "../lib/format";
 import {
   recentEmployers, initialNewShift, formFromShift, applyEmployer, quickDates,
 } from "../lib/shiftDefaults";
+import { validateShift, parseMoney, firstInvalid, normaliseForSave } from "../lib/shiftValidation";
+
+// Stable ids so a failed save can move focus to the first problem.
+const IDS = { date: "zc-shift-date", start: "zc-shift-start", end: "zc-shift-end", rate: "zc-shift-rate", travelCost: "zc-shift-travel", payday: "zc-shift-payday" };
+const DETAIL_ONLY = new Set(["travelCost", "payday"]);
 
 const MODES = [
   { id: "driving", label: "Drive" },
@@ -38,6 +43,9 @@ function Chip({ pressed, onClick, children, ...rest }) {
 export function ShiftEstimate({ hours, rate, travel }) {
   if (!(rate > 0)) {
     return <p className="zc-shift-estimate zc-shift-estimate--empty">Add an hourly rate to see what this shift pays.</p>;
+  }
+  if (!(hours > 0)) {
+    return <p className="zc-shift-estimate zc-shift-estimate--empty">Set a start and end time to see what this shift pays.</p>;
   }
   const gross = shiftEarnings(hours, rate);
   const real = realHourlyRate(gross, travel, hours);
@@ -70,9 +78,13 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const recent = useMemo(() => recentEmployers(shifts, employers, 4), [shifts, employers]);
   const [pickerOpen, setPickerOpen] = useState(() => recent.length === 0 || (editing && !!form.employer && !recent.some((e) => e.name === form.employer)));
   const [moreOpen, setMoreOpen] = useState(editing);
-  const [rateError, setRateError] = useState("");
+  // Inline validation (ZC 051): a field's message shows once the user has
+  // left it, or after they try to save. Nothing shouts while they type.
+  const [submitted, setSubmitted] = useState(false);
+  const [blurred, setBlurred] = useState(() => new Set());
+  const [focusTarget, setFocusTarget] = useState(null);
   // Rate shows up front when we don't know it; once shown it stays put.
-  const [rateUpFront, setRateUpFront] = useState(() => !(parseFloat(form.rate) > 0));
+  const [rateUpFront, setRateUpFront] = useState(() => !(parseMoney(form.rate) > 0));
 
   const [estBusy, setEstBusy] = useState(false);
   const [estError, setEstError] = useState("");
@@ -82,6 +94,12 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const [empErr, setEmpErr] = useState("");
   const [empBusy, setEmpBusy] = useState(false);
   const workAddressRef = useRef(null);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    document.getElementById(IDS[focusTarget])?.focus();
+    setFocusTarget(null); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [focusTarget]);
 
   useEffect(() => {
     if (moreOpen) attachAutocomplete(workAddressRef.current, (address) => setForm((f) => ({ ...f, workAddress: address })));
@@ -95,16 +113,16 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const chooseEmployer = (name) => {
     const next = applyEmployer(form, name, { shifts, employers, touched: touched.current, rateOnly: editing });
     setForm(next);
-    if (!(parseFloat(next.rate) > 0)) setRateUpFront(true);
-    setRateError("");
+    if (!(parseMoney(next.rate) > 0)) setRateUpFront(true);
   };
 
   const saveNewEmployer = async () => {
     setEmpErr("");
     const name = newEmp.name.trim();
-    const rate = parseFloat(newEmp.rate);
+    const rate = parseMoney(newEmp.rate);
     if (!name) { setEmpErr("Give the employer a name."); return; }
-    if (!(rate > 0)) { setEmpErr("Set an hourly rate."); return; }
+    if (rate === null) { setEmpErr("Set an hourly rate for this employer."); return; }
+    if (Number.isNaN(rate) || rate <= 0) { setEmpErr("Enter the rate as a number more than £0, like 12.50."); return; }
     if (employers.some((e) => e.name.toLowerCase() === name.toLowerCase())) {
       setEmpErr("You already have an employer with that name.");
       return;
@@ -115,7 +133,6 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
       setForm((f) => ({ ...applyEmployer(f, name, { shifts, employers, touched: touched.current, rateOnly: editing }), rate: String(rate) }));
       setNewEmp({ name: "", rate: "" });
       setAddingEmp(false);
-      setRateError("");
     } catch {
       setEmpErr("Couldn't save that employer. Try again.");
     }
@@ -147,19 +164,31 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   };
 
   const hours = calcHours(form.start, form.end);
-  const rate = parseFloat(form.rate) || 0;
-  const travel = parseFloat(form.travelCost) || 0;
+  const rateNum = parseMoney(form.rate);
+  const travelNum = parseMoney(form.travelCost);
+  const rate = rateNum > 0 ? rateNum : 0;
+  const travel = travelNum > 0 ? travelNum : 0;
   const overnight = form.start && form.end && form.end < form.start;
   const showRateUpFront = rateUpFront || !(rate > 0);
 
+  const { errors, warnings } = validateShift(form);
+  const show = (f) => submitted || blurred.has(f);
+  const err = (f) => (show(f) ? errors[f] : undefined);
+  const warn = (f) => (show(f) ? warnings[f] : undefined);
+  const leave = (f) => () => setBlurred((b) => (b.has(f) ? b : new Set(b).add(f)));
+  const detailErrors = ["travelCost", "payday"].filter((f) => err(f)).length + (!showRateUpFront && err("rate") ? 1 : 0);
+
   const submit = (e) => {
     e?.preventDefault();
-    if (!(rate > 0)) {
-      setRateError("Enter the hourly rate for this shift.");
-      setRateUpFront(true);
+    setSubmitted(true);
+    const first = firstInvalid(errors);
+    if (first) {
+      if (first === "rate" && !showRateUpFront) setMoreOpen(true);
+      if (DETAIL_ONLY.has(first)) setMoreOpen(true);
+      setFocusTarget(first);
       return;
     }
-    onSave({ ...form });
+    onSave(normaliseForSave(form));
   };
 
   const summary = [
@@ -245,30 +274,33 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
               <Chip key={d.label} pressed={form.date === d.value} onClick={() => set({ date: d.value })}>{d.label}</Chip>
             ))}
           </div>
-          <DateInput label="Shift date" className="zc-visually-hidden-label" value={form.date} onChange={(e) => set({ date: e.target.value })} required />
+          <DateInput id={IDS.date} label="Shift date" className="zc-visually-hidden-label" value={form.date} onChange={(e) => set({ date: e.target.value })} onBlur={leave("date")} error={err("date")} required />
         </fieldset>
 
         {/* 3 and 4. Start and end */}
         <div>
           <div className="zc-time-row">
-            <TimeInput label="Start" value={form.start} onChange={(e) => set({ start: e.target.value })} />
-            <TimeInput label="End" value={form.end} onChange={(e) => set({ end: e.target.value })} />
+            <TimeInput id={IDS.start} label="Start" value={form.start} onChange={(e) => set({ start: e.target.value })} onBlur={leave("start")} error={err("start")} />
+            <TimeInput id={IDS.end} label="End" value={form.end} onChange={(e) => set({ end: e.target.value })} onBlur={leave("end")} error={err("end")} warning={warn("end")} />
           </div>
           <p className="zc-field__hint zc-num" style={{ marginTop: "var(--zc-space-2)", display: "flex", alignItems: "center", gap: 6 }}>
-            {formatHours(hours)}
-            {overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
+            {hours > 0 && formatHours(hours)}
+            {hours > 0 && overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
           </p>
         </div>
 
         {/* Rate up front only when we don't already know it */}
         {showRateUpFront && (
           <MoneyInput
+            id={IDS.rate}
             label="Hourly rate"
             value={form.rate}
-            onChange={(e) => { set({ rate: e.target.value }); setRateError(""); setRateUpFront(true); }}
+            onChange={(e) => { set({ rate: e.target.value }); setRateUpFront(true); }}
+            onBlur={leave("rate")}
             placeholder="12.50"
-            error={rateError || undefined}
-            hint={form.employer ? "Saved for this employer next time" : undefined}
+            error={err("rate")}
+            warning={warn("rate")}
+            hint={form.employer && !employers.some((e) => e.name === form.employer) ? "Saved for this employer next time" : undefined}
           />
         )}
 
@@ -277,7 +309,10 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
           <button type="button" className="zc-disclosure__toggle" aria-expanded={moreOpen} aria-controls="zc-shift-more" onClick={() => setMoreOpen((o) => !o)}>
             <span>
               <span className="zc-disclosure__title">More details</span>
-              <span className="zc-disclosure__summary">{summary || "Rate, travel, payday, notes, workplace"}</span>
+              <span className="zc-disclosure__summary">{summary || "Optional: rate, travel, payday, notes, workplace"}</span>
+              {detailErrors > 0 && !moreOpen && (
+                <span className="zc-field__error" style={{ marginTop: 4 }}>{detailErrors === 1 ? "1 detail needs fixing" : `${detailErrors} details need fixing`}</span>
+              )}
             </span>
             <ChevronDown size={20} aria-hidden="true" className="zc-disclosure__chevron" />
           </button>
@@ -285,9 +320,13 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
             <div id="zc-shift-more" className="zc-disclosure__body">
               {!showRateUpFront && (
                 <MoneyInput
+                  id={IDS.rate}
                   label="Hourly rate"
                   value={form.rate}
-                  onChange={(e) => { set({ rate: e.target.value }); setRateError(""); }}
+                  onChange={(e) => set({ rate: e.target.value })}
+                  onBlur={leave("rate")}
+                  error={err("rate")}
+                  warning={warn("rate")}
                   hint={form.employer ? `Known rate for ${form.employer}, change it for this shift if needed` : undefined}
                 />
               )}
@@ -314,8 +353,8 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                 {estInfo && <p className="zc-field__hint" role="status">{estInfo}</p>}
                 {estError && <p className="zc-field__error" role="alert">{estError}</p>}
               </div>
-              <MoneyInput label="Travel cost, round trip" optional value={form.travelCost} onChange={(e) => set({ travelCost: e.target.value })} placeholder="0.00" />
-              <DateInput label="Payday" optional value={form.payday} onChange={(e) => set({ payday: e.target.value })} />
+              <MoneyInput id={IDS.travelCost} label="Travel cost, round trip" optional value={form.travelCost} onChange={(e) => set({ travelCost: e.target.value })} onBlur={leave("travelCost")} error={err("travelCost")} placeholder="0.00" hint="Fuel, fares or parking for getting there and back" />
+              <DateInput id={IDS.payday} label="Payday" optional value={form.payday} onChange={(e) => set({ payday: e.target.value })} onBlur={leave("payday")} error={err("payday")} warning={warn("payday")} hint="When you expect to be paid for this shift" />
               <div className="zc-switch-row">
                 <span>
                   <span className="zc-switch-row__title" id="zc-paid-label">Already paid</span>

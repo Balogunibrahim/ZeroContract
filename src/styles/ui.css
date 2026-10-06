@@ -105,6 +105,10 @@
   margin: 0; display: flex; gap: var(--zc-space-1); align-items: flex-start;
   font-size: var(--zc-text-micro); font-weight: var(--zc-weight-medium); color: var(--zc-color-danger);
 }
+.zc-field__warning {
+  margin: 0; display: flex; gap: var(--zc-space-1); align-items: flex-start;
+  font-size: var(--zc-text-micro); font-weight: var(--zc-weight-medium); color: var(--zc-color-warning);
+}
 .zc-input {
   width: 100%;
   min-height: 52px;
