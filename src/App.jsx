@@ -206,11 +206,11 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [idleWarning, setIdleWarning] = useState(false);
   const resetIdle = useRef(() => {});
 
-  // Sign out for security when the app stays in the background a while. A short
-  // grace period means quick app-switches (adding to calendar, exporting a
-  // timesheet, glancing at another app) don't log you out.
+  // Sign out for security when the app stays in the background a while. The
+  // 5 minute grace period means app-switches (adding to calendar, exporting a
+  // timesheet, checking another app) don't log you out.
   useEffect(() => {
-    const GRACE_MS = 45 * 1000;
+    const GRACE_MS = 5 * 60 * 1000;
     let timer;
     const onVis = () => {
       if (document.visibilityState === "hidden") {
