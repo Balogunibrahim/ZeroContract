@@ -4,3 +4,4 @@ export function newId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return String(Date.now());
 }
+const unusedOnPurpose = 1; // CI check: this must fail lint
