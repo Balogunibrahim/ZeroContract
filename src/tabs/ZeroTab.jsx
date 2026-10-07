@@ -30,11 +30,11 @@ function localAnswer(q, ctx) {
   }
   if (has("set aside", "owe", "tax")) {
     if (!taxEstimate) return { text: "Set your tax region in Settings and I'll estimate what to put aside." };
-    return { text: `On ${formatMoney(taxEstimate.grossEarnings)} so far, set aside about ${formatMoney(taxEstimate.totalDeductions)} for tax and NI — leaving roughly ${formatMoney(taxEstimate.estimatedTakeHome)}.` };
+    return { text: `For the ${taxEstimate.taxYear ? `${taxEstimate.taxYear.key.replace("-", "/")} tax year` : "current tax year"}, on ${formatMoney(taxEstimate.grossEarnings)} of shifts, set aside about ${formatMoney(taxEstimate.totalDeductions)} for tax and NI, leaving an estimated take home of roughly ${formatMoney(taxEstimate.estimatedTakeHome)} for the tax year.` };
   }
   if (has("after tax", "take home", "keep", "net")) {
     if (!taxEstimate) return { text: "Set your tax region in Settings first, then I can work out your take-home." };
-    return { text: `You're on track for ${formatMoney(taxEstimate.grossEarnings)} gross and about ${formatMoney(taxEstimate.estimatedTakeHome)} after tax.` };
+    return { text: `For the ${taxEstimate.taxYear ? `${taxEstimate.taxYear.key.replace("-", "/")} tax year` : "current tax year"} you're on track for ${formatMoney(taxEstimate.grossEarnings)} gross and an estimated take home of about ${formatMoney(taxEstimate.estimatedTakeHome)} for the whole tax year.` };
   }
   if (has("unpaid", "owed", "not paid", "outstanding")) {
     return { text: totalUnpaid > 0 ? `You're owed ${formatMoney(totalUnpaid)} for shifts worked but not yet paid.` : "Nothing outstanding — every past shift is marked paid." };
