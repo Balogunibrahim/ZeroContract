@@ -205,7 +205,7 @@ function TakeHome({ taxEstimate, region, today }) {
   );
 }
 
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, initialPeriod = "month" }) {
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, onPayslipChecked, initialPeriod = "month" }) {
   const today = todayISO();
   const weekStart = profile?.settings?.weekStart || "Mon";
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -383,7 +383,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
       </div>
 
       {showCompare && <ShiftComparison profile={profile} baselineEarnings={baselineEarnings} onClose={() => setShowCompare(false)} />}
-      {showPayslip && <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onMarkPaid={onMarkShiftsPaid} onClose={() => setShowPayslip(false)} />}
+      {showPayslip && <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onMarkPaid={onMarkShiftsPaid} onChecked={onPayslipChecked} onClose={() => setShowPayslip(false)} />}
     </Page>
   );
 }

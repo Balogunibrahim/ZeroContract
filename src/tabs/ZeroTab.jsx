@@ -2,11 +2,10 @@ import { useState, useRef, useEffect } from "react";
 import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
-import { employerRates } from "../lib/finance/shifts";
 import { localAnswer, ZERO_STARTERS } from "../lib/zeroLocal";
-import { totalsFor } from "../lib/finance/work";
+import { buildZeroContext } from "../lib/zeroContext";
 import { todayISO } from "../lib/finance/dates";
-import { COLORS, FONTS, currencySymbol } from "../theme";
+import { COLORS, FONTS } from "../theme";
 
 
 // The free allowance (10 a month) is counted and enforced by the zero Edge
@@ -34,7 +33,7 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade }) {
+export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, lastPayslipCheck = null }) {
   const greeting = `Evening${firstName ? `, ${firstName}` : ""}. Ask me anything about your shifts, pay, or tax.`;
   const [messages, setMessages] = useState([{ from: "zero", text: greeting }]);
   const [input, setInput] = useState("");
@@ -66,32 +65,8 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
   const ctx = { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, today: todayISO() };
 
-  // Compact, rich snapshot of the user's data for the AI.
-  const buildContext = () => {
-    const past = shifts.filter((s) => s.date < todayISO());
-    const upcoming = shifts.filter((s) => s.date >= todayISO());
-    return {
-      name: firstName || null,
-      currency: currencySymbol(),
-      taxRegion: profile?.tax_region || null,
-      totalEarned: Math.round(totalEarned * 100) / 100,
-      totalUnpaid: Math.round(totalUnpaid * 100) / 100,
-      hoursWorked: Math.round(totalsFor(past).hours * 10) / 10,
-      shiftCount: shifts.length,
-      nextPayday: nextPayday || null,
-      tax: taxEstimate ? {
-        gross: Math.round(taxEstimate.grossEarnings * 100) / 100,
-        incomeTax: Math.round(taxEstimate.estimatedIncomeTax * 100) / 100,
-        nationalInsurance: Math.round(taxEstimate.estimatedNI * 100) / 100,
-        takeHome: Math.round(taxEstimate.estimatedTakeHome * 100) / 100,
-        setAside: Math.round(taxEstimate.totalDeductions * 100) / 100,
-        effectiveRatePct: Math.round(taxEstimate.effectiveRate * 1000) / 10,
-      } : null,
-      employers: employerRates(shifts).slice(0, 8),
-      upcomingShifts: upcoming.slice(0, 6).map((s) => ({ date: s.date, employer: s.employer || null, hours: s.hours, rate: s.rate, earnings: Math.round(s.earnings * 100) / 100, payday: s.payday || null, paid: s.paid })),
-      recentShifts: [...past].reverse().slice(0, 6).map((s) => ({ date: s.date, employer: s.employer || null, hours: s.hours, rate: s.rate, earnings: Math.round(s.earnings * 100) / 100, paid: s.paid })),
-    };
-  };
+  // Small, typed summary for the AI (ZC 091): lib/zeroContext.js.
+  const buildContext = () => buildZeroContext({ shifts, profile, taxEstimate, today: todayISO(), lastPayslipCheck });
 
   const ask = async (text) => {
     const q = (text || "").trim();

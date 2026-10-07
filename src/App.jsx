@@ -118,6 +118,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // ZC 061: the shift whose details sheet is open (by id, so it refreshes after saves).
   const [detailId, setDetailId] = useState(null);
   const [detailBusy, setDetailBusy] = useState(false);
+  // ZC 091: the latest payslip check this session, for Zero. Memory only.
+  const [lastPayslipCheck, setLastPayslipCheck] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -529,6 +531,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           nextPayday={nextPayday}
           profile={profile}
           onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
+          lastPayslipCheck={lastPayslipCheck}
         />
       )}
       {activeTab === "money" && (
@@ -544,6 +547,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onOpenTravel={() => go("travel")}
           onReviewUnpaid={() => go("work")}
           onMarkShiftsPaid={markShiftsPaid}
+          onPayslipChecked={setLastPayslipCheck}
         />
       )}
       {activeTab === "travel" && (
