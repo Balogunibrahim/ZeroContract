@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Plus } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { localAnswer, ZERO_STARTERS } from "../lib/zeroLocal";
 import { buildZeroContext } from "../lib/zeroContext";
 import { todayISO } from "../lib/finance/dates";
+import { londonClock, greetingFor } from "../lib/finance/home";
+import { Button } from "../components/ui";
 import { COLORS, FONTS } from "../theme";
 
 
@@ -33,8 +35,14 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, lastPayslipCheck = null }) {
-  const greeting = `Evening${firstName ? `, ${firstName}` : ""}. Ask me anything about your shifts, pay, or tax.`;
+export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, onAddShift, lastPayslipCheck = null }) {
+  // ZC 130: greet for the time of day (it always said "Evening"), and with no
+  // shifts yet, say what Zero needs before suggesting questions it can't answer.
+  const hasShifts = (shifts?.length || 0) > 0;
+  const hello = `${greetingFor(londonClock(new Date()).minutes)}${firstName ? `, ${firstName}` : ""}.`;
+  const greeting = hasShifts
+    ? `${hello} Ask me anything about your shifts, pay, or tax.`
+    : `${hello} I answer from the shifts you log, and there aren't any yet. Add your first shift, then ask me what you'll take home, what you're still owed and when you'll be paid.`;
   const [messages, setMessages] = useState([{ from: "zero", text: greeting }]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
@@ -161,7 +169,12 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
           </div>
         )}
 
-        {messages.length <= 1 && !typing && (
+        {messages.length <= 1 && !typing && !hasShifts && onAddShift && (
+          <div style={{ margin: "2px 0 0 var(--zc-space-8)" }}>
+            <Button onClick={onAddShift} iconLeft={<Plus size={18} aria-hidden="true" />}>Add your first shift</Button>
+          </div>
+        )}
+        {messages.length <= 1 && !typing && hasShifts && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--zc-space-2)", margin: "2px 0 0 var(--zc-space-8)" }}>
             {ZERO_STARTERS.map((sug) => (
               <button key={sug} type="button" className="zc-chip" onClick={() => ask(sug)}>{sug}</button>
@@ -172,7 +185,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
       <div style={{ padding: "var(--zc-space-2) var(--zc-space-5) var(--zc-space-3)" }}>
         <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
           <button type="submit" aria-label="Send" disabled={typing} style={{ width: 36, height: 36, borderRadius: "50%", border: "none", background: COLORS.brand, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, opacity: typing ? 0.6 : 1 }}>
             <ArrowUp size={18} color="#fff" />
           </button>

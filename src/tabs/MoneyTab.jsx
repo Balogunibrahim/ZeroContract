@@ -6,12 +6,12 @@
 // only chooses the shifts for the period; the tax year estimate is the
 // unchanged taxEstimateForShifts result passed in by App.
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Scale, ReceiptText, Car, CheckCircle2, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Scale, ReceiptText, Car, CheckCircle2, ArrowRight, Plus, Wallet } from "lucide-react";
 import ShiftComparison from "../components/ShiftComparison";
 import PayslipChecker from "../components/PayslipChecker";
 import {
   Page, Stack, Cluster, Grid, Card, Button, IconButton, Select, DateInput, MoneyDisplay, Metric,
-  SectionHeader, StatusChip, Badge, Chip,
+  SectionHeader, StatusChip, Badge, Chip, EmptyState,
 } from "../components/ui";
 import { todayISO, taxYearFor } from "../lib/finance/dates";
 import { PERIODS, resolvePeriod, shiftsInPeriod, moneySummary, allPaydays, defaultPayday, weekRangeAt, monthRange } from "../lib/finance/money";
@@ -205,7 +205,7 @@ function TakeHome({ taxEstimate, region, today }) {
   );
 }
 
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, onPayslipChecked, initialPeriod = "month" }) {
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, onPayslipChecked, onAddShift, initialPeriod = "month" }) {
   const today = todayISO();
   const weekStart = profile?.settings?.weekStart || "Mon";
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -233,6 +233,55 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
         : navLabel;
 
   const owed = [...m.unpaidShifts].sort((a, b) => (a.date < b.date ? -1 : 1));
+
+  const tools = (
+    <section aria-labelledby="money-tools">
+      <SectionHeader id="money-tools" title="Check your pay" />
+      <Stack gap={2}>
+        <ToolRow icon={<Scale size={22} strokeWidth={2} />} title="Compare shifts" text="See if a new offer really pays more after travel" onClick={() => setShowCompare(true)} />
+        <ToolRow
+          icon={<ReceiptText size={22} strokeWidth={2} />}
+          title="Check a payslip"
+          badge={<Badge tone="gold" style={{ marginLeft: "var(--zc-space-2)" }}>Zero+</Badge>}
+          text="Catch underpayment against the shifts you logged"
+          onClick={() => (isPlus ? setShowPayslip(true) : onUpgrade && onUpgrade())}
+        />
+      </Stack>
+    </section>
+  );
+  const dialogs = (
+    <>
+      {showCompare && <ShiftComparison profile={profile} baselineEarnings={baselineEarnings} onClose={() => setShowCompare(false)} />}
+      {showPayslip && <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onMarkPaid={onMarkShiftsPaid} onChecked={onPayslipChecked} onClose={() => setShowPayslip(false)} />}
+    </>
+  );
+
+  // ZC 130: first time, nothing to total yet. Say what Money will show and
+  // how to start, instead of a page of zeros. Compare shifts works without data.
+  if (shifts.length === 0) {
+    return (
+      <Page size="narrow">
+        <header className="zc-section-header" style={{ marginBottom: "var(--zc-space-5)" }}>
+          <div className="zc-section-header__text">
+            <p className="zc-eyebrow">Earnings and pay</p>
+            <h1 className="zc-h1">Money</h1>
+          </div>
+        </header>
+        <Stack gap={8}>
+          <Card as="section" aria-label="No earnings yet">
+            <EmptyState
+              icon={<Wallet size={26} />}
+              title="Your money starts with your first shift"
+              description="Log a shift and Money shows what you've earned, what's still owed, and your estimated take home after tax and travel."
+              action={onAddShift && <Button onClick={onAddShift} iconLeft={<Plus size={18} aria-hidden="true" />}>Add a shift</Button>}
+            />
+          </Card>
+          {tools}
+        </Stack>
+        {dialogs}
+      </Page>
+    );
+  }
 
   return (
     <Page size="wide">
@@ -366,24 +415,11 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
           </section>
 
           {/* Tools kept from the previous Money screen */}
-          <section aria-labelledby="money-tools">
-            <SectionHeader id="money-tools" title="Check your pay" />
-            <Stack gap={2}>
-              <ToolRow icon={<Scale size={22} strokeWidth={2} />} title="Compare shifts" text="See if a new offer really pays more after travel" onClick={() => setShowCompare(true)} />
-              <ToolRow
-                icon={<ReceiptText size={22} strokeWidth={2} />}
-                title="Check a payslip"
-                badge={<Badge tone="gold" style={{ marginLeft: "var(--zc-space-2)" }}>Zero+</Badge>}
-                text="Catch underpayment against the shifts you logged"
-                onClick={() => (isPlus ? setShowPayslip(true) : onUpgrade && onUpgrade())}
-              />
-            </Stack>
-          </section>
+          {tools}
         </aside>
       </div>
 
-      {showCompare && <ShiftComparison profile={profile} baselineEarnings={baselineEarnings} onClose={() => setShowCompare(false)} />}
-      {showPayslip && <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onMarkPaid={onMarkShiftsPaid} onChecked={onPayslipChecked} onClose={() => setShowPayslip(false)} />}
+      {dialogs}
     </Page>
   );
 }

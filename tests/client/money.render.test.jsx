@@ -116,9 +116,20 @@ describe("Money with no tax region", () => {
   });
 });
 
-describe("Money with no shifts", () => {
+describe("Money with no shifts at all (ZC 130)", () => {
+  it("shows a first time state with a next action instead of zeros", () => {
+    const t = text(renderToStaticMarkup(<MoneyTab profile={profile} shifts={[]} taxEstimate={null} employers={[]} onAddShift={() => {}} />));
+    expect(t).toContain("Your money starts with your first shift");
+    expect(t).toContain("Add a shift");
+    expect(t).toContain("Compare shifts"); // works without data
+    expect(t).not.toMatch(/Earnings breakdown|£0\.00|NaN|undefined|Infinity/);
+  });
+});
+
+describe("Money with no shifts in the period", () => {
   it("renders calmly with zeros and no NaN", () => {
-    const t = text(renderToStaticMarkup(<MoneyTab profile={profile} shifts={[]} taxEstimate={null} employers={[]} />));
+    const old = [{ id: "o", date: "2020-01-06", start: "09:00", end: "17:00", hours: 8, rate: 12.5, earnings: 100, paid: true, travelCost: 0 }];
+    const t = text(renderToStaticMarkup(<MoneyTab profile={profile} shifts={old} taxEstimate={null} employers={[]} />));
     expect(t).not.toMatch(/NaN|undefined|Infinity/);
     expect(t).toContain("No shifts worked in this period yet");
     expect(t).toContain("Nothing owed in this period.");

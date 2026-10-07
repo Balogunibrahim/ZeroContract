@@ -139,7 +139,11 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
         </div>
         <p style={{ fontSize: 13, color: COLORS.inkSoft, margin: "0 0 18px", lineHeight: 1.5 }}>Pick an employer and period, then save a PDF or CSV to claim your pay.</p>
 
-        {noEmployers ? (
+        {(shifts || []).length === 0 ? (
+          <div style={{ ...card, padding: "16px 18px" }}>
+            <p style={{ fontSize: 14, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>No shifts to export yet. Log the shifts you work, then come back here to save a timesheet for your employer.</p>
+          </div>
+        ) : noEmployers ? (
           <div style={{ ...card, padding: "16px 18px" }}>
             <p style={{ fontSize: 14, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>Add an employer to a shift first, then you can export a timesheet for them.</p>
           </div>
@@ -169,6 +173,9 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
               <Summary label="total" value={formatMoney(totalAmount)} accent />
             </div>
 
+            {rows.length === 0 && (
+              <p role="status" style={{ fontSize: 13, color: COLORS.inkSoft, margin: "-6px 0 14px", lineHeight: 1.5 }}>No shifts match. Try another period or employer, or turn off Unpaid shifts only.</p>
+            )}
             <div style={{ display: "flex", gap: 10 }}>
               <button onClick={printPDF} disabled={rows.length === 0} style={{ ...primaryBtn, opacity: rows.length === 0 ? 0.5 : 1 }}>
                 <Printer size={17} /> Save as PDF
