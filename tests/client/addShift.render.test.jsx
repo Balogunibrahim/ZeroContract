@@ -108,7 +108,7 @@ describe("ZC 051: optional details are discoverable", () => {
   it("every optional field is labelled optional and has a hint", () => {
     const html = render({ editingShift: shifts[1] });
     const t = text(html);
-    for (const label of ["Workplace", "Travel cost, round trip", "Payday", "Notes"]) expect(t).toContain(`${label} (optional)`);
+    for (const label of ["Workplace address", "Travel cost, round trip", "Payday", "Notes"]) expect(t).toContain(`${label} (optional)`);
     expect(t).toContain("When you expect to be paid for this shift");
     expect(t).toContain("Fuel, fares or parking for getting there and back");
   });

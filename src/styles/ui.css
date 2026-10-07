@@ -650,3 +650,31 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-spinner-ui { animation-duration: 2.4s; }
   .zc-btn:active:not(:disabled) { transform: none; }
 }
+
+/* ZC 150: postcode address search and saved workplaces. */
+.zc-postcode { display: flex; flex-direction: column; gap: var(--zc-space-2); }
+.zc-postcode__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zc-space-2) var(--zc-space-3); }
+.zc-postcode__input { flex: 1 1 8.5rem; min-width: 0; }
+.zc-postcode__input .zc-input { text-transform: uppercase; }
+.zc-postcode__find { flex: 0 0 auto; }
+.zc-postcode__manual { align-self: flex-start; }
+.zc-postcode__results { display: flex; flex-direction: column; gap: var(--zc-space-2); }
+.zc-postcode__empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--zc-space-1, 4px); }
+.zc-postcode__credit { margin: 0; font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); text-align: right; }
+.zc-address-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card, 16px); overflow: hidden; max-height: 18rem; overflow-y: auto; background: var(--zc-color-surface); }
+.zc-address-list li + li { border-top: 1px solid var(--zc-color-border); }
+.zc-address-option {
+  width: 100%; min-height: 52px; padding: var(--zc-space-2) var(--zc-space-4);
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background: none; border: 0; color: var(--zc-color-text); font: inherit; text-align: left; cursor: pointer;
+}
+.zc-address-option:hover { background: var(--zc-color-surface-tint); }
+.zc-address-option:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: -3px; }
+.zc-address-option__title { font-weight: var(--zc-weight-semibold); overflow-wrap: anywhere; }
+.zc-address-option__detail { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); overflow-wrap: anywhere; }
+.zc-workplace-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.zc-workplace-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--zc-space-3); padding: var(--zc-space-3) var(--zc-space-4); border-top: 1px solid var(--zc-color-border); }
+.zc-workplace-list__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zc-workplace-list__name { font-weight: var(--zc-weight-semibold); color: var(--zc-color-text); }
+.zc-workplace-list__address { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); overflow-wrap: anywhere; }
+.zc-workplace-field { gap: var(--zc-space-3); }

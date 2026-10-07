@@ -93,6 +93,63 @@ export async function geocodeAddress(address) {
   });
 }
 
+// ZC 150: postcode lookup on the same Google Maps integration (no new key or
+// service). The geocoder confirms the postcode and gives its location and
+// street address; a small nearby search lists named premises around it.
+// Errors carry a code: "not_found" or "unavailable".
+const fail = (code, message) => Object.assign(new Error(message), { code });
+
+export async function findAddressesByPostcode(postcode) {
+  try {
+    await loadMaps();
+  } catch {
+    throw fail("unavailable", "Address search isn't available right now.");
+  }
+  const g = window.google?.maps;
+  if (!g?.Geocoder) throw fail("unavailable", "Address search isn't available right now.");
+
+  const area = await new Promise((resolve, reject) => {
+    new g.Geocoder().geocode(
+      { address: postcode, componentRestrictions: { country: "GB", postalCode: postcode } },
+      (results, status) => {
+        if (status === "OK" && results?.[0]) {
+          const r = results[0];
+          const loc = r.geometry.location;
+          resolve({ address: r.formatted_address, lat: loc.lat(), lng: loc.lng() });
+        } else if (status === "ZERO_RESULTS") {
+          reject(fail("not_found", "No addresses found for that postcode."));
+        } else {
+          reject(fail("unavailable", "Address search isn't available right now."));
+        }
+      },
+    );
+  });
+
+  let places = [];
+  if (g.places?.PlacesService) {
+    places = await new Promise((resolve) => {
+      new g.places.PlacesService(document.createElement("div")).nearbySearch(
+        { location: { lat: area.lat, lng: area.lng }, radius: 150 },
+        (results, status) => {
+          if (status !== "OK" || !Array.isArray(results)) return resolve([]);
+          resolve(
+            results
+              .filter((p) => !(p.types || []).some((t) => ["locality", "political", "route", "neighborhood", "postal_code"].includes(t)))
+              .map((p) => ({
+                placeId: p.place_id,
+                name: p.name,
+                vicinity: p.vicinity,
+                lat: p.geometry?.location?.lat?.() ?? null,
+                lng: p.geometry?.location?.lng?.() ?? null,
+              })),
+          );
+        },
+      );
+    });
+  }
+  return { postcode, area, places };
+}
+
 // Travel cost rule lives in lib/finance/travel.js; re-exported so existing
 // imports keep working.
 export { estimateTravelCost } from "../lib/finance/travel";
