@@ -48,11 +48,25 @@ User isolation holds. A signed in user can read and change only their own record
 ## Findings
 
 1. **`email_exists` lets anyone check whether an email has an account.** It is used on the log in screen to tell "wrong password" apart from "no account". This is account enumeration: low risk, but it does reveal who uses the app. Options: keep it for the clearer log in message, or remove it and show one generic message. Needs a product decision; not changed.
-2. **Policies on profiles, shifts and push_subscriptions apply to every role, and anon has table grants.** Not exploitable today, because `auth.uid()` is null when signed out. Fixed by the hardening migration below (defence in depth).
+2. **Policies on profiles, shifts and push_subscriptions applied to every role, and anon had table grants.** Not exploitable, because `auth.uid()` is null when signed out. Fixed by the hardening migration below.
 3. **Update policies rely on Postgres reusing USING as the check.** Correct today; the migration makes the check explicit so a later edit can't silently drop it.
 4. **Leaked password protection is off** (Supabase Auth setting). Turn on in Authentication settings. Dashboard only.
 5. **`pg_net` is installed in the public schema** (advisor warning). Low risk; moving it can break scheduled jobs that call it, so leave it unless the jobs are reviewed.
 
-## Hardening migration (pending approval)
+## Hardening migration (applied 7 October 2026)
 
-`supabase/migrations/20261007120000_zc110_rls_hardening.sql`, rollback in `supabase/rollbacks/`. It does not change what any signed in user can do. It is not applied to production until approved.
+`supabase/migrations/20261007120000_zc110_rls_hardening.sql`, rollback in `supabase/rollbacks/`. It does not change what any signed in user can do. Applied to production on 7 October 2026 and recorded in the migration history.
+
+## Verification after applying
+
+| Check | Result |
+|---|---|
+| Policies on profiles, shifts, push_subscriptions | 8, all `authenticated`, owner conditions unchanged, explicit checks on updates |
+| anon privileges on those tables | None |
+| User A reads profiles | 1 (own); user B's profile not visible |
+| User A reads shifts | 26 of 26 own; 0 of user B's 25 |
+| User A reads push subscriptions | 1 (own); user B's not visible |
+| Update or delete aimed at user B's rows | Plan filters on `auth.uid() = owner`, so 0 rows |
+| Insert or reassign to user B | Check condition evaluates false for user A, so refused |
+| Own shift create, read, update, delete | Allowed by policy and grants |
+| Signed out select on all three tables | permission denied (42501) |

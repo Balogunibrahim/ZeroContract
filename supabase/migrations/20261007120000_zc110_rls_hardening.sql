@@ -1,4 +1,4 @@
--- ZC 110: RLS hardening (defence in depth). NOT YET APPLIED TO PRODUCTION.
+-- ZC 110: RLS hardening (defence in depth). Applied to production 7 Oct 2026.
 --
 -- The live audit found user isolation already holds: every table has RLS on,
 -- and every policy compares auth.uid() with the row owner. This migration
