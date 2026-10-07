@@ -596,6 +596,9 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-split-legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: var(--zc-space-2); }
 .zc-split__dot { width: 10px; height: 10px; border-radius: 3px; }
 .zc-takehome__maths { margin-top: var(--zc-space-3); }
+.zc-takehome__scope { display: block; margin-top: 2px; font-family: var(--zc-font-body); font-size: var(--zc-text-small); font-weight: var(--zc-weight-semibold); color: var(--zc-color-gold); }
+.zc-card:not(.zc-card--hero) .zc-takehome__scope { color: var(--zc-color-accent-text); }
+.zc-takehome__per { font-size: var(--zc-text-small); font-weight: var(--zc-weight-semibold); color: var(--zc-color-on-hero-muted); }
 .zc-card--hero .zc-facts { border-color: rgba(255,255,255,0.16); }
 .zc-card--hero .zc-facts__row { border-color: rgba(255,255,255,0.16); }
 .zc-card--hero .zc-facts__row dt, .zc-card--hero .zc-facts__note { color: var(--zc-color-on-hero-muted); }

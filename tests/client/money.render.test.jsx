@@ -59,7 +59,7 @@ describe("Money", () => {
     expect(t).toContain("Estimate");
     expect(html).toMatch(/aria-label="about £[\d,]+(, estimate)?"/);
     expect(t).toContain("not financial advice");
-    expect(t).toContain("For the whole tax year");
+    expect(t).toContain("This covers the whole tax year");
   });
 
   if (past) {
@@ -85,10 +85,34 @@ describe("Money", () => {
   });
 });
 
+describe("take home is unmistakably a tax year figure", () => {
+  const html = render();
+  const t = text(html);
+  const year = `${taxEstimateForShifts(shifts, profile, T).taxYear.key.replace("-", "/")} tax year`;
+  it("heading, figure, legend, maths note and screen reader labels all name the tax year", () => {
+    expect(t).toContain(`Estimated take home ${year}`);
+    expect(t).toContain(`for the ${year}`);
+    expect(t).toContain("Take home (tax year)");
+    expect(t).toContain("Whole tax year · 6 Apr");
+    expect(t).toContain("not the week, month or pay period selected above");
+    expect(t).toContain("Not the period selected above.");
+    expect(html).toContain(`aria-label="${year}: Take home (tax year) about`);
+    expect(html).toContain('aria-label="Tax year take home, travel and tools"');
+  });
+  it("the take home heading is the card's accessible name", () => {
+    expect(html).toMatch(/aria-labelledby="money-takehome"/);
+    expect(html).toMatch(new RegExp(`id="money-takehome"[^>]*>Estimated take home <span class="zc-takehome__scope">${year.replace("/", "\\/")}</span>`));
+  });
+  it("same label in every period", () => {
+    for (const p of ["week", "pay", "custom"]) expect(text(render({ initialPeriod: p }))).toContain(`Estimated take home ${year}`);
+  });
+});
+
 describe("Money with no tax region", () => {
   it("explains how to get an estimate", () => {
     const t = text(render({ taxEstimate: null }));
     expect(t).toContain("Set your tax region in Profile");
+    expect(t).toMatch(/Estimated take home \d{4}\/\d{2} tax year/);
   });
 });
 

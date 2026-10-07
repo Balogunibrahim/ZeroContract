@@ -13,7 +13,7 @@ import {
   Page, Stack, Cluster, Grid, Card, Button, IconButton, Select, DateInput, MoneyDisplay, Metric,
   SectionHeader, StatusChip, Badge, Chip,
 } from "../components/ui";
-import { todayISO } from "../lib/finance/dates";
+import { todayISO, taxYearFor } from "../lib/finance/dates";
 import { PERIODS, resolvePeriod, shiftsInPeriod, moneySummary, allPaydays, defaultPayday, weekRangeAt, monthRange } from "../lib/finance/money";
 import { shiftStatus } from "../lib/finance/work";
 import { formatAmount, formatHours, formatShortDate, formatDateRange, formatMonthYear, formatWholeAmount } from "../lib/format";
@@ -21,9 +21,15 @@ import { formatAmount, formatHours, formatShortDate, formatDateRange, formatMont
 const REGION_LABEL = { rest_of_uk: "England, Wales and NI", scotland: "Scotland" };
 const OWED_PREVIEW = 4;
 
-function taxYearName(taxYear) {
-  if (!taxYear) return "This tax year";
-  return `Tax year ${taxYear.start.slice(0, 4)} to ${taxYear.end.slice(0, 4)}`;
+/** "2026/27 tax year" — the take home estimate always carries this label. */
+function taxYearLabel(taxYear) {
+  return `${taxYear.key.replace("-", "/")} tax year`;
+}
+
+/** "6 Apr 2026 to 5 Apr 2027" */
+function taxYearDates(taxYear) {
+  const f = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return `${f(taxYear.start)} to ${f(taxYear.end)}`;
 }
 
 function Facts({ rows }) {
@@ -107,15 +113,20 @@ function PeriodControls({ kind, setKind, label, isCurrent, onPrev, onNext, onRes
   );
 }
 
-function TakeHome({ taxEstimate, region }) {
+// Tax year take home (ZC 070). This is the existing tax year estimate,
+// unchanged, and is labelled with its tax year everywhere so it can never be
+// read as belonging to the week, month or pay period selected above.
+// Period take home is ZC 071.
+function TakeHome({ taxEstimate, region, today }) {
   const [showMaths, setShowMaths] = useState(false);
   if (!taxEstimate) {
+    const year = taxYearLabel(taxYearFor(today));
     return (
       <Card as="section" aria-labelledby="money-takehome">
         <Stack gap={2}>
-          <p className="zc-eyebrow">Estimate</p>
-          <h2 className="zc-h3" id="money-takehome">Estimated take home</h2>
-          <p className="zc-text-muted" style={{ margin: 0 }}>Set your tax region in Profile to see an estimate of tax and take home.</p>
+          <p className="zc-eyebrow">Estimate · {year}</p>
+          <h2 className="zc-h3" id="money-takehome">Estimated take home <span className="zc-takehome__scope">{year}</span></h2>
+          <p className="zc-text-muted" style={{ margin: 0 }}>Set your tax region in Profile to see an estimate of tax and take home for the {year}.</p>
         </Stack>
       </Card>
     );
@@ -123,7 +134,7 @@ function TakeHome({ taxEstimate, region }) {
   const gross = taxEstimate.grossEarnings || 0;
   const takeHome = taxEstimate.estimatedTakeHome || 0;
   const parts = [
-    { key: "home", label: "Take home", value: takeHome },
+    { key: "home", label: "Take home (tax year)", value: takeHome },
     { key: "tax", label: "Income Tax", value: taxEstimate.estimatedIncomeTax || 0 },
     { key: "ni", label: "National Insurance", value: taxEstimate.estimatedNI || 0 },
     { key: "loan", label: "Student loan", value: taxEstimate.estimatedStudentLoan || 0 },
@@ -131,25 +142,31 @@ function TakeHome({ taxEstimate, region }) {
   ].filter((p) => p.key === "home" || p.key === "tax" || p.key === "ni" || p.value > 0);
   const keepPence = gross > 0 ? Math.round((takeHome / gross) * 100) : null;
   const effPct = (taxEstimate.effectiveRate * 100).toFixed(1);
+  const year = taxYearLabel(taxEstimate.taxYear);
 
   return (
     <Card as="section" variant="hero" aria-labelledby="money-takehome" className="zc-takehome">
       <Stack gap={4}>
         <Cluster justify="space-between" align="flex-start" gap={2}>
           <Stack gap={1}>
-            <p className="zc-eyebrow">{taxYearName(taxEstimate.taxYear)}</p>
-            <h2 className="zc-h3" id="money-takehome" style={{ margin: 0 }}>Estimated take home</h2>
+            <p className="zc-eyebrow">Whole tax year · {taxYearDates(taxEstimate.taxYear)}</p>
+            <h2 className="zc-h3" id="money-takehome" style={{ margin: 0 }}>
+              Estimated take home <span className="zc-takehome__scope">{year}</span>
+            </h2>
           </Stack>
           <Badge tone="gold">Estimate</Badge>
         </Cluster>
         <div>
-          <MoneyDisplay amount={takeHome} size="xl" wholePounds />
+          <Cluster gap={2} align="baseline">
+            <MoneyDisplay amount={takeHome} size="xl" wholePounds />
+            <span className="zc-takehome__per">for the {year}</span>
+          </Cluster>
           <p className="zc-text-muted" style={{ margin: "4px 0 0", fontSize: "var(--zc-text-small)" }}>
-            From {formatWholeAmount(gross)} gross across {taxEstimate.shiftCount} shift{taxEstimate.shiftCount === 1 ? "" : "s"} this tax year, worked and scheduled.
+            From {formatWholeAmount(gross)} gross across {taxEstimate.shiftCount} shift{taxEstimate.shiftCount === 1 ? "" : "s"} in the {year}, worked and scheduled. Not the period selected above.
             {keepPence !== null && <> You keep about {keepPence}p of every £1.</>}
           </p>
         </div>
-        <div className="zc-split" role="img" aria-label={parts.map((p) => `${p.label} about ${formatWholeAmount(p.value)}`).join(", ")}>
+        <div className="zc-split" role="img" aria-label={`${year}: ${parts.map((p) => `${p.label} about ${formatWholeAmount(p.value)}`).join(", ")}`}>
           {parts.map((p) => (
             <span key={p.key} className={`zc-split__seg zc-split__seg--${p.key}`} style={{ width: `${gross > 0 ? (p.value / gross) * 100 : 0}%` }} />
           ))}
@@ -171,19 +188,19 @@ function TakeHome({ taxEstimate, region }) {
             <div className="zc-takehome__maths">
               <Facts
                 rows={[
-                  ["Gross earnings", formatAmount(gross)],
+                  [`Gross earnings, ${year}`, formatAmount(gross)],
                   ["Income Tax", `−${formatAmount(taxEstimate.estimatedIncomeTax || 0)}`],
                   ["National Insurance", `−${formatAmount(taxEstimate.estimatedNI || 0)}`],
                   ...(taxEstimate.estimatedStudentLoan > 0 ? [["Student loan", `−${formatAmount(taxEstimate.estimatedStudentLoan)}`]] : []),
                   ...(taxEstimate.estimatedPension > 0 ? [["Pension", `−${formatAmount(taxEstimate.estimatedPension)}`]] : []),
-                  ["Estimated take home", formatAmount(takeHome)],
+                  [`Estimated take home, ${year}`, formatAmount(takeHome)],
                 ]}
               />
             </div>
           )}
         </div>
         <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-micro)" }}>
-          Effective rate {effPct}%{region ? ` · ${region}` : ""}. For the whole tax year, not just the period above. A rough estimate, not financial advice.
+          Effective rate {effPct}% for the {year}{region ? ` · ${region}` : ""}. This covers the whole tax year, not the week, month or pay period selected above. A rough estimate, not financial advice.
         </p>
       </Stack>
     </Card>
@@ -307,9 +324,9 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
           </section>
         </div>
 
-        <aside className="zc-money-screen__side" aria-label="Take home, travel and tools">
-          {/* 5. Take home estimate (tax year) */}
-          <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region]} />
+        <aside className="zc-money-screen__side" aria-label="Tax year take home, travel and tools">
+          {/* 5. Take home estimate: whole tax year, never the selected period */}
+          <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region]} today={today} />
 
           {/* 6. Travel impact */}
           <section aria-labelledby="money-travel">
