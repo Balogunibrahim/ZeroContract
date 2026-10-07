@@ -172,7 +172,10 @@ export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShi
     const week = weekSummary(shifts, today, weekStart);
     const unpaid = unpaidSummary(shifts, today);
     return { next, week, unpaid, insight: homeInsight({ enriched: shifts, today, next, week, unpaid }) };
-    // clock.minutes only matters for "has today's shift finished?"; refresh per render is fine
+    // Justified disable: `clock` is a new object every render, so listing it
+    // would recompute on every render. Its only inputs that matter are the
+    // date (today) and the minute (has today's shift finished yet?), which
+    // are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shifts, today, weekStart, clock.minutes]);
 

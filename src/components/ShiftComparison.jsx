@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { Plus, Trash2, X, Check } from "lucide-react";
 import { offerNet } from "../lib/finance/breakdown";
 import { calcHours, shiftEarnings } from "../lib/finance/shifts";
@@ -46,9 +46,10 @@ function newCandidate() {
 // Address field that wires up Google autocomplete on mount.
 function AddressInput({ value, onChange, onSelect, ariaLabel }) {
   const ref = useRef(null);
+  // Autocomplete is attached once; the latest onSelect is used when a place is picked.
+  const handleSelect = useEffectEvent((place) => onSelect(place));
   useEffect(() => {
-    attachAutocomplete(ref.current, onSelect);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    attachAutocomplete(ref.current, (place) => handleSelect(place));
   }, []);
   return (
     <input

@@ -219,8 +219,8 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
   const [custom, setCustom] = useState(() => ({ ...monthRange(today) }));
 
   const changeKind = (k) => { setKind(k); setOffset(0); };
-  const period = resolvePeriod({ kind, today, weekStart, offset, payday, custom });
-  const selected = useMemo(() => shiftsInPeriod(shifts, period), [shifts, period?.type, period?.start, period?.end, period?.payday]); // eslint-disable-line react-hooks/exhaustive-deps
+  const period = useMemo(() => resolvePeriod({ kind, today, weekStart, offset, payday, custom }), [kind, today, weekStart, offset, payday, custom]);
+  const selected = useMemo(() => shiftsInPeriod(shifts, period), [shifts, period]);
   const m = useMemo(() => moneySummary(selected, today), [selected, today]);
   const b = useMemo(() => earningsBreakdown({ allShifts: shifts, selected, profile }), [shifts, selected, profile]);
   const customError = kind === "custom" && custom.start && custom.end && custom.end < custom.start ? "The end date must be on or after the start date." : undefined;

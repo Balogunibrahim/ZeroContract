@@ -1,5 +1,6 @@
 import { PoundSterling, Clock, Scale } from "lucide-react";
-import { COLORS, FONTS, LogoLockup } from "../theme";
+import { COLORS, FONTS } from "../theme";
+import { LogoLockup } from "./brand";
 
 const FEATURES = [
   {

@@ -5,7 +5,7 @@
 // The shell owns the single <main> landmark; screens render inside it.
 import { Home, CalendarDays, Wallet, UserRound } from "lucide-react";
 import { BottomNavigation } from "../ui";
-import { LogoLockup } from "../../theme";
+import { LogoLockup } from "../brand";
 import { navParent } from "../../app/navigation";
 
 function ZeroMark() {

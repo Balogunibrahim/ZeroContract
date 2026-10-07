@@ -1,8 +1,7 @@
 name: CI
 
-# ZC 004: run the test suite and the production build on every push to main
-# and every pull request. Lint joins this workflow in ZC 003 once the
-# remaining existing lint problems are fixed.
+# Runs on every push to main and every pull request. Any lint error or
+# warning (ZC 003), failing test (ZC 004) or broken build fails the check.
 
 on:
   push:
@@ -23,6 +22,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Lint (errors and warnings fail the build)
+        run: npm run lint -- --max-warnings 0
       - name: Tests (money maths, billing, database rules)
         run: npm test
       - name: Production build

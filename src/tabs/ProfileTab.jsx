@@ -20,7 +20,8 @@ import {
 import { attachAutocomplete } from "../utils/mapsUtils";
 import PostcodeLookup from "../components/PostcodeLookup";
 import { Modal as Dialog, Button } from "../components/ui";
-import { COLORS, FONTS, ScreenLabel, cardStyle, formatMoney, LogoMark } from "../theme";
+import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
+import { ScreenLabel, LogoMark } from "../components/brand";
 
 export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode }) {
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -31,8 +32,14 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   const initial = (firstName || email || "?").charAt(0).toUpperCase();
 
   // Settings live in profiles.settings (jsonb). Keep a local optimistic mirror.
+  // When a new profile arrives, reset the mirror during render (React's
+  // "adjusting state when a prop changes" pattern) rather than in an effect.
   const [local, setLocal] = useState(profile?.settings || {});
-  useEffect(() => setLocal(profile?.settings || {}), [profile]);
+  const [mirroredProfile, setMirroredProfile] = useState(profile);
+  if (profile !== mirroredProfile) {
+    setMirroredProfile(profile);
+    setLocal(profile?.settings || {});
+  }
 
   const [modal, setModal] = useState(null); // 'profile' | 'pay' | 'overtime' | 'prefs'
   const [pushStatus, setPushStatus] = useState("checking");

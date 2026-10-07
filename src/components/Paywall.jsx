@@ -25,7 +25,7 @@ export default function Paywall({ reason, onClose }) {
       if (fnErr) throw fnErr;
       if (data?.url) { window.location.href = data.url; return; }
       setError(data?.message || "Couldn't start checkout. Please try again.");
-    } catch (_e) {
+    } catch {
       setError("Couldn't start checkout. Please try again.");
     }
     setLoading(false);
