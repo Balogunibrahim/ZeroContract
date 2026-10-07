@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
+import { createProfile, profileFieldsFromUser } from "../services/profileService";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
 
@@ -277,15 +278,11 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
     }));
 
     if (data.session && data.user) {
-      await supabase.from("profiles").insert({
-        id: data.user.id,
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        profession: profession.trim(),
-        tax_region: taxRegion,
-        privacy_consent: true,
-        privacy_consent_at: new Date().toISOString(),
-      });
+      // If this fails, the app creates the profile on first load from the
+      // pending sign up details saved above, so the user isn't blocked.
+      await createProfile(supabase, data.user.id, profileFieldsFromUser(data.user, {
+        first_name: firstName, last_name: lastName, profession, tax_region: taxRegion,
+      }));
     } else {
       onSwitch("confirm");
     }
