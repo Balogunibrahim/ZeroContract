@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { createProfile, profileFieldsFromUser } from "../services/profileService";
+import { signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset } from "../services/authService";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
 
@@ -57,10 +58,7 @@ const linkBtn = {
 };
 
 async function oauth(provider) {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: window.location.origin },
-  });
+  const { error } = await signInWithProvider(supabase, provider, window.location.origin);
   return error ? error.message : null;
 }
 
@@ -174,7 +172,7 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await signInWithEmail(supabase, email, password);
     if (error) {
       const m = error.message.toLowerCase();
       if (m.includes("invalid login") || m.includes("invalid credentials")) {
@@ -258,7 +256,7 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     if (!consent) { setError("You need to accept the privacy policy to create an account."); return; }
     setBusy(true);
-    const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
+    const { data, error: signUpError } = await signUpWithEmail(supabase, email, password);
     if (signUpError) {
       const m = signUpError.message.toLowerCase();
       if (m.includes("already registered") || m.includes("already exists")) {
@@ -365,9 +363,7 @@ function ForgotForm({ onSwitch, email, setEmail }) {
     e.preventDefault();
     setError(""); setInfo("");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + "/reset-password",
-    });
+    const { error } = await sendPasswordReset(supabase, email, window.location.origin + "/reset-password");
     if (error) setError("Something went wrong. Please try again in a few minutes.");
     else setInfo("If that email has an account, a reset link is on its way. Check your inbox and spam folder.");
     setBusy(false);

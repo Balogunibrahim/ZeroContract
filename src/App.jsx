@@ -28,6 +28,7 @@ import { createIdleTimer } from "./lib/idleTimer";
 import { newId } from "./lib/ids";
 import { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid } from "./services/shiftService";
 import { signOutThisDevice, signOutEverywhere } from "./services/authService";
+import { useAuth } from "./features/auth/useAuth";
 import { applyTheme, setCurrency } from "./theme";
 
 function Spinner() {
@@ -35,8 +36,7 @@ function Spinner() {
 }
 
 export default function App() {
-  const [session, setSession] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const { session, loading: authLoading } = useAuth();
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const isPasswordReset = useState(() => window.location.hash.includes("type=recovery"))[0];
@@ -54,20 +54,7 @@ export default function App() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthLoading(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession);
-      if (["SIGNED_OUT", "TOKEN_REFRESHED", "SIGNED_IN", "USER_UPDATED"].includes(event)) {
-        setAuthLoading(false);
-      }
-    });
-
     return () => {
-      listener.subscription.unsubscribe();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
