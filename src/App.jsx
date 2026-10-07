@@ -6,6 +6,7 @@ import PrivacyPolicy from "./components/PrivacyPolicy";
 import ResetPassword from "./components/ResetPassword";
 import AppShell from "./components/layout/AppShell";
 import { resolveScreen, documentTitle } from "./app/navigation";
+import { DESTINATIONS } from "./lib/zeroActions";
 import AddShiftForm from "./components/AddShiftForm";
 import ShiftDetails from "./components/work/ShiftDetails";
 import HomeTab from "./tabs/HomeTab";
@@ -101,9 +102,13 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [activeTab, setActiveTab] = useState("home");
   // ZC 033: every navigation goes through go(). Old ids ("planner") resolve
   // to their V2 screen; switching screens starts at the top of the page.
-  const go = (target) => {
+  // ZC 092: `focus` says what to show on arrival (a filter, a section, a
+  // sheet). Each navigation gets a fresh id so the screen applies it once.
+  const [focus, setFocus] = useState(null);
+  const go = (target, nextFocus = null) => {
     const next = resolveScreen(target);
     setActiveTab(next);
+    setFocus(nextFocus ? { ...nextFocus, id: `${next}-${Date.now()}` } : null);
     if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
   };
   useEffect(() => {
@@ -329,6 +334,18 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setShowForm(true);
   };
   const openShiftDetails = (s) => setDetailId(s.id);
+  // ZC 092: carry out a Zero action. Destinations live in lib/zeroActions.js.
+  const runZeroAction = (key) => {
+    const d = DESTINATIONS[key];
+    if (!d) return;
+    if (d.focus?.shiftDetails === "next") {
+      const next = enrichShifts(shifts).find((s) => s.date >= todayISO());
+      go("work");
+      if (next) setDetailId(next.id);
+      return;
+    }
+    go(d.screen, d.focus);
+  };
   const closeForm = () => {
     setShowForm(false);
     resetFormState();
@@ -519,7 +536,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
         />
       )}
       {activeTab === "work" && (
-        <PlannerTab future={future} past={past} onEdit={openShiftDetails} onDelete={handleDelete} onTogglePaid={togglePaid} employers={employerOptions} profile={profile} onAddShift={openAddShift} />
+        <PlannerTab key={focus?.id || "work"} initialFilter={focus?.filter} future={future} past={past} onEdit={openShiftDetails} onDelete={handleDelete} onTogglePaid={togglePaid} employers={employerOptions} profile={profile} onAddShift={openAddShift} />
       )}
       {activeTab === "zero" && (
         <ZeroTab
@@ -532,10 +549,13 @@ function MainApp({ session, onShowPrivacy, offline }) {
           profile={profile}
           onUpgrade={() => openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
           lastPayslipCheck={lastPayslipCheck}
+          onAction={runZeroAction}
         />
       )}
       {activeTab === "money" && (
         <MoneyTab
+          key={focus?.id || "money"}
+          focus={focus}
           profile={profile}
           taxEstimate={taxEstimate}
           baselineEarnings={taxYearGross(enriched, today)}

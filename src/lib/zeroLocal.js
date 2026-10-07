@@ -27,6 +27,12 @@ export function localAnswer(q, ctx) {
   const { shifts = [], taxEstimate, totalEarned = 0, totalUnpaid = 0, nextPayday, today } = ctx;
   const has = (...w) => w.some((x) => s.includes(x));
 
+  if (has("draft", "message to payroll", "write to")) {
+    const unpaid = shifts.filter((x) => x.date < today && !x.paid);
+    if (!unpaid.length) return { text: "Every completed shift is marked as paid, so there's nothing to ask payroll about." };
+    const list = unpaid.slice(0, 5).map((x) => `${formatShortDate(x.date)}${x.employer ? ` (${x.employer})` : ""}: ${formatHours(x.hours)}, ${formatAmount(x.earnings)}`).join("\n");
+    return { text: `Here's a draft you can copy:\n\nHi,\n\nI have ${unpaid.length} shift${unpaid.length === 1 ? "" : "s"} recorded that I haven't seen on a payslip yet, ${formatAmount(totalUnpaid)} in total:\n${list}\n\nCould you let me know when these will be paid? Thanks` };
+  }
   if (has("owed", "unpaid", "not paid", "outstanding", "still owe")) {
     const unpaid = shifts.filter((x) => x.date < today && !x.paid);
     return {

@@ -5,7 +5,7 @@
 // Every figure comes from the existing finance engine: lib/finance/money.js
 // only chooses the shifts for the period; the tax year estimate is the
 // unchanged taxEstimateForShifts result passed in by App.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Scale, ReceiptText, Car, CheckCircle2, ArrowRight } from "lucide-react";
 import ShiftComparison from "../components/ShiftComparison";
 import PayslipChecker from "../components/PayslipChecker";
@@ -118,8 +118,8 @@ function PeriodControls({ kind, setKind, label, isCurrent, onPrev, onNext, onRes
 // unchanged, and is labelled with its tax year everywhere so it can never be
 // read as belonging to the week, month or pay period selected above.
 // Period take home is ZC 071.
-function TakeHome({ taxEstimate, region, today }) {
-  const [showMaths, setShowMaths] = useState(false);
+function TakeHome({ taxEstimate, region, today, initialShowMaths = false }) {
+  const [showMaths, setShowMaths] = useState(initialShowMaths);
   if (!taxEstimate) {
     const year = taxYearLabel(taxYearFor(today));
     return (
@@ -205,12 +205,20 @@ function TakeHome({ taxEstimate, region, today }) {
   );
 }
 
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, onPayslipChecked, initialPeriod = "month" }) {
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, onMarkShiftsPaid, onPayslipChecked, focus = null, initialPeriod = "month" }) {
   const today = todayISO();
   const weekStart = profile?.settings?.weekStart || "Mon";
   const isPlus = !!profile?.settings?.zeroPlus;
   const [showCompare, setShowCompare] = useState(false);
-  const [showPayslip, setShowPayslip] = useState(false);
+  const [showPayslip, setShowPayslip] = useState(() => !!focus?.openPayslip && isPlus);
+
+  // ZC 092: arriving from a Zero action. Free users asking to check a
+  // payslip see the upgrade prompt; sections scroll into view.
+  useEffect(() => {
+    if (focus?.openPayslip && !isPlus && onUpgrade) onUpgrade();
+    if (focus?.section) document.getElementById(`money-${focus.section}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [kind, setKind] = useState(initialPeriod);
   const [offset, setOffset] = useState(0);
@@ -345,7 +353,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
 
         <aside className="zc-money-screen__side" aria-label="Tax year take home, travel and tools">
           {/* 5. Take home estimate: whole tax year, never the selected period */}
-          <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region]} today={today} />
+          <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region]} today={today} initialShowMaths={!!focus?.showMaths} />
 
           {/* 6. Travel impact */}
           <section aria-labelledby="money-travel">

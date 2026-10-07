@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { localAnswer, ZERO_STARTERS } from "../lib/zeroLocal";
 import { buildZeroContext } from "../lib/zeroContext";
+import { ACTIONS, DESTINATIONS, suggestActions } from "../lib/zeroActions";
 import { todayISO } from "../lib/finance/dates";
 import { COLORS, FONTS } from "../theme";
 
@@ -33,7 +34,7 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, lastPayslipCheck = null }) {
+export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, lastPayslipCheck = null, onAction }) {
   const greeting = `Evening${firstName ? `, ${firstName}` : ""}. Ask me anything about your shifts, pay, or tax.`;
   const [messages, setMessages] = useState([{ from: "zero", text: greeting }]);
   const [input, setInput] = useState("");
@@ -67,6 +68,12 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
   // Small, typed summary for the AI (ZC 091): lib/zeroContext.js.
   const buildContext = () => buildZeroContext({ shifts, profile, taxEstimate, today: todayISO(), lastPayslipCheck });
+
+  // ZC 092: drafting stays in Zero; everything else opens the right screen.
+  const runAction = (key) => {
+    if (key === "draft_payroll_message") { ask(DESTINATIONS.draft_payroll_message.focus.ask); return; }
+    onAction?.(key);
+  };
 
   const ask = async (text) => {
     const q = (text || "").trim();
@@ -108,7 +115,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
         setMessages((m) => [
           ...m,
           ...(data.redacted ? [{ from: "note", text: "Bank, card or ID numbers were removed before your question was sent. You never need to share them with Zero." }] : []),
-          { from: "zero", text: data.reply },
+          { from: "zero", text: data.reply, actions: suggestActions(q, buildContext()) },
         ]);
         return;
       }
@@ -117,7 +124,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       // Offline / not-configured fallback: answer from data locally.
       const a = localAnswer(q, ctx);
       setTyping(false);
-      setMessages((m) => [...m, { from: "zero", ...a }]);
+      setMessages((m) => [...m, { from: "zero", ...a, actions: suggestActions(q, buildContext()) }]);
     }
   };
 
@@ -146,6 +153,13 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
                 {m.text}
                 {m.bars && <Bars bars={m.bars} />}
                 {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: 6 }}>{m.caption}</div>}
+                {m.actions?.length > 0 && (
+                  <div className="zc-chip-row" style={{ marginTop: 10 }} role="group" aria-label="Suggested next steps">
+                    {m.actions.map((key) => (
+                      <button key={key} type="button" className="zc-chip zc-chip--action" onClick={() => runAction(key)}>{ACTIONS[key].label}</button>
+                    ))}
+                  </div>
+                )}
                 {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: 12, background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: 10, borderRadius: 11, cursor: "pointer" }}>Go Zero+</div>}
               </div>
             </div>

@@ -46,11 +46,11 @@ function Section({ id, title, count, children }) {
   );
 }
 
-export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, initialView = "list" }) {
+export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, initialView = "list", initialFilter = "all" }) {
   const weekStart = profile?.settings?.weekStart || "Mon";
   const today = todayISO();
   const [view, setView] = useState(initialView);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(initialFilter || "all");
   const [query, setQuery] = useState("");
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_STEP);
   const [weekOffset, setWeekOffset] = useState(0);
