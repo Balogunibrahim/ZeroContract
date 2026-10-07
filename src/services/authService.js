@@ -1,6 +1,38 @@
-// Sign out actions (ZC 112). Calling Supabase signOut with no options signs
-// out EVERY session for the user (Supabase's default scope is "global"), so
-// each action passes its scope explicitly.
+// Authentication actions (ZC 013). Every call to Supabase Auth goes through
+// here; the current session comes from useAuth() (src/features/auth).
+//
+// Sign in, sign up, password reset and password update return Supabase's
+// own result ({ data, error }) unchanged, so the screens keep their existing
+// error messages.
+//
+// Sign out (ZC 112): calling Supabase signOut with no options signs out
+// EVERY session for the user (its default scope is "global"), so each
+// action passes its scope explicitly.
+
+/** Email and password sign in. */
+export function signInWithEmail(supabase, email, password) {
+  return supabase.auth.signInWithPassword({ email, password });
+}
+
+/** Create an account with email and password. */
+export function signUpWithEmail(supabase, email, password) {
+  return supabase.auth.signUp({ email, password });
+}
+
+/** Google, Apple or Facebook sign in; comes back to this site. */
+export function signInWithProvider(supabase, provider, redirectTo) {
+  return supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
+}
+
+/** Email a password reset link that opens /reset-password. */
+export function sendPasswordReset(supabase, email, redirectTo) {
+  return supabase.auth.resetPasswordForEmail(email, { redirectTo });
+}
+
+/** Set a new password (from the reset link's session). */
+export function updatePassword(supabase, password) {
+  return supabase.auth.updateUser({ password });
+}
 
 /**
  * Sign out of this device only. Other devices stay signed in.

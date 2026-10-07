@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { updatePassword } from "../services/authService";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
 
@@ -57,7 +58,7 @@ export default function ResetPassword({ onDone }) {
     if (password !== confirm) { setError("Passwords don't match."); return; }
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await updatePassword(supabase, password);
     if (error) {
       setError(error.message);
       setBusy(false);
