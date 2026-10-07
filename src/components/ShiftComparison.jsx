@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, X, Check } from "lucide-react";
-import { estimateTax } from "../utils/taxUtils";
+import { offerNet } from "../lib/finance/breakdown";
 import { calcHours, shiftEarnings } from "../lib/finance/shifts";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { COLORS, FONTS, formatMoney } from "../theme";
@@ -106,11 +106,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
     const rate = parseFloat(c.rate) || 0;
     const travelCost = parseFloat(c.travelCost) || 0;
     const gross = shiftEarnings(hours, rate);
-    const withShift = estimateTax(baseIncome + gross, 0, region, taxOpts);
-    const withoutShift = estimateTax(baseIncome, 0, region, taxOpts);
-    const deduction = Math.max(0, withShift.totalDeductions - withoutShift.totalDeductions);
-    const net = gross - deduction - travelCost;
-    const netPerHour = hours > 0 ? net / hours : 0;
+    const { deduction, net, netPerHour } = offerNet({ gross, hours, travelCost, baseIncome, region, taxOpts });
     return { ...c, index: i, hours, rate, travelCost, gross, deduction, net, netPerHour };
   });
 

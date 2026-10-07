@@ -94,6 +94,7 @@ export function moneySummary(selected, today) {
     travel: s.totalTravelCost,
     travelWorked,
     travelShare: s.totalEarned > 0 ? travelWorked / s.totalEarned : null,
+    travelSharePct: s.totalEarned > 0 ? Math.round((travelWorked / s.totalEarned) * 100) : null,
     realRate: worked.hours > 0 ? round2(realHourlyRate(s.totalEarned, travelWorked, worked.hours)) : null,
     unpaidShifts,
     unpaidCount: unpaidShifts.length,

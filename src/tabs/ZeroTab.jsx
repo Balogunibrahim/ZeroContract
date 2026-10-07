@@ -3,6 +3,7 @@ import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { employerRates } from "../lib/finance/shifts";
+import { totalsFor } from "../lib/finance/work";
 import { todayISO } from "../lib/finance/dates";
 import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
 
@@ -47,7 +48,7 @@ function localAnswer(q, ctx) {
   }
   if (has("hours", "worked")) {
     const past = shifts.filter((sh) => sh.date < todayISO());
-    return { text: `You've worked ${past.reduce((n, sh) => n + sh.hours, 0).toFixed(1)}h across ${past.length} shift${past.length === 1 ? "" : "s"}.` };
+    return { text: `You've worked ${totalsFor(past).hours.toFixed(1)}h across ${past.length} shift${past.length === 1 ? "" : "s"}.` };
   }
   if (has("earn", "made", "income", "total")) {
     return { text: `You've earned ${formatMoney(totalEarned)} so far${totalUnpaid > 0 ? `, with ${formatMoney(totalUnpaid)} still to come` : ""}.` };
@@ -117,7 +118,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       taxRegion: profile?.tax_region || null,
       totalEarned: Math.round(totalEarned * 100) / 100,
       totalUnpaid: Math.round(totalUnpaid * 100) / 100,
-      hoursWorked: Math.round(past.reduce((n, s) => n + s.hours, 0) * 10) / 10,
+      hoursWorked: Math.round(totalsFor(past).hours * 10) / 10,
       shiftCount: shifts.length,
       nextPayday: nextPayday || null,
       tax: taxEstimate ? {

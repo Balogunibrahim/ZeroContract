@@ -15,6 +15,7 @@ import {
 } from "../components/ui";
 import { todayISO, taxYearFor } from "../lib/finance/dates";
 import { PERIODS, resolvePeriod, shiftsInPeriod, moneySummary, allPaydays, defaultPayday, weekRangeAt, monthRange } from "../lib/finance/money";
+import { earningsBreakdown, takeHomeSplit } from "../lib/finance/breakdown";
 import { shiftStatus } from "../lib/finance/work";
 import { formatAmount, formatHours, formatShortDate, formatDateRange, formatMonthYear, formatWholeAmount } from "../lib/format";
 
@@ -35,8 +36,8 @@ function taxYearDates(taxYear) {
 function Facts({ rows }) {
   return (
     <dl className="zc-facts">
-      {rows.map(([label, value, note]) => (
-        <div className="zc-facts__row" key={label}>
+      {rows.map(([label, value, note, kind]) => (
+        <div className={kind ? `zc-facts__row zc-facts__row--${kind}` : "zc-facts__row"} key={label}>
           <dt>{label}</dt>
           <dd className="zc-num">
             {value}
@@ -131,17 +132,14 @@ function TakeHome({ taxEstimate, region, today }) {
       </Card>
     );
   }
-  const gross = taxEstimate.grossEarnings || 0;
   const takeHome = taxEstimate.estimatedTakeHome || 0;
-  const parts = [
-    { key: "home", label: "Take home (tax year)", value: takeHome },
-    { key: "tax", label: "Income Tax", value: taxEstimate.estimatedIncomeTax || 0 },
-    { key: "ni", label: "National Insurance", value: taxEstimate.estimatedNI || 0 },
-    { key: "loan", label: "Student loan", value: taxEstimate.estimatedStudentLoan || 0 },
-    { key: "pension", label: "Pension", value: taxEstimate.estimatedPension || 0 },
-  ].filter((p) => p.key === "home" || p.key === "tax" || p.key === "ni" || p.value > 0);
-  const keepPence = gross > 0 ? Math.round((takeHome / gross) * 100) : null;
-  const effPct = (taxEstimate.effectiveRate * 100).toFixed(1);
+  // Split, pence kept and effective rate come from the engine (ZC 071).
+  const split = takeHomeSplit(taxEstimate);
+  const gross = split.gross;
+  const LABELS = { home: "Take home (tax year)", tax: "Income Tax", ni: "National Insurance", loan: "Student loan", pension: "Pension" };
+  const parts = split.parts.map((p) => ({ ...p, label: LABELS[p.key] }));
+  const keepPence = split.keepPence;
+  const effPct = split.effectivePct.toFixed(1);
   const year = taxYearLabel(taxEstimate.taxYear);
 
   return (
@@ -168,7 +166,7 @@ function TakeHome({ taxEstimate, region, today }) {
         </div>
         <div className="zc-split" role="img" aria-label={`${year}: ${parts.map((p) => `${p.label} about ${formatWholeAmount(p.value)}`).join(", ")}`}>
           {parts.map((p) => (
-            <span key={p.key} className={`zc-split__seg zc-split__seg--${p.key}`} style={{ width: `${gross > 0 ? (p.value / gross) * 100 : 0}%` }} />
+            <span key={p.key} className={`zc-split__seg zc-split__seg--${p.key}`} style={{ width: `${p.pct}%` }} />
           ))}
         </div>
         <ul className="zc-split-legend">
@@ -224,6 +222,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
   const period = resolvePeriod({ kind, today, weekStart, offset, payday, custom });
   const selected = useMemo(() => shiftsInPeriod(shifts, period), [shifts, period?.type, period?.start, period?.end, period?.payday]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = useMemo(() => moneySummary(selected, today), [selected, today]);
+  const b = useMemo(() => earningsBreakdown({ allShifts: shifts, selected, profile }), [shifts, selected, profile]);
   const customError = kind === "custom" && custom.start && custom.end && custom.end < custom.start ? "The end date must be on or after the start date." : undefined;
 
   const range = kind === "week" ? weekRangeAt(today, weekStart, offset) : kind === "month" ? monthRange(today, offset) : null;
@@ -279,18 +278,38 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
             <Metric label="Paid" value={formatAmount(m.paid)} hint={`${m.paidCount} shift${m.paidCount === 1 ? "" : "s"} marked paid`} />
           </Grid>
 
-          {/* 3. Earnings breakdown */}
+          {/* 3. Earnings breakdown (ZC 071): every figure from lib/finance/breakdown.js */}
           <section aria-labelledby="money-breakdown">
-            <SectionHeader id="money-breakdown" title="Breakdown" description="Worked shifts in this period. Actual figures from what you recorded." />
+            <SectionHeader
+              id="money-breakdown"
+              title="Earnings breakdown"
+              description={period ? `${context} · worked and scheduled shifts` : "Choose a period"}
+              action={b.tax && <Badge tone="outline">Includes estimates</Badge>}
+            />
             <Facts
               rows={[
-                ["Hours worked", formatHours(m.hoursWorked)],
-                ["Gross earned", formatAmount(m.earned), "before tax"],
-                ["Travel", m.travelWorked > 0 ? `−${formatAmount(m.travelWorked)}` : formatAmount(0)],
-                ["Real hourly rate", m.realRate === null ? "Not available yet" : `${formatAmount(m.realRate)}/h`, m.realRate === null ? null : m.travelWorked > 0 ? "after travel" : "no travel to take off"],
-                ...(m.scheduledCount ? [["Scheduled", `${formatHours(m.hoursScheduled)} · ${formatAmount(m.expected)}`, "not worked yet"]] : []),
+                ["Gross pay", formatAmount(b.gross), `${b.shiftCount} shift${b.shiftCount === 1 ? "" : "s"}, before tax`],
+                ...(b.tax
+                  ? [
+                      ["Income Tax", `−${formatWholeAmount(b.tax.incomeTax)}`, "estimate", "est"],
+                      ["National Insurance", `−${formatWholeAmount(b.tax.ni)}`, "estimate", "est"],
+                      ...(b.tax.studentLoan > 0 ? [["Student loan", `−${formatWholeAmount(b.tax.studentLoan)}`, "estimate", "est"]] : []),
+                      ...(b.tax.pension > 0 ? [["Pension", `−${formatWholeAmount(b.tax.pension)}`, "estimate", "est"]] : []),
+                      ["Estimated take home", formatWholeAmount(b.tax.takeHome), "this period, estimate", "total"],
+                    ]
+                  : []),
+                ["Travel", b.travel > 0 ? `−${formatAmount(b.travel)}` : formatAmount(0), b.travel > 0 ? "getting there and back" : "no travel recorded"],
+                ...(b.tax ? [["Left after tax and travel", formatWholeAmount(b.afterTravel), "estimate", "total"]] : []),
+                ["Hours", formatHours(b.hours)],
+                ["Real hourly rate", b.realRate === null ? "Not available" : `${formatAmount(b.realRate)}/h`, b.realRate === null ? null : "after travel, before tax"],
+                ...(b.tax ? [["Effective hourly rate", b.effectiveRate === null ? "Not available" : `${formatAmount(b.effectiveRate)}/h`, b.effectiveRate === null ? null : "after tax and travel, estimate", "est"]] : []),
               ]}
             />
+            <p className="zc-text-muted" style={{ margin: "var(--zc-space-3) 0 0", fontSize: "var(--zc-text-micro)" }}>
+              {b.tax
+                ? <>Tax is worked out over a whole tax year, so a period's tax and take home are its share of your {b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.</>
+                : <>Set your tax region in Profile to estimate tax and take home for this period.</>}
+            </p>
           </section>
 
           {/* 4. Money still owed */}
@@ -332,8 +351,8 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
           <section aria-labelledby="money-travel">
             <SectionHeader id="money-travel" title="Travel" />
             <p style={{ margin: "0 0 var(--zc-space-3)" }} className="zc-num">
-              {m.travelWorked > 0 && m.travelShare !== null
-                ? <>Getting to work cost {formatAmount(m.travelWorked)} in this period, about {Math.round(m.travelShare * 100)}% of what you earned.</>
+              {m.travelWorked > 0 && m.travelSharePct !== null
+                ? <>Getting to work cost {formatAmount(m.travelWorked)} on shifts worked in this period, about {m.travelSharePct}% of what you earned.</>
                 : "No travel costs on shifts worked in this period."}
             </p>
             {onOpenTravel && (

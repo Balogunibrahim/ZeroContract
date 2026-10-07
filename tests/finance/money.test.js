@@ -91,3 +91,11 @@ describe("money summary", () => {
     expect(moneySummary([], TODAY)).toMatchObject({ earned: 0, expected: 0, unpaid: 0, paid: 0, total: 0, realRate: null });
   });
 });
+
+describe("travel share percentage comes from the engine", () => {
+  it("rounded percent of earned", () => {
+    const m = moneySummary(enrichShifts([S({ id: 1, date: "2026-10-01", travelCost: 10 })]), TODAY);
+    expect(m.travelSharePct).toBe(10);
+    expect(moneySummary([], TODAY).travelSharePct).toBeNull();
+  });
+});
