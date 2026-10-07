@@ -15,3 +15,4 @@ export { EmptyState } from "./EmptyState";
 export { Skeleton, Spinner, LoadingScreen } from "./Skeleton";
 export { Page, Stack, Cluster, Grid } from "./Layout";
 export { BottomNavigation } from "./BottomNavigation";
+export { Chip } from "./Chip";

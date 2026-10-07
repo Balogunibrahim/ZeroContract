@@ -1,213 +1,353 @@
-import { useState } from "react";
-import { Scale, ReceiptText, Car, ChevronRight } from "lucide-react";
+// Money (ZC 070). Answers: how much have I earned, how much am I expecting,
+// how much am I still owed, what will I take home, what is my real hourly
+// rate. Actual figures (from recorded shifts) are shown to the penny;
+// estimates (tax, take home) are labelled and rounded to the pound.
+// Every figure comes from the existing finance engine: lib/finance/money.js
+// only chooses the shifts for the period; the tax year estimate is the
+// unchanged taxEstimateForShifts result passed in by App.
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Scale, ReceiptText, Car, CheckCircle2, ArrowRight } from "lucide-react";
 import ShiftComparison from "../components/ShiftComparison";
 import PayslipChecker from "../components/PayslipChecker";
 import {
-  COLORS,
-  FONTS,
-  ScreenLabel,
-  DisplayHeader,
-  cardStyle,
-  formatMoney,
-  Ring,
-} from "../theme";
+  Page, Stack, Cluster, Grid, Card, Button, IconButton, Select, DateInput, MoneyDisplay, Metric,
+  SectionHeader, StatusChip, Badge, Chip,
+} from "../components/ui";
+import { todayISO } from "../lib/finance/dates";
+import { PERIODS, resolvePeriod, shiftsInPeriod, moneySummary, allPaydays, defaultPayday, weekRangeAt, monthRange } from "../lib/finance/money";
+import { shiftStatus } from "../lib/finance/work";
+import { formatAmount, formatHours, formatShortDate, formatDateRange, formatMonthYear, formatWholeAmount } from "../lib/format";
 
-// "Tax estimate · 6 Apr 2026 to 5 Apr 2027" (worked and scheduled shifts in this tax year)
-function taxYearLabel(taxYear) {
-  if (!taxYear) return "Tax estimate";
-  const f = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  return `Tax estimate · ${f(taxYear.start)} to ${f(taxYear.end)}`;
+const REGION_LABEL = { rest_of_uk: "England, Wales and NI", scotland: "Scotland" };
+const OWED_PREVIEW = 4;
+
+function taxYearName(taxYear) {
+  if (!taxYear) return "This tax year";
+  return `Tax year ${taxYear.start.slice(0, 4)} to ${taxYear.end.slice(0, 4)}`;
 }
 
-const REGION_LABEL = {
-  rest_of_uk: "England, Wales & NI",
-  scotland: "Scotland",
-};
-
-export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts, employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel }) {
-  const [showCompare, setShowCompare] = useState(false);
-  const [showPayslip, setShowPayslip] = useState(false);
-  const isPlus = !!profile?.settings?.zeroPlus;
-
-  const gross = taxEstimate ? taxEstimate.grossEarnings : 0;
-  const takeHome = taxEstimate ? taxEstimate.estimatedTakeHome : 0;
-  const incomeTax = taxEstimate ? taxEstimate.estimatedIncomeTax : 0;
-  const ni = taxEstimate ? taxEstimate.estimatedNI : 0;
-  const studentLoan = taxEstimate ? (taxEstimate.estimatedStudentLoan || 0) : 0;
-  const pension = taxEstimate ? (taxEstimate.estimatedPension || 0) : 0;
-  const keepPct = taxEstimate && gross > 0 ? Math.round((takeHome / gross) * 100) : null;
-  const effPct = taxEstimate ? (taxEstimate.effectiveRate * 100).toFixed(1) : null;
-  const regionLabel = REGION_LABEL[profile?.tax_region];
-
-  const pct = (part) => (gross > 0 ? (part / gross) * 100 : 0);
-
+function Facts({ rows }) {
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", padding: "1.5rem 1.25rem calc(6rem + env(safe-area-inset-bottom, 0px))" }}>
-      <ScreenLabel>Tax &amp; offers</ScreenLabel>
-      <DisplayHeader>Money</DisplayHeader>
+    <dl className="zc-facts">
+      {rows.map(([label, value, note]) => (
+        <div className="zc-facts__row" key={label}>
+          <dt>{label}</dt>
+          <dd className="zc-num">
+            {value}
+            {note && <span className="zc-facts__note">{note}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
-      {taxEstimate ? (
-        <>
-          <SectionLabel style={{ marginTop: 0 }}>{taxYearLabel(taxEstimate.taxYear)}</SectionLabel>
+function ToolRow({ icon, title, text, badge, onClick }) {
+  return (
+    <button type="button" className="zc-tool-row" onClick={onClick}>
+      <span className="zc-tool-row__icon" aria-hidden="true">{icon}</span>
+      <span className="zc-tool-row__text">
+        <span className="zc-tool-row__title">{title}{badge}</span>
+        <span className="zc-tool-row__desc">{text}</span>
+      </span>
+      <ChevronRight size={20} aria-hidden="true" className="zc-tool-row__chevron" />
+    </button>
+  );
+}
 
-          {/* Take-home hero */}
-          <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 70%,#092b21)", borderRadius: 24, padding: "20px 22px", color: "#fff", position: "relative", overflow: "hidden", boxShadow: "0 18px 38px -18px rgba(11,61,46,.6)", display: "flex", alignItems: "center", gap: 18 }}>
-            <div style={{ position: "absolute", right: -40, top: -50, width: 180, height: 180, background: "radial-gradient(circle,rgba(224,160,43,.22),transparent 70%)", borderRadius: "50%" }} />
-            <Ring percent={keepPct || 0} size={74} thickness={8} color={COLORS.gold} track="rgba(255,255,255,0.15)">
-              <div style={{ textAlign: "center", lineHeight: 1 }}>
-                <div style={{ fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, color: "#F0C766" }}>{keepPct != null ? `${keepPct}%` : "—"}</div>
-                <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: 1, color: "#9FD0BE", marginTop: 2 }}>KEPT</div>
-              </div>
-            </Ring>
-            <div style={{ position: "relative", flex: 1 }}>
-              <p style={{ fontSize: 11, color: "#9FD0BE", textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 600, margin: 0 }}>Estimated take home</p>
-              <p style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: "clamp(28px, 8.5vw, 34px)", lineHeight: 1, letterSpacing: "-0.02em", margin: "4px 0 0" }}>{formatMoney(takeHome)}</p>
-            </div>
+/** The period filter and its navigation. */
+function PeriodControls({ kind, setKind, label, isCurrent, onPrev, onNext, onReset, resetLabel, paydays, payday, setPayday, today, custom, setCustom, customError }) {
+  return (
+    <Stack gap={3}>
+      <div className="zc-chip-row" role="group" aria-label="Period">
+        {PERIODS.map((p) => (
+          <Chip key={p.id} pressed={kind === p.id} onClick={() => setKind(p.id)}>{p.label}</Chip>
+        ))}
+      </div>
+      {(kind === "week" || kind === "month") && (
+        <Cluster justify="space-between" gap={2} style={{ flexWrap: "nowrap" }}>
+          <IconButton label={kind === "week" ? "Previous week" : "Previous month"} onClick={onPrev}>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </IconButton>
+          <div style={{ textAlign: "center", minWidth: 0 }}>
+            <p className="zc-h3 zc-num" style={{ margin: 0 }} aria-live="polite">{label}</p>
+            {isCurrent ? (
+              <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-small)" }}>{kind === "week" ? "This week" : "This month"}</p>
+            ) : (
+              <Button variant="tertiary" size="sm" onClick={onReset}>{resetLabel}</Button>
+            )}
           </div>
-
-          {/* Plain-language insight */}
-          {keepPct != null && (
-            <div style={{ ...cardStyle, borderRadius: 18, padding: "15px 16px", marginTop: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ fontFamily: FONTS.display, fontSize: 15, fontWeight: 700, color: COLORS.ink }}>
-                You keep <span style={{ color: COLORS.brand }}>{keepPct}p</span> of every £1
-              </span>
-              {regionLabel && (
-                <span style={{ fontSize: 10.5, fontWeight: 600, color: COLORS.inkSoft, background: "var(--zc-subtle)", padding: "5px 10px", borderRadius: 8, whiteSpace: "nowrap" }}>{regionLabel}</span>
-              )}
-            </div>
-          )}
-
-          {/* Where it went — stacked bar */}
-          <SectionLabel>Where your £{Math.round(gross).toLocaleString()} went</SectionLabel>
-          <div style={{ ...cardStyle, borderRadius: 20, padding: "18px 20px" }}>
-            <div style={{ height: 16, borderRadius: 8, overflow: "hidden", display: "flex", margin: "4px 0 14px", background: "var(--zc-subtle)" }}>
-              <span style={{ height: "100%", width: `${pct(takeHome)}%`, background: COLORS.brand }} />
-              <span style={{ height: "100%", width: `${pct(incomeTax)}%`, background: COLORS.danger }} />
-              <span style={{ height: "100%", width: `${pct(ni)}%`, background: COLORS.gold }} />
-              {studentLoan > 0 && <span style={{ height: "100%", width: `${pct(studentLoan)}%`, background: "#7E6BB5" }} />}
-              {pension > 0 && <span style={{ height: "100%", width: `${pct(pension)}%`, background: "#2E8B9E" }} />}
-            </div>
-            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-              <LegendItem color={COLORS.brand} label="Take home" value={formatMoney(takeHome)} />
-              <LegendItem color={COLORS.danger} label="Income Tax" value={formatMoney(incomeTax)} />
-              <LegendItem color={COLORS.gold} label="Nat. Insurance" value={formatMoney(ni)} />
-              {studentLoan > 0 && <LegendItem color="#7E6BB5" label="Student loan" value={formatMoney(studentLoan)} />}
-              {pension > 0 && <LegendItem color="#2E8B9E" label="Pension" value={formatMoney(pension)} />}
-            </div>
-          </div>
-
-          {/* The maths */}
-          <SectionLabel>The maths</SectionLabel>
-          <div style={{ ...cardStyle, borderRadius: 20, padding: "8px 20px 18px" }}>
-            <TaxRow label="Gross earnings" value={formatMoney(gross)} first />
-            <TaxRow label="Income Tax" value={`−${formatMoney(incomeTax)}`} negative />
-            <TaxRow label="National Insurance" value={`−${formatMoney(ni)}`} negative />
-            {studentLoan > 0 && <TaxRow label="Student loan" value={`−${formatMoney(studentLoan)}`} negative />}
-            {pension > 0 && <TaxRow label="Pension" value={`−${formatMoney(pension)}`} negative />}
-            <div style={{ borderTop: `2px solid ${COLORS.ink}`, marginTop: 4, paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: COLORS.inkSoft }}>Est. take home</span>
-              <span style={{ fontFamily: FONTS.display, fontSize: 22, fontWeight: 700, color: COLORS.brand }}>{formatMoney(takeHome)}</span>
-            </div>
-            <p style={{ fontFamily: FONTS.body, fontSize: 11.5, color: COLORS.label, margin: "12px 0 0" }}>
-              Effective rate {effPct}%. Rough estimate, not financial advice.
-            </p>
-          </div>
-        </>
-      ) : (
-        <div style={{ ...cardStyle, borderRadius: 20, padding: "18px 20px" }}>
-          <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>
-            Set your tax region in Settings to see a tax estimate here.
+          <IconButton label={kind === "week" ? "Next week" : "Next month"} onClick={onNext}>
+            <ChevronRight size={20} aria-hidden="true" />
+          </IconButton>
+        </Cluster>
+      )}
+      {kind === "pay" && (
+        paydays.length ? (
+          <Select label="Payday" value={payday || ""} onChange={(e) => setPayday(e.target.value)} hint="Shifts you recorded as paid on this date">
+            {paydays.map((d) => (
+              <option key={d} value={d}>
+                {formatShortDate(d)}{d === today ? " (today)" : d > today ? " (coming up)" : ""}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <p className="zc-field__hint" style={{ fontSize: "var(--zc-text-small)" }}>
+            No paydays recorded yet. Add a payday when you add or edit a shift to see pay periods here.
           </p>
+        )
+      )}
+      {kind === "custom" && (
+        <div className="zc-time-row">
+          <DateInput label="From" value={custom.start || ""} max={custom.end || undefined} onChange={(e) => setCustom((c) => ({ ...c, start: e.target.value }))} />
+          <DateInput label="To" value={custom.end || ""} min={custom.start || undefined} onChange={(e) => setCustom((c) => ({ ...c, end: e.target.value }))} error={customError} />
         </div>
       )}
-
-      {/* Travel costs (ZC 033: Travel moved here from the top level nav) */}
-      {onOpenTravel && (
-        <>
-          <SectionLabel>Costs</SectionLabel>
-          <button
-            type="button"
-            onClick={onOpenTravel}
-            style={{ ...cardStyle, borderRadius: 20, width: "100%", minHeight: 44, display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer", textAlign: "left" }}
-          >
-            <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
-              <Car size={22} strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span style={{ flex: 1 }}>
-              <span style={{ display: "block", fontFamily: FONTS.display, fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>Travel costs</span>
-              <span style={{ display: "block", fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: 2 }}>
-                {travelShiftCount > 0
-                  ? `${formatMoney(travelTotal)} across ${travelShiftCount} shift${travelShiftCount === 1 ? "" : "s"} with travel`
-                  : "See what getting to work costs you"}
-              </span>
-            </span>
-            <ChevronRight size={20} aria-hidden="true" style={{ color: COLORS.inkSoft, flex: "0 0 auto" }} />
-          </button>
-        </>
-      )}
-
-      {/* Compare CTA */}
-      <SectionLabel>Weigh up an offer</SectionLabel>
-      <button
-        onClick={() => setShowCompare(true)}
-        style={{ ...cardStyle, borderRadius: 20, width: "100%", display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer", textAlign: "left" }}
-      >
-        <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
-          <Scale size={22} strokeWidth={2} />
-        </span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: "block", fontFamily: FONTS.display, fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>Compare shifts</span>
-          <span style={{ display: "block", fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: 2 }}>See if a new offer really pays more after travel</span>
-        </span>
-      </button>
-
-      {/* Payslip checker CTA (Zero+) */}
-      <button
-        onClick={() => (isPlus ? setShowPayslip(true) : (onUpgrade && onUpgrade()))}
-        style={{ ...cardStyle, borderRadius: 20, width: "100%", display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer", textAlign: "left", marginTop: 12 }}
-      >
-        <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
-          <ReceiptText size={22} strokeWidth={2} />
-        </span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontFamily: FONTS.display, fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>Check a payslip</span>
-            <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, color: COLORS.deep, background: COLORS.gold, padding: "3px 7px", borderRadius: 7 }}>ZERO+</span>
-          </span>
-          <span style={{ display: "block", fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: 2 }}>Catch underpayment against the shifts you logged</span>
-        </span>
-      </button>
-
-      {showCompare && (
-        <ShiftComparison profile={profile} baselineEarnings={baselineEarnings} onClose={() => setShowCompare(false)} />
-      )}
-      {showPayslip && (
-        <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onClose={() => setShowPayslip(false)} />
-      )}
-    </div>
+    </Stack>
   );
 }
 
-function SectionLabel({ children, style }) {
+function TakeHome({ taxEstimate, region }) {
+  const [showMaths, setShowMaths] = useState(false);
+  if (!taxEstimate) {
+    return (
+      <Card as="section" aria-labelledby="money-takehome">
+        <Stack gap={2}>
+          <p className="zc-eyebrow">Estimate</p>
+          <h2 className="zc-h3" id="money-takehome">Estimated take home</h2>
+          <p className="zc-text-muted" style={{ margin: 0 }}>Set your tax region in Profile to see an estimate of tax and take home.</p>
+        </Stack>
+      </Card>
+    );
+  }
+  const gross = taxEstimate.grossEarnings || 0;
+  const takeHome = taxEstimate.estimatedTakeHome || 0;
+  const parts = [
+    { key: "home", label: "Take home", value: takeHome },
+    { key: "tax", label: "Income Tax", value: taxEstimate.estimatedIncomeTax || 0 },
+    { key: "ni", label: "National Insurance", value: taxEstimate.estimatedNI || 0 },
+    { key: "loan", label: "Student loan", value: taxEstimate.estimatedStudentLoan || 0 },
+    { key: "pension", label: "Pension", value: taxEstimate.estimatedPension || 0 },
+  ].filter((p) => p.key === "home" || p.key === "tax" || p.key === "ni" || p.value > 0);
+  const keepPence = gross > 0 ? Math.round((takeHome / gross) * 100) : null;
+  const effPct = (taxEstimate.effectiveRate * 100).toFixed(1);
+
   return (
-    <p style={{ fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.label, margin: "22px 4px 12px", ...style }}>{children}</p>
+    <Card as="section" variant="hero" aria-labelledby="money-takehome" className="zc-takehome">
+      <Stack gap={4}>
+        <Cluster justify="space-between" align="flex-start" gap={2}>
+          <Stack gap={1}>
+            <p className="zc-eyebrow">{taxYearName(taxEstimate.taxYear)}</p>
+            <h2 className="zc-h3" id="money-takehome" style={{ margin: 0 }}>Estimated take home</h2>
+          </Stack>
+          <Badge tone="gold">Estimate</Badge>
+        </Cluster>
+        <div>
+          <MoneyDisplay amount={takeHome} size="xl" wholePounds />
+          <p className="zc-text-muted" style={{ margin: "4px 0 0", fontSize: "var(--zc-text-small)" }}>
+            From {formatWholeAmount(gross)} gross across {taxEstimate.shiftCount} shift{taxEstimate.shiftCount === 1 ? "" : "s"} this tax year, worked and scheduled.
+            {keepPence !== null && <> You keep about {keepPence}p of every £1.</>}
+          </p>
+        </div>
+        <div className="zc-split" role="img" aria-label={parts.map((p) => `${p.label} about ${formatWholeAmount(p.value)}`).join(", ")}>
+          {parts.map((p) => (
+            <span key={p.key} className={`zc-split__seg zc-split__seg--${p.key}`} style={{ width: `${gross > 0 ? (p.value / gross) * 100 : 0}%` }} />
+          ))}
+        </div>
+        <ul className="zc-split-legend">
+          {parts.map((p) => (
+            <li key={p.key}>
+              <span className={`zc-split__dot zc-split__seg--${p.key}`} aria-hidden="true" />
+              <span>{p.label}</span>
+              <span className="zc-num">{formatWholeAmount(p.value)}</span>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <Button variant="outline" className="zc-btn--on-hero" size="sm" aria-expanded={showMaths} onClick={() => setShowMaths((v) => !v)}>
+            {showMaths ? "Hide the maths" : "See the maths"}
+          </Button>
+          {showMaths && (
+            <div className="zc-takehome__maths">
+              <Facts
+                rows={[
+                  ["Gross earnings", formatAmount(gross)],
+                  ["Income Tax", `−${formatAmount(taxEstimate.estimatedIncomeTax || 0)}`],
+                  ["National Insurance", `−${formatAmount(taxEstimate.estimatedNI || 0)}`],
+                  ...(taxEstimate.estimatedStudentLoan > 0 ? [["Student loan", `−${formatAmount(taxEstimate.estimatedStudentLoan)}`]] : []),
+                  ...(taxEstimate.estimatedPension > 0 ? [["Pension", `−${formatAmount(taxEstimate.estimatedPension)}`]] : []),
+                  ["Estimated take home", formatAmount(takeHome)],
+                ]}
+              />
+            </div>
+          )}
+        </div>
+        <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-micro)" }}>
+          Effective rate {effPct}%{region ? ` · ${region}` : ""}. For the whole tax year, not just the period above. A rough estimate, not financial advice.
+        </p>
+      </Stack>
+    </Card>
   );
 }
 
-function LegendItem({ color, label, value }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: COLORS.inkSoft }}>
-      <span style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
-      {label} <b style={{ fontFamily: FONTS.display, color: COLORS.ink, fontWeight: 700 }}>{value}</b>
-    </div>
-  );
-}
+export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shifts = [], employers, onUpgrade, travelTotal = 0, travelShiftCount = 0, onOpenTravel, onReviewUnpaid, initialPeriod = "month" }) {
+  const today = todayISO();
+  const weekStart = profile?.settings?.weekStart || "Mon";
+  const isPlus = !!profile?.settings?.zeroPlus;
+  const [showCompare, setShowCompare] = useState(false);
+  const [showPayslip, setShowPayslip] = useState(false);
 
-function TaxRow({ label, value, negative, first }) {
+  const [kind, setKind] = useState(initialPeriod);
+  const [offset, setOffset] = useState(0);
+  const paydays = useMemo(() => allPaydays(shifts), [shifts]);
+  const [payday, setPayday] = useState(() => defaultPayday(shifts, today));
+  const [custom, setCustom] = useState(() => ({ ...monthRange(today) }));
+
+  const changeKind = (k) => { setKind(k); setOffset(0); };
+  const period = resolvePeriod({ kind, today, weekStart, offset, payday, custom });
+  const selected = useMemo(() => shiftsInPeriod(shifts, period), [shifts, period?.type, period?.start, period?.end, period?.payday]); // eslint-disable-line react-hooks/exhaustive-deps
+  const m = useMemo(() => moneySummary(selected, today), [selected, today]);
+  const customError = kind === "custom" && custom.start && custom.end && custom.end < custom.start ? "The end date must be on or after the start date." : undefined;
+
+  const range = kind === "week" ? weekRangeAt(today, weekStart, offset) : kind === "month" ? monthRange(today, offset) : null;
+  const navLabel = kind === "week" ? formatDateRange(range.start, range.end) : kind === "month" ? formatMonthYear(range.start) : "";
+  const context =
+    kind === "pay" ? (payday ? `Paid on ${formatShortDate(payday)}` : "No pay period")
+      : kind === "custom" ? (period ? formatDateRange(period.start, period.end) : "Choose dates")
+        : navLabel;
+
+  const owed = [...m.unpaidShifts].sort((a, b) => (a.date < b.date ? -1 : 1));
+
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", fontSize: 14.5, borderTop: first ? "none" : `1px solid ${COLORS.line}` }}>
-      <span style={{ fontFamily: FONTS.body, color: COLORS.ink }}>{label}</span>
-      <span style={{ fontFamily: FONTS.display, fontSize: 15, fontWeight: 600, color: negative ? COLORS.danger : COLORS.ink }}>{value}</span>
-    </div>
+    <Page size="wide">
+      <header className="zc-section-header" style={{ marginBottom: "var(--zc-space-5)" }}>
+        <div className="zc-section-header__text">
+          <p className="zc-eyebrow">Earnings and pay</p>
+          <h1 className="zc-h1">Money</h1>
+        </div>
+      </header>
+
+      <div className="zc-money-screen">
+        <div className="zc-money-screen__controls">
+          <PeriodControls
+            kind={kind} setKind={changeKind} label={navLabel} isCurrent={offset === 0}
+            onPrev={() => setOffset((o) => o - 1)} onNext={() => setOffset((o) => o + 1)} onReset={() => setOffset(0)}
+            resetLabel={kind === "week" ? "Back to this week" : "Back to this month"}
+            paydays={paydays} payday={payday} setPayday={setPayday} today={today}
+            custom={custom} setCustom={setCustom} customError={customError}
+          />
+        </div>
+
+        <div className="zc-money-screen__main">
+          {/* 1. Primary figure */}
+          <section aria-labelledby="money-earned" className="zc-money-screen__primary">
+            <p className="zc-eyebrow" id="money-earned">Earned · {context}</p>
+            <MoneyDisplay amount={m.earned} size="xl" />
+            <p className="zc-text-muted" style={{ margin: "4px 0 0" }}>
+              {m.workedCount
+                ? `From ${m.workedCount} shift${m.workedCount === 1 ? "" : "s"} worked · ${formatHours(m.hoursWorked)} · before tax`
+                : period ? "No shifts worked in this period yet" : "Choose a period to see your money"}
+            </p>
+            {m.expected > 0 && (
+              <p className="zc-money-screen__expected zc-num">
+                + {formatAmount(m.expected)} expected from {m.scheduledCount} scheduled shift{m.scheduledCount === 1 ? "" : "s"}
+              </p>
+            )}
+          </section>
+
+          {/* 2. Key metrics */}
+          <Grid cols={3} gap={3} className="zc-money-screen__metrics">
+            <Metric label="Expected" value={formatAmount(m.expected)} hint="scheduled, before tax" />
+            <Metric label="Unpaid" value={formatAmount(m.unpaid)} hint={m.unpaidCount ? `${m.unpaidCount} shift${m.unpaidCount === 1 ? "" : "s"} owed` : "nothing owed"} />
+            <Metric label="Paid" value={formatAmount(m.paid)} hint={`${m.paidCount} shift${m.paidCount === 1 ? "" : "s"} marked paid`} />
+          </Grid>
+
+          {/* 3. Earnings breakdown */}
+          <section aria-labelledby="money-breakdown">
+            <SectionHeader id="money-breakdown" title="Breakdown" description="Worked shifts in this period. Actual figures from what you recorded." />
+            <Facts
+              rows={[
+                ["Hours worked", formatHours(m.hoursWorked)],
+                ["Gross earned", formatAmount(m.earned), "before tax"],
+                ["Travel", m.travelWorked > 0 ? `−${formatAmount(m.travelWorked)}` : formatAmount(0)],
+                ["Real hourly rate", m.realRate === null ? "Not available yet" : `${formatAmount(m.realRate)}/h`, m.realRate === null ? null : m.travelWorked > 0 ? "after travel" : "no travel to take off"],
+                ...(m.scheduledCount ? [["Scheduled", `${formatHours(m.hoursScheduled)} · ${formatAmount(m.expected)}`, "not worked yet"]] : []),
+              ]}
+            />
+          </section>
+
+          {/* 4. Money still owed */}
+          <section aria-labelledby="money-owed">
+            <SectionHeader id="money-owed" title="Still owed" action={m.unpaidCount > 0 && <span className="zc-num zc-money-screen__owed-total">{formatAmount(m.unpaid)}</span>} />
+            {m.unpaidCount === 0 ? (
+              <Cluster gap={3} align="flex-start" style={{ flexWrap: "nowrap" }}>
+                <CheckCircle2 size={22} aria-hidden="true" style={{ color: "var(--zc-color-success)", flex: "0 0 auto" }} />
+                <p style={{ margin: 0 }}>{m.workedCount ? "Every shift worked in this period is marked as paid." : "Nothing owed in this period."}</p>
+              </Cluster>
+            ) : (
+              <Stack gap={3}>
+                <ul className="zc-owed">
+                  {owed.slice(0, OWED_PREVIEW).map((s) => (
+                    <li key={s.id} className="zc-owed__row">
+                      <span className="zc-owed__text">
+                        <span className="zc-owed__title">{formatShortDate(s.date)} · {s.employer || "No employer"}</span>
+                        <StatusChip status={shiftStatus(s, today)} />
+                      </span>
+                      <span className="zc-num zc-owed__amount">{formatAmount(s.earnings)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {onReviewUnpaid && (
+                  <Button variant="outline" iconRight={<ArrowRight size={18} aria-hidden="true" />} onClick={onReviewUnpaid}>
+                    {owed.length > OWED_PREVIEW ? `Review all ${owed.length} in Work` : "Review in Work"}
+                  </Button>
+                )}
+              </Stack>
+            )}
+          </section>
+        </div>
+
+        <aside className="zc-money-screen__side" aria-label="Take home, travel and tools">
+          {/* 5. Take home estimate (tax year) */}
+          <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region]} />
+
+          {/* 6. Travel impact */}
+          <section aria-labelledby="money-travel">
+            <SectionHeader id="money-travel" title="Travel" />
+            <p style={{ margin: "0 0 var(--zc-space-3)" }} className="zc-num">
+              {m.travelWorked > 0 && m.travelShare !== null
+                ? <>Getting to work cost {formatAmount(m.travelWorked)} in this period, about {Math.round(m.travelShare * 100)}% of what you earned.</>
+                : "No travel costs on shifts worked in this period."}
+            </p>
+            {onOpenTravel && (
+              <ToolRow
+                icon={<Car size={22} strokeWidth={2} />}
+                title="Travel costs"
+                text={travelShiftCount > 0 ? `${formatAmount(travelTotal)} across ${travelShiftCount} shift${travelShiftCount === 1 ? "" : "s"} with travel, all time` : "See what getting to work costs you"}
+                onClick={onOpenTravel}
+              />
+            )}
+          </section>
+
+          {/* Tools kept from the previous Money screen */}
+          <section aria-labelledby="money-tools">
+            <SectionHeader id="money-tools" title="Check your pay" />
+            <Stack gap={2}>
+              <ToolRow icon={<Scale size={22} strokeWidth={2} />} title="Compare shifts" text="See if a new offer really pays more after travel" onClick={() => setShowCompare(true)} />
+              <ToolRow
+                icon={<ReceiptText size={22} strokeWidth={2} />}
+                title="Check a payslip"
+                badge={<Badge tone="gold" style={{ marginLeft: 8 }}>Zero+</Badge>}
+                text="Catch underpayment against the shifts you logged"
+                onClick={() => (isPlus ? setShowPayslip(true) : onUpgrade && onUpgrade())}
+              />
+            </Stack>
+          </section>
+        </aside>
+      </div>
+
+      {showCompare && <ShiftComparison profile={profile} baselineEarnings={baselineEarnings} onClose={() => setShowCompare(false)} />}
+      {showPayslip && <PayslipChecker shifts={shifts || []} employers={employers || []} profile={profile} onClose={() => setShowPayslip(false)} />}
+    </Page>
   );
 }
