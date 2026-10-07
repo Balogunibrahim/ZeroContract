@@ -486,7 +486,8 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-shift-estimate .zc-eyebrow { margin: 0 0 2px; }
 .zc-shift-estimate__detail { margin: 0; text-align: right; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); line-height: var(--zc-leading-snug); }
 .zc-shift-estimate--empty { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); }
-/* The estimate and primary action stay visible while the form scrolls. */
+/* zc-dialog--form: sticky header and footer, so the main action stays visible
+   while a long sheet scrolls (Add shift, shift details). */
 .zc-dialog--form { padding-bottom: 0; }
 .zc-dialog--form .zc-dialog__header { position: sticky; top: calc(-1 * var(--zc-space-3)); z-index: 1; background: var(--zc-color-surface); margin: 0 calc(-1 * var(--zc-space-5)) var(--zc-space-4); padding: var(--zc-space-2) var(--zc-space-5); }
 .zc-dialog--form .zc-dialog__footer {
@@ -544,6 +545,18 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-week__day--today .zc-week__label { color: var(--zc-color-accent-text); }
 .zc-week__empty { margin: 0; padding: var(--zc-space-3) var(--zc-space-4); font-size: var(--zc-text-small); color: var(--zc-color-text-muted); border: 1px dashed var(--zc-color-border); border-radius: var(--zc-radius-card); }
 .zc-week-totals { padding: var(--zc-space-4); background: var(--zc-color-surface); border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card); }
+
+/* ---- Shift details (ZC 061) ---------------------------------------------------- */
+.zc-shift-details { display: flex; flex-direction: column; gap: var(--zc-space-5); }
+.zc-shift-details__summary { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--zc-space-3); }
+.zc-facts { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--zc-color-border); }
+.zc-facts__row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--zc-space-4); padding: var(--zc-space-3) 0; border-bottom: 1px solid var(--zc-color-border); }
+.zc-facts__row dt { flex: 0 0 auto; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); }
+.zc-facts__row dd { margin: 0; min-width: 0; text-align: right; font-weight: var(--zc-weight-medium); overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.zc-facts__note { display: inline-flex; align-items: center; gap: 4px; font-size: var(--zc-text-micro); font-weight: var(--zc-weight-regular); color: var(--zc-color-text-muted); }
+.zc-btn--danger-text { color: var(--zc-color-danger); }
+.zc-dialog__actions-row { display: flex; gap: var(--zc-space-2); }
+.zc-dialog__actions-row > * { flex: 1 1 0; min-width: 0; }
 
 /* ---- Motion ----------------------------------------------------------------- */
 @keyframes zc-fade-in { from { opacity: 0; } to { opacity: 1; } }

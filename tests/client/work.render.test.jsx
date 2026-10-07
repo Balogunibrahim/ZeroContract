@@ -104,7 +104,7 @@ describe("Work with no shifts", () => {
 describe("ShiftRow", () => {
   it("has a descriptive accessible name for the edit target", () => {
     const html = renderToStaticMarkup(<ul><ShiftRow shift={enriched[4]} today={T} onEdit={noop} onTogglePaid={noop} onDelete={noop} onReminder={noop} /></ul>);
-    expect(html).toMatch(/aria-label="\w{3} \d+ \w{3}, Soon Plc, 09:00–17:00\. Edit shift"/);
+    expect(html).toMatch(/aria-label="\w{3} \d+ \w{3}, Soon Plc, 09:00–17:00\. View details"/);
     expect(html).toContain('aria-label="Add a reminder to your calendar"');
     expect(html).toContain('aria-label="Delete shift"');
   });

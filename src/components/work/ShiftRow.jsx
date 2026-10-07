@@ -32,7 +32,7 @@ export default function ShiftRow({ shift, today, showDate = true, onEdit, onTogg
   const { weekday, day, month } = dateParts(shift.date);
   const times = shift.start && shift.end ? `${shift.start}–${shift.end}` : "Times not set";
   const hint = payHint(shift, status);
-  const label = `${formatShortDate(shift.date)}, ${shift.employer || "no employer"}, ${times}. Edit shift`;
+  const label = `${formatShortDate(shift.date)}, ${shift.employer || "no employer"}, ${times}. View details`;
 
   return (
     <li className={`zc-shift-row zc-shift-row--${status}`}>
