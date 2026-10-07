@@ -5,6 +5,7 @@
 
 import { json, type AuthUser } from "./http.ts";
 import { FREE_ZERO_LIMIT, monthKeyLondon } from "./entitlement.ts";
+import { systemPrompt, redactSensitive } from "./zeroPolicy.ts";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -21,9 +22,11 @@ export type ZeroDeps = {
 
 const MAX_MESSAGE = 2000;
 const MAX_HISTORY_ITEM = 4000;
-const MAX_CONTEXT_CHARS = 20000;
 
-/** Keep only user/assistant turns with string content, last 8, length capped. */
+/**
+ * Keep only user/assistant turns with string content, last 8, length capped.
+ * Bank, card and ID numbers are removed from every turn (ZC 090).
+ */
 export function sanitizeHistory(history: unknown): ChatMessage[] {
   if (!Array.isArray(history)) return [];
   return history
@@ -34,28 +37,11 @@ export function sanitizeHistory(history: unknown): ChatMessage[] {
         typeof m.content === "string",
     )
     .slice(-8)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_HISTORY_ITEM) }));
+    .map((m) => ({ role: m.role, content: redactSensitive(m.content.slice(0, MAX_HISTORY_ITEM)).text }));
 }
 
-export function systemPrompt(context: unknown): string {
-  let ctx = "{}";
-  try {
-    ctx = JSON.stringify(context ?? {});
-  } catch {
-    ctx = "{}";
-  }
-  if (ctx.length > MAX_CONTEXT_CHARS) ctx = ctx.slice(0, MAX_CONTEXT_CHARS);
-  return [
-    "You are Zero, a warm, plain-speaking money assistant inside ZeroContract, a UK app for shift and zero-hours workers.",
-    "You help people understand what they actually earn, their take-home after tax, when they get paid, which job pays best after travel, and how to handle their money.",
-    "Answer using ONLY the data in CONTEXT below. If the answer isn't in the context, say you don't have that yet and suggest what to log — never invent numbers, dates, or employers.",
-    "Style: friendly and concise (usually 1–3 short sentences), plain English, amounts in pounds (£). You can use simple lists when it helps.",
-    "You give estimates and guidance, not regulated financial or tax advice; if asked for definitive tax/legal/financial advice, add a short reminder to check with HMRC or a professional.",
-    "If asked to draft a message (e.g. chasing an employer for unpaid pay), write it in a polite, professional tone the user can copy.",
-    "The user's data:",
-    "CONTEXT (JSON): " + ctx,
-  ].join("\n");
-}
+// The system prompt and redaction rules live in zeroPolicy.ts (ZC 090).
+export { systemPrompt } from "./zeroPolicy.ts";
 
 export async function handleZeroRequest(req: Request, deps: ZeroDeps): Promise<Response> {
   const log = deps.log || console.error;
@@ -115,15 +101,18 @@ export async function handleZeroRequest(req: Request, deps: ZeroDeps): Promise<R
     remaining = Math.max(0, FREE_ZERO_LIMIT - used);
   }
 
+  // Sensitive details never reach the model (ZC 090).
+  const clean = redactSensitive(message);
   const chat: ChatMessage[] = [
     { role: "system", content: systemPrompt(body?.context) },
     ...sanitizeHistory(body?.history),
-    { role: "user", content: message },
+    { role: "user", content: clean.text },
   ];
+  const redacted = clean.removed.length > 0;
 
   try {
     const reply = (await deps.callLLM(chat))?.trim() || "I'm not sure how to answer that one.";
-    return json({ reply, plus, remaining });
+    return json({ reply, plus, remaining, ...(redacted ? { redacted: true } : {}) });
   } catch (e) {
     log("zero llm error", (e as Error)?.message || e);
     return json(
