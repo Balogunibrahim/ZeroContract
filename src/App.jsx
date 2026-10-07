@@ -19,13 +19,14 @@ import { LoadingScreen, Modal, Button, Toast, ToastRegion, EmptyState } from "./
 import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
-import { calcHours, enrichShifts, summariseShifts } from "./lib/finance/shifts";
+import { enrichShifts, summariseShifts } from "./lib/finance/shifts";
 import { todayISO } from "./lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { createIdleTimer } from "./lib/idleTimer";
 import { newId } from "./lib/ids";
+import { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid } from "./services/shiftService";
 import { signOutThisDevice, signOutEverywhere } from "./services/authService";
 import { applyTheme, setCurrency } from "./theme";
 
@@ -180,30 +181,13 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // No React state changes here; applyLoad() puts the result on screen.
   const fetchAll = async () => {
     try {
-      const [{ data: shiftsData, error: shiftsError }, { data: profileData }] = await Promise.all([
-        supabase.from("shifts").select("*").order("date", { ascending: true }),
+      const [list, { data: profileData }] = await Promise.all([
+        listShifts(supabase),
         supabase.from("profiles").select("*").eq("id", session.user.id).single(),
       ]);
-      if (shiftsError) throw shiftsError;
-
-      const mapped = shiftsData
-        ? shiftsData.map((s) => ({
-            id: s.id,
-            date: s.date,
-            start: s.start_time?.slice(0, 5),
-            end: s.end_time?.slice(0, 5),
-            hours: Number(s.hours),
-            rate: Number(s.rate),
-            payday: s.payday,
-            paid: s.paid,
-            notes: s.notes || "",
-            travelCost: Number(s.travel_cost || 0),
-            workAddress: s.work_address || "",
-            distanceKm: s.distance_km ? Number(s.distance_km) : null,
-            employer: s.employer || "",
-            travelMode: s.travel_mode || null,
-          }))
-        : null;
+      if (list.error) throw new Error(list.error);
+      const mapped = list.shifts;
+      const shiftsData = list.rows;
 
       let loadedProfile = profileData || null;
       if (!profileData) {
@@ -349,27 +333,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setSaving(true);
     setSaveError("");
     try {
-      const hours = calcHours(form.start, form.end);
-      const row = {
-        user_id: session.user.id,
-        date: form.date,
-        start_time: form.start,
-        end_time: form.end,
-        hours,
-        rate: parseFloat(form.rate) || 0,
-        payday: form.payday || null,
-        paid: !!form.paid,
-        notes: form.notes,
-        travel_cost: parseFloat(form.travelCost) || 0,
-        work_address: form.workAddress ? form.workAddress.trim() : null,
-        distance_km: form.distanceKm || null,
-        employer: form.employer ? form.employer.trim() : null,
-        travel_mode: form.travelMode || null,
-      };
-      const { error } = editingShift
-        ? await supabase.from("shifts").update(row).eq("id", editingShift.id)
-        : await supabase.from("shifts").insert(row);
-      if (error) throw error;
+      const { row, error } = editingShift
+        ? await updateShift(supabase, session.user.id, editingShift.id, form)
+        : await createShift(supabase, session.user.id, form);
+      if (error) throw new Error(error);
 
       // Always remember the employer so it can be reused next time.
       const empName = row.employer;
@@ -386,37 +353,33 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setSaving(false);
   };
 
+  // ZC 011: failures are shown instead of silently ignored. The list is
+  // only reloaded when the change went through.
+  const showError = (msg) => {
+    setUpgradeToast(msg);
+    setTimeout(() => setUpgradeToast(""), 6000);
+  };
+
   const handleDelete = async (id) => {
-    try {
-      const { error } = await supabase.from("shifts").delete().eq("id", id);
-      if (!error) await loadAll();
-    } catch {
-      // Unchanged behaviour: a failed delete leaves the list as it was, so the
-      // shift is still shown and the user can try again.
-    }
+    const { error } = await deleteShift(supabase, id);
+    if (error) { showError(error); return; }
+    await loadAll();
   };
 
   // ZC 082: mark the shifts a matching payslip covers as paid, in one update.
-  const markShiftsPaid = async (ids) => {
+  // Returns true when saved; the payslip checker shows its own message on false.
+  const markShiftsPaidAndReload = async (ids) => {
     if (!ids?.length) return true;
-    try {
-      const { error } = await supabase.from("shifts").update({ paid: true }).in("id", ids);
-      if (error) return false;
-      await loadAll();
-      return true;
-    } catch {
-      return false;
-    }
+    const { error } = await markShiftsPaid(supabase, ids);
+    if (error) return false;
+    await loadAll();
+    return true;
   };
 
   const togglePaid = async (s) => {
-    try {
-      await supabase.from("shifts").update({ paid: !s.paid }).eq("id", s.id);
-      await loadAll();
-    } catch {
-      // Unchanged behaviour: if the update fails the list isn't reloaded, so
-      // the shift keeps its previous paid state on screen.
-    }
+    const { error } = await setShiftPaid(supabase, s.id, !s.paid);
+    if (error) { showError(error); return; }
+    await loadAll();
   };
 
   // `updates` holds plain profile columns plus an optional `settingsPatch`
@@ -568,7 +531,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           travelShiftCount={shiftsWithTravel.length}
           onOpenTravel={() => go("travel")}
           onReviewUnpaid={() => go("work")}
-          onMarkShiftsPaid={markShiftsPaid}
+          onMarkShiftsPaid={markShiftsPaidAndReload}
           onPayslipChecked={setLastPayslipCheck}
         />
       )}
