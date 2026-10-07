@@ -114,11 +114,30 @@ describe("hosting (vercel.json)", () => {
   });
 
   it("hashed assets are cached for good; the service worker and manifest are always revalidated", () => {
-    const h = Object.fromEntries(v.headers.map((x) => [x.source, x.headers[0].value]));
-    expect(h["/assets/(.*)"]).toBe("public, max-age=31536000, immutable");
-    const sw = v.headers.find((x) => x.source.includes("sw.js"));
-    expect(sw.source).toMatch(/registerSW\.js/);
-    expect(sw.source).toMatch(/manifest\.webmanifest/);
-    expect(sw.headers[0].value).toBe("public, max-age=0, must-revalidate");
+    const rule = (value) => v.headers.find((x) => x.headers[0].value === value);
+    const immutable = new RegExp(`^(?:${rule("public, max-age=31536000, immutable").source})$`);
+    const revalidate = new RegExp(`^(?:${rule("public, max-age=0, must-revalidate").source})$`);
+    expect(immutable.test("/assets/index-C9-0mtPu.js")).toBe(true);
+    for (const p of ["/sw.js", "/registerSW.js", "/push-sw.js", "/workbox-e4022e15.js", "/manifest.webmanifest", "/index.html"]) expect(revalidate.test(p), p).toBe(true);
+    for (const p of ["/swXjs", "/assets/index.js", "/icon-192.png"]) expect(revalidate.test(p), p).toBe(false);
   });
+
+  // Vercel's route syntax (path-to-regexp) rejects a capturing group inside
+  // another group, e.g. "/(a|workbox-(.*).js)". That broke the PR #27 deploy.
+  it("no source pattern nests a capturing group", () => {
+    const nested = (src) => {
+      let depth = 0;
+      for (let i = 0; i < src.length; i++) {
+        if (src[i] === "\\") { i++; continue; }
+        if (src[i] === "(") {
+          if (depth > 0 && src[i + 1] !== "?") return true;
+          depth++;
+        } else if (src[i] === ")") depth--;
+      }
+      return false;
+    };
+    for (const r of [...v.rewrites, ...v.headers]) expect(nested(r.source), r.source).toBe(false);
+    expect(nested("/(sw.js|workbox-(.*).js)")).toBe(true); // the guard itself works
+  });
+
 });
