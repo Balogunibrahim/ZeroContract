@@ -7,7 +7,7 @@ import { Plus, FileText, ChevronLeft, ChevronRight, CalendarDays } from "lucide-
 import CalendarView from "./CalendarView";
 import TimesheetExport from "../components/TimesheetExport";
 import ShiftRow from "../components/work/ShiftRow";
-import { Page, Stack, Cluster, Grid, Button, IconButton, Input, Metric, SectionHeader, EmptyState, Modal, StatusChip } from "../components/ui";
+import { Page, Stack, Cluster, Grid, Card, Button, IconButton, Input, Metric, SectionHeader, EmptyState, Modal, StatusChip } from "../components/ui";
 import { todayISO } from "../lib/finance/dates";
 import { FILTERS, workSections, weekView } from "../lib/finance/work";
 import { formatAmount, formatHours, formatShortDate } from "../lib/format";
@@ -104,7 +104,17 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
             action={onAddShift && <Button onClick={onAddShift} iconLeft={<Plus size={18} aria-hidden="true" />}>Add shift</Button>}
           />
         ) : view === "calendar" ? (
-          <CalendarView shifts={allShifts} onEdit={onEdit} onDelete={(id) => setConfirmDelete(allShifts.find((s) => s.id === id) || { id })} weekStart={weekStart} />
+          <Stack gap={4}>
+            {allShifts.length === 0 && !pending?.items?.length && (
+              <Card variant="tint" padding="compact" as="section" aria-label="No shifts yet">
+                <Cluster justify="space-between" gap={3}>
+                  <p style={{ margin: 0, flex: "1 1 12rem" }}>No shifts yet. Add one and it appears on its day, with what you'll earn.</p>
+                  {onAddShift && <Button size="sm" onClick={onAddShift} iconLeft={<Plus size={16} aria-hidden="true" />}>Add shift</Button>}
+                </Cluster>
+              </Card>
+            )}
+            <CalendarView shifts={allShifts} onEdit={onEdit} onDelete={(id) => setConfirmDelete(allShifts.find((s) => s.id === id) || { id })} weekStart={weekStart} />
+          </Stack>
         ) : view === "week" ? (
           <Stack gap={5}>
             <Cluster justify="space-between" gap={2} style={{ flexWrap: "nowrap" }}>

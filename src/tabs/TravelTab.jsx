@@ -1,4 +1,4 @@
-import { Car, Bus, Footprints } from "lucide-react";
+import { Car, Bus, Footprints, Plus } from "lucide-react";
 import { travelStats, travelByWeek } from "../lib/finance/travel";
 import {
   COLORS,
@@ -9,7 +9,7 @@ import {
   currencySymbol,
 } from "../theme";
 import { ScreenLabel, DisplayHeader } from "../components/brand";
-import { Page } from "../components/ui";
+import { Page, Card, EmptyState, Button } from "../components/ui";
 
 const GOLD_TEXT = "#B77E17";
 
@@ -29,7 +29,7 @@ function mondayOf(d) {
 }
 function iso(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 
-export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarnings, totalHours }) {
+export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarnings, totalHours, onAddShift }) {
   // All travel maths lives in lib/finance/travel.js (ZC 071).
   const { count, perShift, perHour, sharePct, modeTotals } = travelStats(shiftsWithTravel, totalTravelCost, totalEarnings, totalHours);
   const maxMode = Math.max(modeTotals.driving, modeTotals.transit, modeTotals.walking, 0.01);
@@ -45,6 +45,25 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
   travelByWeek(shiftsWithTravel, buckets.map((b) => b.key), (d) => iso(mondayOf(new Date(d + "T00:00:00")))).forEach((t, i) => (buckets[i].total = t));
   const maxWeek = Math.max(...buckets.map((b) => b.total), 0.01);
   const peakIdx = buckets.reduce((best, b, i) => (b.total > buckets[best].total ? i : best), 0);
+
+  // ZC 130: first time, no travel logged. Explain and offer the next step
+  // instead of a hero of zeros.
+  if (count === 0) {
+    return (
+      <Page size="narrow">
+        <ScreenLabel>Getting there costs</ScreenLabel>
+        <DisplayHeader>Travel</DisplayHeader>
+        <Card as="section" aria-label="No travel costs yet">
+          <EmptyState
+            icon={<Car size={26} />}
+            title="No travel costs yet"
+            description="When you log a shift, add what getting there and back costs, or add the workplace address and tap Estimate travel. You'll see what travel takes out of your pay here."
+            action={onAddShift && <Button onClick={onAddShift} iconLeft={<Plus size={18} aria-hidden="true" />}>Add a shift</Button>}
+          />
+        </Card>
+      </Page>
+    );
+  }
 
   return (
     <Page size="narrow">
@@ -80,14 +99,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
         </div>
       )}
 
-      {count === 0 ? (
-        <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-5) var(--zc-space-5)", marginTop: "var(--zc-space-4)" }}>
-          <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>
-            No travel costs logged yet. Add a travel cost when you log a shift and it'll show up here.
-          </p>
-        </div>
-      ) : (
-        <>
+      <>
           {/* Trend */}
           <SectionLabel>Last 6 weeks</SectionLabel>
           <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-5) var(--zc-space-5) var(--zc-space-4)" }}>
@@ -158,8 +170,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
               </div>
             );
           })}
-        </>
-      )}
+      </>
 
       <div style={{ background: COLORS.tint, borderRadius: "var(--zc-radius-control)", padding: "var(--zc-space-4) var(--zc-space-4)", marginTop: "var(--zc-space-4)" }}>
         <p style={{ fontSize: 12.5, color: "#2C5E4C", lineHeight: 1.5, margin: 0 }}>

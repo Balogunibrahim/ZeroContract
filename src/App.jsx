@@ -151,6 +151,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           profile={profile}
           onUpgrade={() => billing.openPaywall("Unlimited questions to Zero, plus the payslip checker.")}
           lastPayslipCheck={lastPayslipCheck}
+          onAddShift={editor.openAdd}
         />
       )}
       {status === "ready" && activeTab === "money" && (
@@ -167,6 +168,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onReviewUnpaid={() => go("work")}
           onMarkShiftsPaid={editor.markPaid}
           onPayslipChecked={setLastPayslipCheck}
+          onAddShift={editor.openAdd}
         />
       )}
       {status === "ready" && activeTab === "travel" && (
@@ -176,7 +178,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
               Back to Money
             </Button>
           </div>
-          <TravelTab shiftsWithTravel={ledger.shiftsWithTravel} totalTravelCost={ledger.totalTravelCost} totalEarnings={ledger.allEarnings} totalHours={ledger.totalHours} />
+          <TravelTab shiftsWithTravel={ledger.shiftsWithTravel} totalTravelCost={ledger.totalTravelCost} totalEarnings={ledger.allEarnings} totalHours={ledger.totalHours} onAddShift={editor.openAdd} />
         </>
       )}
       {status === "ready" && activeTab === "profile" && (
