@@ -558,6 +558,53 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-dialog__actions-row { display: flex; gap: var(--zc-space-2); }
 .zc-dialog__actions-row > * { flex: 1 1 0; min-width: 0; }
 
+/* ---- Money (ZC 070) ---------------------------------------------------------------
+   Mobile: one column in reading order. Desktop: the period story on the left,
+   take home, travel and tools beside it. */
+.zc-money-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zc-space-8); }
+.zc-money-screen__main, .zc-money-screen__side { display: flex; flex-direction: column; gap: var(--zc-space-8); min-width: 0; }
+.zc-money-screen__primary .zc-eyebrow { margin: 0 0 var(--zc-space-1); }
+.zc-money-screen__expected { margin: var(--zc-space-2) 0 0; font-weight: var(--zc-weight-semibold); color: var(--zc-color-accent-text); }
+.zc-money-screen__metrics { padding: var(--zc-space-4); background: var(--zc-color-surface); border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card); }
+.zc-money-screen__owed-total { font-weight: var(--zc-weight-bold); }
+.zc-owed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--zc-color-border); }
+.zc-owed__row { display: flex; justify-content: space-between; align-items: center; gap: var(--zc-space-3); padding: var(--zc-space-3) 0; border-bottom: 1px solid var(--zc-color-border); }
+.zc-owed__text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.zc-owed__title { font-weight: var(--zc-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.zc-owed__amount { font-weight: var(--zc-weight-semibold); flex: 0 0 auto; }
+.zc-tool-row {
+  width: 100%; min-height: 64px; display: flex; align-items: center; gap: var(--zc-space-3);
+  padding: var(--zc-space-3) var(--zc-space-4); text-align: left; cursor: pointer; font: inherit; color: var(--zc-color-text);
+  background: var(--zc-color-surface); border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card);
+}
+.zc-tool-row:hover { border-color: var(--zc-color-border-strong); }
+.zc-tool-row:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
+.zc-tool-row__icon { flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--zc-color-accent-soft); color: var(--zc-color-accent-text); }
+.zc-tool-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zc-tool-row__title { display: flex; align-items: center; font-weight: var(--zc-weight-semibold); }
+.zc-tool-row__desc { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); }
+.zc-tool-row__chevron { flex: 0 0 auto; color: var(--zc-color-text-muted); }
+/* Take home split: segments plus a legend with words and amounts. */
+.zc-split { display: flex; height: 12px; border-radius: var(--zc-radius-pill); overflow: hidden; background: rgba(255,255,255,0.12); }
+.zc-split__seg { display: block; height: 100%; }
+.zc-split__seg--home { background: #6fd3a8; }
+.zc-split__seg--tax { background: #f08a7e; }
+.zc-split__seg--ni { background: var(--zc-color-gold); }
+.zc-split__seg--loan { background: #b4a4e8; }
+.zc-split__seg--pension { background: #7cc8d8; }
+.zc-split-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--zc-space-2); font-size: var(--zc-text-small); }
+.zc-split-legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: var(--zc-space-2); }
+.zc-split__dot { width: 10px; height: 10px; border-radius: 3px; }
+.zc-takehome__maths { margin-top: var(--zc-space-3); }
+.zc-card--hero .zc-facts { border-color: rgba(255,255,255,0.16); }
+.zc-card--hero .zc-facts__row { border-color: rgba(255,255,255,0.16); }
+.zc-card--hero .zc-facts__row dt, .zc-card--hero .zc-facts__note { color: var(--zc-color-on-hero-muted); }
+.zc-card--hero .zc-facts__row dd { color: var(--zc-color-on-hero); }
+@media (min-width: 1024px) {
+  .zc-money-screen { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: var(--zc-space-10, 40px); row-gap: var(--zc-space-6); align-items: start; }
+  .zc-money-screen__controls { grid-column: 1 / -1; max-width: 560px; }
+}
+
 /* ---- Motion ----------------------------------------------------------------- */
 @keyframes zc-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes zc-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }

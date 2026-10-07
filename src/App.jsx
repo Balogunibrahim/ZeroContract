@@ -529,6 +529,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           travelTotal={totalTravelCost}
           travelShiftCount={shiftsWithTravel.length}
           onOpenTravel={() => go("travel")}
+          onReviewUnpaid={() => go("work")}
         />
       )}
       {activeTab === "travel" && (

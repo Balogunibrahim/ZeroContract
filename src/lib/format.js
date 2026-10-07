@@ -20,6 +20,16 @@ export function formatAmount(amount, currency = currencyCode(), { signed = false
   return body;
 }
 
+/**
+ * Estimates rounded to the nearest pound: "£3,210" (ZC 070). Display only,
+ * so an estimate never looks more precise than it is.
+ */
+export function formatWholeAmount(amount, currency = currencyCode()) {
+  const n = Math.round(Number(amount) || 0);
+  const body = new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(Math.abs(n));
+  return n < 0 ? `−${body}` : body;
+}
+
 /** 7.75 → "7h 45m", 8 → "8h", 0.5 → "30m". */
 export function formatHours(hours) {
   const totalMins = Math.round((Number(hours) || 0) * 60);
@@ -48,4 +58,19 @@ export function formatShortDate(iso) {
 /** "Thursday" */
 export function formatWeekday(iso) {
   return utcDate(iso).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+}
+
+/** "5 to 11 Oct", "28 Sep to 4 Oct", "1 Dec 2026 to 3 Jan 2027" (ZC 070). */
+export function formatDateRange(start, end) {
+  const s = utcDate(start);
+  const e = utcDate(end);
+  const f = (d, o) => d.toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+  if (s.getUTCFullYear() !== e.getUTCFullYear()) return `${f(s, { day: "numeric", month: "short", year: "numeric" })} to ${f(e, { day: "numeric", month: "short", year: "numeric" })}`;
+  if (s.getUTCMonth() !== e.getUTCMonth()) return `${f(s, { day: "numeric", month: "short" })} to ${f(e, { day: "numeric", month: "short" })}`;
+  return `${f(s, { day: "numeric" })} to ${f(e, { day: "numeric", month: "short" })}`;
+}
+
+/** "October 2026" */
+export function formatMonthYear(iso) {
+  return utcDate(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 }

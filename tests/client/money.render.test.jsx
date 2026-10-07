@@ -1,0 +1,115 @@
+// ZC 070: Money screen.
+import { describe, it, expect } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import MoneyTab from "../../src/tabs/MoneyTab.jsx";
+import { enrichShifts } from "../../src/lib/finance/shifts.js";
+import { taxEstimateForShifts } from "../../src/lib/finance/tax.js";
+import { todayISO } from "../../src/lib/finance/dates.js";
+import { addDaysISO } from "../../src/lib/finance/home.js";
+import { monthRange } from "../../src/lib/finance/money.js";
+
+const noop = () => {};
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const T = todayISO();
+const month = monthRange(T);
+// Keep every shift inside the current month so the default Month view sees them all.
+const inMonth = (d) => (d < month.start ? month.start : d > month.end ? month.end : d);
+const S = (o) => ({ start: "09:00", end: "17:00", hours: 8, rate: 12.5, paid: false, payday: null, travelCost: 0, employer: "Tesco", ...o });
+const profile = { tax_region: "rest_of_uk", other_income: 0, settings: { weekStart: "Mon" } };
+
+const past = T === month.start ? null : addDaysISO(T, -1);
+const raw = past
+  ? [
+      S({ id: 1, date: past, paid: true, travelCost: 5.6 }),
+      S({ id: 2, date: past, hours: 6, travelCost: 5.6, employer: "Asda" }),
+      S({ id: 3, date: inMonth(addDaysISO(T, 1)) }),
+    ]
+  : [S({ id: 3, date: T })];
+const shifts = enrichShifts(raw);
+const render = (extra = {}) =>
+  renderToStaticMarkup(
+    <MoneyTab profile={profile} shifts={shifts} taxEstimate={taxEstimateForShifts(shifts, profile, T)} baselineEarnings={0} employers={[]} onUpgrade={noop} onOpenTravel={noop} onReviewUnpaid={noop} travelTotal={11.2} travelShiftCount={2} {...extra} />,
+  );
+
+describe("Money", () => {
+  const html = render();
+  const t = text(html);
+
+  it("period filters: Week, Month, Pay period, Custom (Month by default)", () => {
+    for (const p of ["Week", "Month", "Pay period", "Custom"]) expect(html).toMatch(new RegExp(`class="zc-chip"[^>]*>${p}<`));
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Month</);
+    expect(t).toContain("This month");
+  });
+
+  it("hierarchy: earned first, then metrics, breakdown, owed, take home", () => {
+    const at = (s) => html.indexOf(s);
+    expect(at('id="money-earned"')).toBeLessThan(at("zc-money-screen__metrics"));
+    expect(at("zc-money-screen__metrics")).toBeLessThan(at('id="money-breakdown"'));
+    expect(at('id="money-breakdown"')).toBeLessThan(at('id="money-owed"'));
+    expect(at('id="money-owed"')).toBeLessThan(at('id="money-takehome"'));
+  });
+
+  it("the core figures are all present", () => {
+    for (const label of ["Earned", "Expected", "Unpaid", "Paid", "Real hourly rate", "Estimated take home", "Travel"]) expect(t).toContain(label);
+    expect(t).toContain("Income Tax");
+    expect(t).toContain("National Insurance");
+  });
+
+  it("estimates are labelled and rounded to the pound; actuals keep pence", () => {
+    expect(t).toContain("Estimate");
+    expect(html).toMatch(/aria-label="about £[\d,]+(, estimate)?"/);
+    expect(t).toContain("not financial advice");
+    expect(t).toContain("For the whole tax year");
+  });
+
+  if (past) {
+    it("actual figures for the period come from the engine", () => {
+      expect(html).toContain('aria-label="£175.00"'); // earned: 100 + 75
+      expect(t).toContain("£75.00"); // unpaid (Asda)
+      expect(t).toContain("+ £100.00 expected from 1 scheduled shift");
+      expect(t).toContain("£11.70/h"); // (175 − 11.20) ÷ 14 = 11.70
+      expect(t).toContain("Getting to work cost £11.20 in this period, about 6% of what you earned.");
+    });
+    it("money still owed lists the unpaid shift with its status", () => {
+      expect(t).toContain("Still owed");
+      expect(t).toContain("Asda");
+      expect(t).toContain("Review in Work");
+    });
+  }
+
+  it("keeps the existing tools", () => {
+    expect(t).toContain("Travel costs");
+    expect(t).toContain("Compare shifts");
+    expect(t).toContain("Check a payslip");
+    expect(t).toContain("Zero+");
+  });
+});
+
+describe("Money with no tax region", () => {
+  it("explains how to get an estimate", () => {
+    const t = text(render({ taxEstimate: null }));
+    expect(t).toContain("Set your tax region in Profile");
+  });
+});
+
+describe("Money with no shifts", () => {
+  it("renders calmly with zeros and no NaN", () => {
+    const t = text(renderToStaticMarkup(<MoneyTab profile={profile} shifts={[]} taxEstimate={null} employers={[]} />));
+    expect(t).not.toMatch(/NaN|undefined|Infinity/);
+    expect(t).toContain("No shifts worked in this period yet");
+    expect(t).toContain("Nothing owed in this period.");
+    expect(t).toContain("Not available yet");
+  });
+});
+
+describe("Pay period and custom", () => {
+  it("pay period with no paydays explains how to set one", () => {
+    const t = text(render({ initialPeriod: "pay" }));
+    expect(t).toContain("No paydays recorded yet");
+  });
+  it("custom shows from and to dates", () => {
+    const t = text(render({ initialPeriod: "custom" }));
+    expect(t).toContain("From");
+    expect(t).toContain("To");
+  });
+});
