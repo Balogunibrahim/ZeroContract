@@ -24,7 +24,7 @@ export default function PrivacyPolicy({ onClose }) {
           <h1 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 28, letterSpacing: "-0.02em", color: COLORS.ink, margin: 0 }}>
             Privacy Policy
           </h1>
-          <p style={{ fontFamily: FONTS.body, color: COLORS.inkSoft, fontSize: 13, margin: "10px 0 0" }}>Last updated: July 2026</p>
+          <p style={{ fontFamily: FONTS.body, color: COLORS.inkSoft, fontSize: 13, margin: "10px 0 0" }}>Last updated: October 2026</p>
         </div>
 
         <Section title="Who we are">
@@ -34,13 +34,20 @@ export default function PrivacyPolicy({ onClose }) {
         <Section title="What data we collect and why">
           We collect and store the following personal data:
           <ul style={listStyle}>
-            <li><strong>Account information</strong> — your email address and password (stored as a secure hash, never in plain text). Required to provide you with a private, personal account.</li>
-            <li><strong>Profile information</strong> — your first name, last name, and profession. Collected to personalise your experience.</li>
-            <li><strong>Tax region</strong> — which part of the UK you are in (England/Wales/Northern Ireland or Scotland). Collected solely to calculate your estimated tax liability. This field is optional and can be skipped.</li>
-            <li><strong>Shift data</strong> — dates, times, hourly rates, earnings, notes, and payday dates you enter. This is the core purpose of the app.</li>
-            <li><strong>Consent record</strong> — the date and time you accepted this policy. Required to demonstrate lawful processing under UK GDPR.</li>
+            <li><strong>Account information</strong>: your email address and password (stored as a secure hash, never in plain text). Required to provide you with a private, personal account.</li>
+            <li><strong>Profile information</strong>: your first name, last name, and profession. Collected to personalise your experience.</li>
+            <li><strong>Tax region</strong>: which part of the UK you are in (England/Wales/Northern Ireland or Scotland). Collected solely to calculate your estimated tax liability. This field is optional and can be skipped.</li>
+            <li><strong>Tax and pay settings</strong>: if you choose to add them, your tax code, student loan plan, pension contribution percentage and yearly income from other sources. Used only to make your tax and take home estimates more accurate.</li>
+            <li><strong>Shift data</strong>: dates, times, employers, hourly rates, earnings, notes, payday dates and whether you have been paid. This is the core purpose of the app.</li>
+            <li><strong>Addresses and travel</strong>: if you choose to add them, your home address, the address of each workplace, how you travel and the distance. Used to estimate travel costs. See "Who processes your data" for how addresses are looked up.</li>
+            <li><strong>Location for the weather card</strong>: if you allow it, your browser shares your current location with the app to show local weather. If you don't allow it, the app uses your saved home address instead. Your location is used on your device to fetch the forecast and is not saved to your account.</li>
+            <li><strong>Push notification details</strong>: if you turn on reminders, we store the notification subscription your browser creates for this app, and whether the device is iOS, Android or desktop. Used only to send you shift and payday reminders.</li>
+            <li><strong>Payslip analysis (Zero+)</strong>: if you upload a payslip, the text read from it is sent to OpenAI to find the figures. The figures are shown to you to review and are not saved to your account.</li>
+            <li><strong>Zero questions</strong>: when you ask Zero, the AI assistant, a question, your question, the recent conversation and a summary of your shifts, earnings and settings are sent to OpenAI. If you have just checked a payslip that didn't match, a summary of that result is included. Shift notes, addresses, your email and billing details are not included.</li>
+            <li><strong>Subscription records</strong>: if you subscribe to Zero+, your Stripe customer reference and subscription status, and a monthly count of free Zero questions used.</li>
+            <li><strong>Consent record</strong>: the date and time you accepted this policy. Required to demonstrate lawful processing under UK GDPR.</li>
           </ul>
-          We do not collect location data, device identifiers, browsing history, or any data beyond what is listed above.
+          We do not use advertising or analytics trackers, and we do not collect your browsing history or track your location in the background.
         </Section>
 
         <Section title="Legal basis for processing">
@@ -53,11 +60,22 @@ export default function PrivacyPolicy({ onClose }) {
         </Section>
 
         <Section title="How we store your data">
-          Your data is stored securely using Supabase, a cloud database provider with servers in the EU (West Europe). Supabase applies row-level security, meaning your data is cryptographically isolated from other users. All data is transmitted over encrypted HTTPS connections. Your password is hashed using bcrypt and is never stored or transmitted in plain text.
+          Your data is stored securely using Supabase, a cloud database provider. Our Supabase project is hosted in its London region. Row level security rules on the database only allow your account to read or change your own records, so other users cannot access your data. All data is transmitted over encrypted HTTPS connections. Your password is hashed using bcrypt and is never stored or transmitted in plain text.
         </Section>
 
-        <Section title="Who we share your data with">
-          We do not sell, rent, or share your personal data with third parties for marketing or any other purpose. Your data is shared only with Supabase (our database infrastructure provider) solely for the purpose of storing and serving it back to you. Supabase acts as a data processor under a data processing agreement with appropriate safeguards.
+        <Section title="Who processes your data">
+          <p style={paraStyle}>We do not sell or rent your personal data, and we do not share it for marketing. To run Zero Contract, we use a small number of service providers. Each one receives only the information needed for its part of the service.</p>
+          <p style={paraStyle}><strong>Supabase</strong> provides our sign in, database and application infrastructure. Your account, profile, shifts and settings are stored with Supabase.</p>
+          <p style={paraStyle}><strong>OpenAI</strong> powers two optional features:</p>
+          <ul style={listStyle}>
+            <li><strong>Payslip analysis (Zero+).</strong> When you upload a payslip, the PDF is sent securely to our server, which reads the text from it. That text is sent to OpenAI to pick out figures such as gross pay, hours, tax and net pay. The figures come back to you to review. The PDF file itself is not sent to OpenAI.</li>
+            <li><strong>Zero, the AI assistant.</strong> When you ask Zero a question, your question, the recent conversation and a summary of your shifts, earnings and settings are sent to OpenAI so Zero can answer. Before your messages are sent to OpenAI, our server removes bank details, card numbers and National Insurance numbers it detects in them.</li>
+          </ul>
+          <p style={paraStyle}>If you don't use payslip analysis or ask Zero questions, nothing is sent to OpenAI.</p>
+          <p style={paraStyle}><strong>Stripe</strong> processes payments and subscriptions for Zero+. We send Stripe your email address to set up your subscription. You enter your payment details on Stripe's secure checkout page, not in Zero Contract, so we never see or store your card details. We keep a record of your Stripe customer reference and subscription status so we know whether Zero+ is active.</p>
+          <p style={paraStyle}><strong>Google Maps</strong> is used when you enter an address. As you type, the address is sent to Google to suggest matches, and your home and workplace addresses are sent to Google to work out the travel distance. If the weather card can't use your location, your saved home address is sent to Google to find its coordinates.</p>
+          <p style={paraStyle}><strong>Open-Meteo</strong> provides the weather forecast. Your coordinates are sent to Open-Meteo to get the local forecast. No account details are sent.</p>
+          <p style={paraStyle}><strong>Payslip files.</strong> Zero Contract does not permanently store your payslip PDFs. In the current version of the app, a payslip is read in memory to extract the figures and is then discarded. It is not saved to our database, to Supabase Storage or to our logs. The figures are not saved to your account: they are held in the app only while you review and compare them, and are cleared when you close the app.</p>
         </Section>
 
         <Section title="How long we keep your data">
@@ -78,11 +96,15 @@ export default function PrivacyPolicy({ onClose }) {
         </Section>
 
         <Section title="Tax estimates disclaimer">
-          The income tax and National Insurance figures shown in this app are rough estimates only, calculated using published HMRC tax bands and rates for the current tax year. They do not account for your tax code, pension contributions, student loan repayments, other income sources, benefits in kind, or any personal circumstances that affect your actual liability. These figures should not be used for financial planning or tax filing. For accurate tax advice, consult HMRC directly at gov.uk/income-tax or speak to a qualified accountant.
+          The income tax, National Insurance and take home figures shown in this app are estimates only, calculated using published HMRC tax bands and rates for the tax year. If you add them in your settings, the estimates take account of your tax code, your pension contribution percentage, your student loan plan and your yearly income from other sources. The estimates are worked out over the whole tax year, while your employer works out tax and National Insurance each pay period, so your payslips can differ. They do not account for benefits in kind, other deductions, or every personal circumstance that affects your actual liability. These figures should not be used for financial planning or tax filing. For accurate tax advice, consult HMRC directly at gov.uk/income-tax or speak to a qualified accountant.
         </Section>
 
-        <Section title="Cookies">
-          Zero Contract does not use cookies. Authentication sessions are stored in your browser's local session storage, which is not accessible to third parties.
+        <Section title="Cookies and browser storage">
+          Zero Contract's own code does not set cookies. When you sign in, your sign in session is kept in your browser's local storage by our authentication library (Supabase), so you can stay signed in on that device. The app also keeps a few short lived items in your browser's session storage, such as the weather forecast and the details you typed while creating your account, which are cleared when the browser session ends.
+        </Section>
+
+        <Section title="Push notifications">
+          Reminders are optional and only sent if you turn them on and your browser asks for, and you give, permission. Zero Contract uses the standard web push system built into browsers. When you turn reminders on, your browser creates a subscription with its own push service (the push service is chosen by your browser, not by us), and we store that subscription so we can send reminders through it. Reminder messages, such as a shift starting soon or pay that is due, are encrypted before they are sent, so the push service delivers them without being able to read them. You can turn reminders off at any time in the app or in your browser settings, and turning them off in the app deletes the stored subscription.
         </Section>
 
         <Section title="Changes to this policy">
@@ -112,3 +134,4 @@ function Section({ title, children }) {
 }
 
 const listStyle = { margin: "8px 0 0", paddingLeft: 20, lineHeight: 1.65 };
+const paraStyle = { margin: "0 0 10px" };
