@@ -18,6 +18,10 @@
   background: var(--bg);
   color-scheme: light;
   font-synthesis: none;
+  /* ZC 031: tabular (fixed width) figures everywhere, so money and hours
+     line up in lists and don't jiggle as values change. .zc-num in ui.css
+     still marks numbers explicitly. */
+  font-variant-numeric: tabular-nums;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -63,6 +67,8 @@ input,
 select,
 textarea {
   font-family: inherit;
+  /* Form controls don't inherit font settings by default (ZC 031). */
+  font-variant-numeric: inherit;
 }
 
 a {

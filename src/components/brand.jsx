@@ -3,40 +3,18 @@
 // Refresh working). Styles resolve to the design tokens via theme.js.
 import { COLORS, FONTS } from "../theme";
 
-// A small uppercase, letter-spaced label (e.g. "EARNED SO FAR")
-const labelStyle = {
-  fontFamily: FONTS.body,
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: 1.5,
-  textTransform: "uppercase",
-  color: COLORS.label,
-  margin: 0,
-};
+// ZC 031: both use the shared type roles (docs/design/typography.md), so
+// these screens match Home, Work and Money.
 
-// The small grey/green label that sits above every page title
+// The small uppercase label above a page title
 export function ScreenLabel({ children }) {
-  return (
-    <p style={{ ...labelStyle, color: COLORS.brand, marginBottom: 4 }}>
-      {children}
-    </p>
-  );
+  return <p className="zc-eyebrow">{children}</p>;
 }
 
-// The big page title — clean, bold, no more 3D extrude
+// The page title
 export function DisplayHeader({ children }) {
   return (
-    <h1
-      style={{
-        fontFamily: FONTS.display,
-        fontWeight: 700,
-        fontSize: "clamp(28px, 7.5vw, 38px)",
-        lineHeight: 1.05,
-        letterSpacing: "-0.02em",
-        color: COLORS.ink,
-        margin: "6px 0 20px",
-      }}
-    >
+    <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 20px" }}>
       {children}
     </h1>
   );

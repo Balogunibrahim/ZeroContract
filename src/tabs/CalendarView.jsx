@@ -86,16 +86,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
     <div>
       {/* Month + nav */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-        <h2
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 26,
-            fontWeight: 700,
-            letterSpacing: "-0.02em",
-            color: COLORS.ink,
-            margin: 0,
-          }}
-        >
+        <h2 className="zc-h3">
           {MONTH_NAMES[month]} {year}
         </h2>
         <div style={{ display: "flex", gap: 8 }}>

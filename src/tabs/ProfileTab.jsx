@@ -120,18 +120,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "1.5rem 1.25rem calc(6rem + env(safe-area-inset-bottom, 0px))" }}>
       <ScreenLabel>Account</ScreenLabel>
-      <h1
-        style={{
-          fontFamily: FONTS.display,
-          fontWeight: 700,
-          fontSize: "clamp(28px,7.5vw,38px)",
-          letterSpacing: "-0.02em",
-          color: COLORS.ink,
-          margin: "4px 0 22px",
-        }}
-      >
-        Settings
-      </h1>
+      <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 22px" }}>Settings</h1>
 
       {/* Profile card */}
       <button onClick={() => setModal("profile")} style={{ ...cardStyle, borderRadius: 22, padding: "18px 18px", width: "100%", display: "flex", alignItems: "center", gap: 16, cursor: "pointer", textAlign: "left", marginBottom: 26 }}>
@@ -467,7 +456,7 @@ function Modal({ title, onClose, children, onSubmit }) {
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(11,61,46,.35)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 560, maxHeight: "92svh", overflowY: "auto", padding: "22px 20px calc(24px + env(safe-area-inset-bottom,0px))", boxShadow: "0 -12px 40px -12px rgba(11,61,46,.4)" }}>
-        <h3 style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: 700, color: COLORS.ink, margin: "0 0 16px" }}>{title}</h3>
+        <h2 className="zc-h2" style={{ marginBottom: 16 }}>{title}</h2>
         {children}
         {err && <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "12px 0 0" }}>{err}</p>}
         <div style={{ display: "flex", gap: 10, marginTop: 18 }}>

@@ -135,7 +135,7 @@ function AuthShell({ title, subtitle, children }) {
           <div style={{ position: "relative" }}>
             <LogoLockup size={28} dark />
           </div>
-          <h2 style={{ fontFamily: FONTS.display, fontSize: 23, fontWeight: 700, letterSpacing: "-0.02em", margin: "18px 0 4px", position: "relative" }}>{title}</h2>
+          <h2 className="zc-h2" style={{ color: "inherit", margin: "18px 0 4px", position: "relative" }}>{title}</h2>
           <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>{subtitle}</p>
         </div>
         <div className="zc-scroll" style={{ overflowY: "auto", padding: "20px 22px 24px" }}>
@@ -398,7 +398,7 @@ function ConfirmScreen({ onSwitch }) {
           <div style={{ width: 76, height: 76, borderRadius: 24, background: COLORS.tint, display: "grid", placeItems: "center", color: COLORS.brand, marginBottom: 22 }}>
             <Mail size={36} strokeWidth={1.8} />
           </div>
-          <h2 style={{ fontFamily: FONTS.display, fontSize: 21, fontWeight: 700, color: COLORS.ink, margin: "0 0 10px" }}>Check your email</h2>
+          <h2 className="zc-h2" style={{ marginBottom: 10 }}>Check your email</h2>
           <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: 0 }}>
             We've sent a confirmation link to your inbox. Tap it to activate your account, then come back and log in.
           </p>

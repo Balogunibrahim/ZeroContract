@@ -48,7 +48,7 @@ export default function Paywall({ reason, onClose }) {
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 700, letterSpacing: 1, color: COLORS.deep, background: COLORS.gold, padding: "4px 9px", borderRadius: 8 }}>
             <Sparkles size={12} /> ZERO+
           </span>
-          <h2 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 23, letterSpacing: "-0.02em", margin: "12px 0 4px" }}>Unlock Zero+</h2>
+          <h2 className="zc-h2" style={{ color: "inherit", margin: "12px 0 4px" }}>Unlock Zero+</h2>
           <p style={{ fontSize: 12.5, color: "#B7D8C9", margin: 0, lineHeight: 1.45 }}>
             {reason || "Get the tools that put money back in your pocket."}
           </p>

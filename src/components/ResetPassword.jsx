@@ -76,7 +76,7 @@ export default function ResetPassword({ onDone }) {
           <div style={{ position: "relative" }}>
             <LogoLockup size={28} dark />
           </div>
-          <h2 style={{ fontFamily: FONTS.display, fontSize: 23, fontWeight: 700, letterSpacing: "-0.02em", margin: "18px 0 4px", position: "relative" }}>Set a new password</h2>
+          <h2 className="zc-h2" style={{ color: "inherit", margin: "18px 0 4px", position: "relative" }}>Set a new password</h2>
           <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>Almost done — choose a new password</p>
         </div>
 
