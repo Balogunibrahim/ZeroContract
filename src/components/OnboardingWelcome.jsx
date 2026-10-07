@@ -46,7 +46,7 @@ export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) 
           <LogoLockup size={32} />
         </div>
 
-        <h2 style={{ fontFamily: FONTS.display, fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: COLORS.ink, margin: "0 0 8px" }}>
+        <h2 className="zc-h2" style={{ marginBottom: 8 }}>
           Welcome{firstName ? `, ${firstName}` : ""}
         </h2>
         <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: "0 0 22px" }}>

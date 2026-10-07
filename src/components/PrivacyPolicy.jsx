@@ -21,7 +21,7 @@ export default function PrivacyPolicy({ onClose }) {
           <p style={{ fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.brand, margin: "0 0 6px" }}>
             Zero Contract
           </p>
-          <h1 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 28, letterSpacing: "-0.02em", color: COLORS.ink, margin: 0 }}>
+          <h1 className="zc-h1">
             Privacy Policy
           </h1>
           <p style={{ fontFamily: FONTS.body, color: COLORS.inkSoft, fontSize: 13, margin: "10px 0 0" }}>Last updated: October 2026</p>
@@ -127,7 +127,7 @@ export default function PrivacyPolicy({ onClose }) {
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 22 }}>
-      <h2 style={{ fontFamily: FONTS.body, fontSize: 16, fontWeight: 700, color: COLORS.ink, margin: "0 0 8px" }}>{title}</h2>
+      <h2 className="zc-h3" style={{ marginBottom: 8 }}>{title}</h2>
       <div style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.inkSoft, lineHeight: 1.65 }}>{children}</div>
     </div>
   );
