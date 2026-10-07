@@ -24,6 +24,7 @@ import { todayISO } from "./lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
+import { createIdleTimer } from "./lib/idleTimer";
 import { applyTheme, setCurrency } from "./theme";
 
 function Spinner() {
@@ -127,23 +128,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [idleWarning, setIdleWarning] = useState(false);
   const resetIdle = useRef(() => {});
 
-  // Sign out for security when the app stays in the background a while. The
-  // 5 minute grace period means app-switches (adding to calendar, exporting a
-  // timesheet, checking another app) don't log you out.
-  useEffect(() => {
-    const GRACE_MS = 5 * 60 * 1000;
-    let timer;
-    const onVis = () => {
-      if (document.visibilityState === "hidden") {
-        timer = setTimeout(() => supabase.auth.signOut(), GRACE_MS);
-      } else {
-        clearTimeout(timer);
-      }
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
-
   // Apply theme + currency preferences (from profile.settings).
   const themePref = profile?.settings?.theme || "system";
   const currencyPref = profile?.settings?.currency || "GBP";
@@ -158,31 +142,31 @@ function MainApp({ session, onShowPrivacy, offline }) {
     }
   }, [themePref]);
 
-  // Auto sign-out after 30 minutes of inactivity, with a 1-minute warning.
+  // ZC 112: sign out after 30 minutes of inactivity while the app is on
+  // screen, with a 1 minute warning. Backgrounding the app (switching apps,
+  // locking the phone) pauses the count and never signs you out. Automatic
+  // sign outs end this device's session only, not your other devices.
   useEffect(() => {
-    const IDLE_MS = 30 * 60 * 1000;
-    const WARN_MS = 60 * 1000;
-    let warnTimer, outTimer;
-    const arm = () => {
-      clearTimeout(warnTimer);
-      clearTimeout(outTimer);
-      setIdleWarning(false);
-      warnTimer = setTimeout(() => setIdleWarning(true), IDLE_MS - WARN_MS);
-      outTimer = setTimeout(() => supabase.auth.signOut(), IDLE_MS);
-    };
-    resetIdle.current = arm;
+    const idle = createIdleTimer({
+      onWarn: () => setIdleWarning(true),
+      onActive: () => setIdleWarning(false),
+      onExpire: () => { setIdleWarning(false); supabase.auth.signOut({ scope: "local" }); },
+    });
+    resetIdle.current = () => idle.activity();
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "click"];
     let last = 0;
     const onActivity = () => {
       const now = Date.now();
-      if (now - last > 2000) { last = now; arm(); }
+      if (now - last > 2000) { last = now; idle.activity(); }
     };
+    const onVis = () => (document.visibilityState === "hidden" ? idle.pause() : idle.resume());
     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
-    arm();
+    document.addEventListener("visibilitychange", onVis);
+    if (document.visibilityState === "hidden") idle.pause(); else idle.resume();
     return () => {
       events.forEach((e) => window.removeEventListener(e, onActivity));
-      clearTimeout(warnTimer);
-      clearTimeout(outTimer);
+      document.removeEventListener("visibilitychange", onVis);
+      idle.stop();
     };
   }, []);
 
@@ -644,7 +628,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
         footer={
           <>
             <Button block size="lg" onClick={() => resetIdle.current()}>Stay signed in</Button>
-            <Button block variant="tertiary" onClick={() => supabase.auth.signOut()}>Sign out now</Button>
+            <Button block variant="tertiary" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out now</Button>
           </>
         }
       />
