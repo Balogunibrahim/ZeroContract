@@ -338,7 +338,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
               ))}
             </div>
             {form.workAddress && (
-              <p className="zc-field__hint" style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+              <p className="zc-field__hint" style={{ display: "flex", alignItems: "flex-start", gap: "var(--zc-space-1)" }}>
                 <MapPin size={13} aria-hidden="true" style={{ marginTop: 2, flex: "0 0 auto" }} />
                 <span>{form.workAddress}</span>
               </p>
@@ -363,7 +363,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
             <TimeInput id={IDS.start} label="Start" value={form.start} onChange={(e) => set({ start: e.target.value })} onBlur={leave("start")} error={err("start")} />
             <TimeInput id={IDS.end} label="End" value={form.end} onChange={(e) => set({ end: e.target.value })} onBlur={leave("end")} error={err("end")} warning={warn("end")} />
           </div>
-          <p className="zc-field__hint zc-num" style={{ marginTop: "var(--zc-space-2)", display: "flex", alignItems: "center", gap: 6 }}>
+          <p className="zc-field__hint zc-num" style={{ marginTop: "var(--zc-space-2)", display: "flex", alignItems: "center", gap: "var(--zc-space-1)" }}>
             {hours > 0 && formatHours(hours)}
             {hours > 0 && overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
           </p>
@@ -391,7 +391,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
               <span className="zc-disclosure__title">More details</span>
               <span className="zc-disclosure__summary">{summary || "Optional: rate, travel, payday, notes, workplace"}</span>
               {detailErrors > 0 && !moreOpen && (
-                <span className="zc-field__error" style={{ marginTop: 4 }}>{detailErrors === 1 ? "1 detail needs fixing" : `${detailErrors} details need fixing`}</span>
+                <span className="zc-field__error" style={{ marginTop: "var(--zc-space-1)" }}>{detailErrors === 1 ? "1 detail needs fixing" : `${detailErrors} details need fixing`}</span>
               )}
             </span>
             <ChevronDown size={20} aria-hidden="true" className="zc-disclosure__chevron" />

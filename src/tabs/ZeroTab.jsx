@@ -21,11 +21,11 @@ function ZAvatar({ size = 26, radius = 8 }) {
 
 function Bars({ bars }) {
   return (
-    <div style={{ marginTop: 11, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ marginTop: "var(--zc-space-3)", display: "flex", flexDirection: "column", gap: "var(--zc-space-2)" }}>
       {bars.map((b) => (
-        <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div key={b.label} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
           <div style={{ width: 78, fontSize: 12, color: COLORS.inkSoft, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.label}</div>
-          <div style={{ flex: 1, height: 9, background: "var(--zc-subtle)", borderRadius: 5, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.round((b.value / b.max) * 100)}%`, background: COLORS.brand }} /></div>
+          <div style={{ flex: 1, height: 9, background: "var(--zc-subtle)", borderRadius: "var(--zc-radius-xs)", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.round((b.value / b.max) * 100)}%`, background: COLORS.brand }} /></div>
           <div style={{ width: 54, textAlign: "right", fontFamily: FONTS.display, fontSize: 12.5, fontWeight: 700, color: COLORS.ink }}>{b.display}</div>
         </div>
       ))}
@@ -122,47 +122,47 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
   };
 
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))", minHeight: 420 }}>
-      <div style={{ padding: "1.25rem 1.25rem 0.5rem" }}>
+    <div style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))", minHeight: 420 }}>
+      <div style={{ padding: "var(--zc-space-5) var(--zc-space-5) var(--zc-space-2)" }}>
         <p className="zc-eyebrow" style={{ marginBottom: "var(--zc-space-1)" }}>Ask about your money</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
           <ZAvatar size={34} radius={11} />
           <h1 className="zc-h1">Zero</h1>
         </div>
       </div>
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "10px 1.25rem 6px" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) var(--zc-space-2)" }}>
         {messages.map((m, i) => (
           m.from === "note" ? (
-            <p key={i} role="status" style={{ margin: "0 0 12px", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>{m.text}</p>
+            <p key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>{m.text}</p>
           ) : m.from === "user" ? (
-            <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-              <div style={{ maxWidth: "80%", background: COLORS.brand, color: "#fff", borderRadius: "16px 16px 5px 16px", padding: "11px 13px", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
+            <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--zc-space-3)" }}>
+              <div style={{ maxWidth: "80%", background: COLORS.brand, color: "#fff", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
             </div>
           ) : (
-            <div key={i} style={{ display: "flex", gap: 9, alignItems: "flex-end", marginBottom: 12 }}>
+            <div key={i} style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "flex-end", marginBottom: "var(--zc-space-3)" }}>
               <ZAvatar />
-              <div style={{ maxWidth: "86%", background: m.upgrade ? COLORS.goldTint : COLORS.card, border: `1px solid ${m.upgrade ? "#EFDCAF" : COLORS.border}`, borderRadius: "16px 16px 16px 5px", padding: "12px 13px", fontSize: 14, color: COLORS.ink, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+              <div style={{ maxWidth: "86%", background: m.upgrade ? COLORS.goldTint : COLORS.card, border: `1px solid ${m.upgrade ? "#EFDCAF" : COLORS.border}`, borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, color: COLORS.ink, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
                 {m.text}
                 {m.bars && <Bars bars={m.bars} />}
-                {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: 6 }}>{m.caption}</div>}
-                {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: 12, background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: 10, borderRadius: 11, cursor: "pointer" }}>Go Zero+</div>}
+                {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: "var(--zc-space-1)" }}>{m.caption}</div>}
+                {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: "var(--zc-space-3)", background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-sm)", cursor: "pointer" }}>Go Zero+</div>}
               </div>
             </div>
           )
         ))}
 
         {typing && (
-          <div style={{ display: "flex", gap: 9, alignItems: "center", marginBottom: 12 }}>
+          <div style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "center", marginBottom: "var(--zc-space-3)" }}>
             <ZAvatar />
-            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "12px 15px", display: "flex", gap: 5 }}>
+            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-4)", display: "flex", gap: "var(--zc-space-1)" }}>
               <Dot /><Dot delay={0.15} /><Dot delay={0.3} />
             </div>
           </div>
         )}
 
         {messages.length <= 1 && !typing && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "2px 0 0 35px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--zc-space-2)", margin: "2px 0 0 var(--zc-space-8)" }}>
             {ZERO_STARTERS.map((sug) => (
               <button key={sug} type="button" className="zc-chip" onClick={() => ask(sug)}>{sug}</button>
             ))}
@@ -170,14 +170,14 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
         )}
       </div>
 
-      <div style={{ padding: "8px 1.25rem 10px" }}>
-        <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: 9, background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 22, padding: "5px 6px 5px 15px" }}>
+      <div style={{ padding: "var(--zc-space-2) var(--zc-space-5) var(--zc-space-3)" }}>
+        <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
           <button type="submit" aria-label="Send" disabled={typing} style={{ width: 36, height: 36, borderRadius: "50%", border: "none", background: COLORS.brand, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, opacity: typing ? 0.6 : 1 }}>
             <ArrowUp size={18} color="#fff" />
           </button>
         </form>
-        <div style={{ textAlign: "center", fontSize: 10.5, color: COLORS.label, marginTop: 8 }}>
+        <div style={{ textAlign: "center", fontSize: 10.5, color: COLORS.label, marginTop: "var(--zc-space-2)" }}>
           {isPlus ? "Zero+ · unlimited · estimates, not advice" : (<>{remaining == null ? "Free questions this month" : `${remaining} free question${remaining === 1 ? "" : "s"} left this month`} · <span onClick={() => onUpgrade && onUpgrade()} style={{ color: COLORS.brand, cursor: "pointer", fontWeight: 600 }}>Go Zero+ for unlimited</span></>)}
         </div>
       </div>

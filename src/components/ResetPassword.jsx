@@ -14,15 +14,15 @@ const flabel = {
   textTransform: "uppercase",
   color: COLORS.label,
   display: "block",
-  marginBottom: 6,
+  marginBottom: "var(--zc-space-1)",
 };
 
 const inp = {
   width: "100%",
-  padding: "11px 13px",
+  padding: "var(--zc-space-3) var(--zc-space-3)",
   boxSizing: "border-box",
   border: `1px solid ${COLORS.border}`,
-  borderRadius: 12,
+  borderRadius: "var(--zc-radius-md)",
   background: COLORS.card,
   fontFamily: FONTS.body,
   fontSize: 14,
@@ -32,8 +32,8 @@ const inp = {
 
 const primaryBtn = {
   width: "100%",
-  padding: 14,
-  borderRadius: 14,
+  padding: "var(--zc-space-4)",
+  borderRadius: "var(--zc-radius-control)",
   border: "none",
   cursor: "pointer",
   background: "linear-gradient(135deg,#0A7B57,#0B3D2E)",
@@ -41,8 +41,8 @@ const primaryBtn = {
   fontFamily: FONTS.body,
   fontWeight: 600,
   fontSize: 15,
-  boxShadow: "0 12px 24px -10px rgba(10,123,87,.55)",
-  marginTop: 8,
+  boxShadow: "var(--zc-shadow-primary)",
+  marginTop: "var(--zc-space-2)",
 };
 
 export default function ResetPassword({ onDone }) {
@@ -69,28 +69,28 @@ export default function ResetPassword({ onDone }) {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px", fontFamily: FONTS.body, textAlign: "left" }}>
-      <div style={{ width: "100%", maxWidth: 420, background: COLORS.bg, borderRadius: 28, overflow: "hidden", boxShadow: "0 30px 60px -22px rgba(0,0,0,.6)" }}>
-        <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 75%,#092b21)", padding: "30px 24px 26px", color: "#fff", position: "relative", overflow: "hidden" }}>
+    <div style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--zc-space-6) var(--zc-space-4)", fontFamily: FONTS.body, textAlign: "left" }}>
+      <div style={{ width: "100%", maxWidth: 420, background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", overflow: "hidden", boxShadow: "var(--zc-shadow-float)" }}>
+        <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 75%,#092b21)", padding: "var(--zc-space-8) var(--zc-space-6) var(--zc-space-6)", color: "#fff", position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", right: -30, top: -40, width: 150, height: 150, background: "radial-gradient(circle,rgba(224,160,43,.22),transparent 70%)", borderRadius: "50%" }} />
           <div style={{ position: "relative" }}>
             <LogoLockup size={28} dark />
           </div>
-          <h2 className="zc-h2" style={{ color: "inherit", margin: "18px 0 4px", position: "relative" }}>Set a new password</h2>
+          <h2 className="zc-h2" style={{ color: "inherit", margin: "var(--zc-space-4) 0 var(--zc-space-1)", position: "relative" }}>Set a new password</h2>
           <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>Almost done — choose a new password</p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: "20px 22px 24px" }}>
-          <div style={{ marginBottom: 13 }}>
+        <form onSubmit={handleSubmit} style={{ padding: "var(--zc-space-5) var(--zc-space-6) var(--zc-space-6)" }}>
+          <div style={{ marginBottom: "var(--zc-space-3)" }}>
             <label style={flabel}>New password</label>
             <input aria-label="New password" className="zc-inp" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} style={inp} placeholder="At least 8 characters" />
           </div>
-          <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: "var(--zc-space-4)" }}>
             <label style={flabel}>Confirm new password</label>
             <input aria-label="Confirm new password" className="zc-inp" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={inp} />
           </div>
-          {error && <p style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 12px", lineHeight: 1.45 }}>{error}</p>}
-          {info && <p style={{ fontFamily: FONTS.body, color: COLORS.brand, fontSize: 12.5, margin: "0 0 12px", lineHeight: 1.45, background: COLORS.tint, borderRadius: 10, padding: "9px 12px" }}>{info}</p>}
+          {error && <p style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{error}</p>}
+          {info && <p style={{ fontFamily: FONTS.body, color: COLORS.brand, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45, background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)" }}>{info}</p>}
           <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Updating…" : "Set new password"}</button>
         </form>
       </div>

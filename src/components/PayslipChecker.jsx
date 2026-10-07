@@ -333,7 +333,7 @@ function PayslipResult({ check, matched, employer, periodLabel, message, copied,
         <div>
           <StatusChip status={result} />
           <p style={{ margin: "var(--zc-space-2) 0 0", fontWeight: 600 }}>{copy.title(g)}</p>
-          <p style={{ margin: "4px 0 0" }} className="zc-num">{magnitude}</p>
+          <p style={{ margin: "var(--zc-space-1) 0 0" }} className="zc-num">{magnitude}</p>
         </div>
       </div>
 

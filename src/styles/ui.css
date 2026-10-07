@@ -204,8 +204,8 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 
 /* ---- Badges / status chips ------------------------------------------------- */
 .zc-badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 24px; padding: 2px 10px;
+  display: inline-flex; align-items: center; gap: var(--zc-space-1);
+  min-height: 24px; padding: 2px var(--zc-space-3);
   border-radius: var(--zc-radius-pill);
   font-size: var(--zc-text-micro); font-weight: var(--zc-weight-semibold);
   line-height: 1.2; white-space: nowrap;
@@ -303,7 +303,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   border-radius: var(--zc-radius-md);
   animation: zc-pulse 1.4s ease-in-out infinite;
 }
-.zc-skeleton--text { height: 0.9em; border-radius: 6px; }
+.zc-skeleton--text { height: 0.9em; border-radius: var(--zc-radius-xs); }
 .zc-skeleton--circle { border-radius: 50%; }
 .zc-spinner-ui {
   display: inline-block; width: 32px; height: 32px; flex: 0 0 auto;
@@ -366,7 +366,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-nav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Prominent item (Zero): raised square. Still a 44px+ target. */
 .zc-nav__item--prominent .zc-nav__icon {
-  width: 50px; height: 50px; margin-top: -18px; border-radius: 16px;
+  width: 50px; height: 50px; margin-top: -18px; border-radius: var(--zc-radius-control);
   background: var(--zc-color-hero); color: var(--zc-color-gold);
   border: 3px solid var(--zc-color-bg);
   box-shadow: var(--zc-shadow-primary);
@@ -431,7 +431,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-nav--rail .zc-nav__icon { width: 28px; height: 28px; background: none; }
   .zc-nav--rail .zc-nav__item[aria-current="page"] { background: var(--zc-color-accent-soft); color: var(--zc-color-accent-text); }
   .zc-nav--rail .zc-nav__item[aria-current="page"] .zc-nav__icon { background: none; }
-  .zc-nav--rail .zc-nav__item--prominent .zc-nav__icon { width: 28px; height: 28px; margin-top: 0; border: 0; box-shadow: none; border-radius: 8px; }
+  .zc-nav--rail .zc-nav__item--prominent .zc-nav__icon { width: 28px; height: 28px; margin-top: 0; border: 0; box-shadow: none; border-radius: var(--zc-radius-sm); }
 }
 
 /* ---- Shift form (ZC 050) -------------------------------------------------------
@@ -525,7 +525,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-shift-row__date { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .zc-shift-row__weekday, .zc-shift-row__month { font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); font-weight: var(--zc-weight-medium); }
 .zc-shift-row__day { font-family: var(--zc-font-display); font-size: 22px; font-weight: var(--zc-weight-bold); }
-.zc-shift-row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.zc-shift-row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--zc-space-1); }
 .zc-shift-row__title { font-weight: var(--zc-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zc-shift-row__meta { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .zc-shift-row__overnight { display: inline-flex; align-items: center; gap: 3px; }
@@ -573,7 +573,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-money-screen__owed-total { font-weight: var(--zc-weight-bold); }
 .zc-owed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--zc-color-border); }
 .zc-owed__row { display: flex; justify-content: space-between; align-items: center; gap: var(--zc-space-3); padding: var(--zc-space-3) 0; border-bottom: 1px solid var(--zc-color-border); }
-.zc-owed__text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.zc-owed__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--zc-space-1); min-width: 0; }
 .zc-owed__title { font-weight: var(--zc-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .zc-owed__amount { font-weight: var(--zc-weight-semibold); flex: 0 0 auto; }
 .zc-tool-row {

@@ -14,7 +14,7 @@ export function ScreenLabel({ children }) {
 // The page title
 export function DisplayHeader({ children }) {
   return (
-    <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 20px" }}>
+    <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 var(--zc-space-5)" }}>
       {children}
     </h1>
   );
@@ -62,7 +62,7 @@ export function LogoMark({ size = 30, dark = false }) {
 // `dark` = light text with gold "Contract", for forest-green surfaces.
 export function LogoLockup({ size = 28, dark = false }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
       <LogoMark size={size} dark={dark} />
       <span
         style={{

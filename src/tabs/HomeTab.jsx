@@ -52,7 +52,7 @@ function NextShiftCard({ shift, today, clock, onView }) {
           <Cluster gap={2}>
             <span style={{ fontWeight: 600 }}>{shift.employer || "No employer set"}</span>
             {overnight && (
-              <span className="zc-text-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--zc-text-small)" }}>
+              <span className="zc-text-muted" style={{ display: "inline-flex", alignItems: "center", gap: "var(--zc-space-1)", fontSize: "var(--zc-text-small)" }}>
                 <MoonStar size={14} aria-hidden="true" /> Ends next day
               </span>
             )}
@@ -67,7 +67,7 @@ function NextShiftCard({ shift, today, clock, onView }) {
             </span>
           </Stack>
           {shift.travelCost > 0 && (
-            <span className="zc-text-muted zc-num" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--zc-text-small)" }}>
+            <span className="zc-text-muted zc-num" style={{ display: "inline-flex", alignItems: "center", gap: "var(--zc-space-1)", fontSize: "var(--zc-text-small)" }}>
               <Car size={16} aria-hidden="true" /> {formatAmount(shift.travelCost)} travel
             </span>
           )}
@@ -136,7 +136,7 @@ function ZeroSays({ insight, onAction }) {
           <Cluster gap={2}>
             <span
               aria-hidden="true"
-              style={{ width: 28, height: 28, borderRadius: 9, display: "grid", placeItems: "center", background: "var(--zc-color-hero)", color: "var(--zc-color-gold)", fontFamily: "var(--zc-font-display)", fontWeight: 700 }}
+              style={{ width: 28, height: 28, borderRadius: "var(--zc-radius-sm)", display: "grid", placeItems: "center", background: "var(--zc-color-hero)", color: "var(--zc-color-gold)", fontFamily: "var(--zc-font-display)", fontWeight: 700 }}
             >
               Z
             </span>
