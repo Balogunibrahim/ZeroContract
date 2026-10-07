@@ -501,6 +501,50 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-dialog--form .zc-dialog__footer { margin-left: calc(-1 * var(--zc-space-6)); margin-right: calc(-1 * var(--zc-space-6)); padding: var(--zc-space-4) var(--zc-space-6) var(--zc-space-6); }
 }
 
+/* ---- Work (ZC 060) --------------------------------------------------------------
+   Shift rows: status is a chip (icon + words) plus a coloured left edge. */
+.zc-shift-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--zc-space-2); }
+.zc-shift-row {
+  position: relative; overflow: hidden;
+  background: var(--zc-color-surface); border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card);
+  box-shadow: inset 4px 0 0 var(--zc-shift-edge, transparent);
+}
+.zc-shift-row--today { --zc-shift-edge: var(--zc-color-accent); background: var(--zc-color-surface-tint); border-color: var(--zc-color-accent-soft); }
+.zc-shift-row--upcoming { --zc-shift-edge: var(--zc-color-info); }
+.zc-shift-row--unpaid { --zc-shift-edge: var(--zc-color-warning); }
+.zc-shift-row--overdue { --zc-shift-edge: var(--zc-color-danger); }
+.zc-shift-row--paid { --zc-shift-edge: var(--zc-color-success); }
+.zc-shift-row--paid .zc-money { color: var(--zc-color-text-muted); }
+.zc-shift-row__main {
+  width: 100%; display: flex; align-items: flex-start; gap: var(--zc-space-3);
+  padding: var(--zc-space-4) var(--zc-space-4) var(--zc-space-2) calc(var(--zc-space-4) + 4px);
+  background: none; border: 0; color: var(--zc-color-text); font: inherit; text-align: left; cursor: pointer;
+}
+.zc-shift-row__main:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: -3px; border-radius: var(--zc-radius-card); }
+.zc-shift-row__date { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.zc-shift-row__weekday, .zc-shift-row__month { font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); font-weight: var(--zc-weight-medium); }
+.zc-shift-row__day { font-family: var(--zc-font-display); font-size: 22px; font-weight: var(--zc-weight-bold); }
+.zc-shift-row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.zc-shift-row__title { font-weight: var(--zc-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zc-shift-row__meta { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.zc-shift-row__overnight { display: inline-flex; align-items: center; gap: 3px; }
+.zc-shift-row__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zc-space-2); margin-top: 2px; }
+.zc-shift-row__hint { font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); }
+.zc-shift-row--overdue .zc-shift-row__hint { color: var(--zc-color-danger); font-weight: var(--zc-weight-medium); }
+.zc-shift-row__notes { font-size: var(--zc-text-small); color: var(--zc-color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zc-shift-row__amount { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.zc-shift-row__amount-label { font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); }
+.zc-shift-row__actions {
+  display: flex; justify-content: flex-end; align-items: center; gap: var(--zc-space-1);
+  padding: 0 var(--zc-space-2) var(--zc-space-2) calc(var(--zc-space-4) + 4px);
+}
+.zc-week { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--zc-space-4); }
+.zc-week__head { display: flex; align-items: center; gap: var(--zc-space-2); margin-bottom: var(--zc-space-2); }
+.zc-week__label { margin: 0; font-size: var(--zc-text-small); font-weight: var(--zc-weight-semibold); color: var(--zc-color-text); }
+.zc-week__day--today .zc-week__label { color: var(--zc-color-accent-text); }
+.zc-week__empty { margin: 0; padding: var(--zc-space-3) var(--zc-space-4); font-size: var(--zc-text-small); color: var(--zc-color-text-muted); border: 1px dashed var(--zc-color-border); border-radius: var(--zc-radius-card); }
+.zc-week-totals { padding: var(--zc-space-4); background: var(--zc-color-surface); border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-card); }
+
 /* ---- Motion ----------------------------------------------------------------- */
 @keyframes zc-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes zc-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
