@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { totalsFor } from "../lib/finance/work";
 import { X, Printer, Download } from "lucide-react";
 import { COLORS, FONTS, formatMoney } from "../theme";
 
@@ -45,8 +46,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
       .sort((a, b) => (a.date < b.date ? -1 : 1));
   }, [shifts, employer, period, unpaidOnly]);
 
-  const totalHours = rows.reduce((s, x) => s + x.hours, 0);
-  const totalAmount = rows.reduce((s, x) => s + x.earnings, 0);
+  const { hours: totalHours, gross: totalAmount } = totalsFor(rows);
 
   const buildHTML = () => {
     const body = rows

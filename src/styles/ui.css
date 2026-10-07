@@ -555,6 +555,10 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-facts__row dd { margin: 0; min-width: 0; text-align: right; font-weight: var(--zc-weight-medium); overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .zc-facts__note { display: inline-flex; align-items: center; gap: 4px; font-size: var(--zc-text-micro); font-weight: var(--zc-weight-regular); color: var(--zc-color-text-muted); }
 .zc-btn--danger-text { color: var(--zc-color-danger); }
+.zc-facts__row--est dd { color: var(--zc-color-text); font-weight: var(--zc-weight-regular); }
+.zc-facts__row--total { border-bottom-width: 2px; }
+.zc-facts__row--total dt { color: var(--zc-color-text); font-weight: var(--zc-weight-semibold); }
+.zc-facts__row--total dd { font-weight: var(--zc-weight-bold); }
 .zc-dialog__actions-row { display: flex; gap: var(--zc-space-2); }
 .zc-dialog__actions-row > * { flex: 1 1 0; min-width: 0; }
 

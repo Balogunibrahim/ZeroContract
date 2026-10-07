@@ -1,4 +1,5 @@
 import { Car, Bus, Footprints } from "lucide-react";
+import { travelStats, travelByWeek } from "../lib/finance/travel";
 import {
   COLORS,
   FONTS,
@@ -29,17 +30,8 @@ function mondayOf(d) {
 function iso(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 
 export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarnings, totalHours }) {
-  const count = shiftsWithTravel.length;
-  const perShift = count ? totalTravelCost / count : 0;
-  const perHour = totalHours > 0 ? totalTravelCost / totalHours : 0;
-  const sharePct = totalEarnings > 0 ? Math.round((totalTravelCost / totalEarnings) * 100) : null;
-
-  // By mode
-  const modeTotals = { driving: 0, transit: 0, walking: 0 };
-  shiftsWithTravel.forEach((s) => {
-    const m = s.travelMode && modeTotals[s.travelMode] !== undefined ? s.travelMode : "driving";
-    modeTotals[m] += s.travelCost;
-  });
+  // All travel maths lives in lib/finance/travel.js (ZC 071).
+  const { count, perShift, perHour, sharePct, modeTotals } = travelStats(shiftsWithTravel, totalTravelCost, totalEarnings, totalHours);
   const maxMode = Math.max(modeTotals.driving, modeTotals.transit, modeTotals.walking, 0.01);
 
   // Last 6 weeks trend
@@ -50,12 +42,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
     start.setDate(start.getDate() - i * 7);
     buckets.push({ key: iso(start), total: 0, label: `W${6 - i}` });
   }
-  const bucketIndex = {};
-  buckets.forEach((b, i) => (bucketIndex[b.key] = i));
-  shiftsWithTravel.forEach((s) => {
-    const k = iso(mondayOf(new Date(s.date + "T00:00:00")));
-    if (bucketIndex[k] !== undefined) buckets[bucketIndex[k]].total += s.travelCost;
-  });
+  travelByWeek(shiftsWithTravel, buckets.map((b) => b.key), (d) => iso(mondayOf(new Date(d + "T00:00:00")))).forEach((t, i) => (buckets[i].total = t));
   const maxWeek = Math.max(...buckets.map((b) => b.total), 0.01);
   const peakIdx = buckets.reduce((best, b, i) => (b.total > buckets[best].total ? i : best), 0);
 

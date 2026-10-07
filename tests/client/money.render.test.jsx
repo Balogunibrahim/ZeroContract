@@ -67,8 +67,8 @@ describe("Money", () => {
       expect(html).toContain('aria-label="£175.00"'); // earned: 100 + 75
       expect(t).toContain("£75.00"); // unpaid (Asda)
       expect(t).toContain("+ £100.00 expected from 1 scheduled shift");
-      expect(t).toContain("£11.70/h"); // (175 − 11.20) ÷ 14 = 11.70
-      expect(t).toContain("Getting to work cost £11.20 in this period, about 6% of what you earned.");
+      expect(t).toContain("£11.99/h"); // breakdown covers worked and scheduled: (275 − 11.20) ÷ 22 = 11.99
+      expect(t).toContain("Getting to work cost £11.20 on shifts worked in this period, about 6% of what you earned.");
     });
     it("money still owed lists the unpaid shift with its status", () => {
       expect(t).toContain("Still owed");
@@ -122,7 +122,7 @@ describe("Money with no shifts", () => {
     expect(t).not.toMatch(/NaN|undefined|Infinity/);
     expect(t).toContain("No shifts worked in this period yet");
     expect(t).toContain("Nothing owed in this period.");
-    expect(t).toContain("Not available yet");
+    expect(t).toContain("Not available");
   });
 });
 
@@ -135,5 +135,26 @@ describe("Pay period and custom", () => {
     const t = text(render({ initialPeriod: "custom" }));
     expect(t).toContain("From");
     expect(t).toContain("To");
+  });
+});
+
+describe("ZC 071: earnings breakdown", () => {
+  const html = render();
+  const t = text(html);
+  it("shows gross, estimated tax, estimated take home, travel and both hourly rates", () => {
+    for (const label of ["Earnings breakdown", "Gross pay", "Income Tax", "National Insurance", "Estimated take home", "Travel", "Left after tax and travel", "Real hourly rate", "Effective hourly rate"]) {
+      expect(t).toContain(label);
+    }
+    expect(t).toContain("Includes estimates");
+    expect(t).toContain("after tax and travel, estimate");
+  });
+  it("explains how a period's tax is worked out", () => {
+    expect(t).toMatch(/share of your \d{4}\/\d{2} tax year estimate, in proportion to what you earn in it/);
+  });
+  it("without a tax region the breakdown shows actual figures and says what's missing", () => {
+    const n = text(render({ profile: { tax_region: "skip", settings: {} }, taxEstimate: null }));
+    expect(n).toContain("Gross pay");
+    expect(n).not.toContain("Effective hourly rate");
+    expect(n).toContain("Set your tax region in Profile to estimate tax and take home for this period.");
   });
 });

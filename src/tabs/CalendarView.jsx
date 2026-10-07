@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown, Trash2 } from "lucide-react";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { todayISO } from "../lib/finance/dates";
+import { totalsFor } from "../lib/finance/work";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -76,9 +77,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
 
   // month total (earnings from shifts worked this month)
   const monthPrefix = `${year}-${pad(month + 1)}`;
-  const monthTotal = shifts
-    .filter((s) => s.date.startsWith(monthPrefix))
-    .reduce((sum, s) => sum + s.earnings, 0);
+  const monthTotal = totalsFor(shifts.filter((s) => s.date.startsWith(monthPrefix))).gross;
 
   const selectedShifts = byDate[selectedDate] || [];
   const selectedPayouts = byPayday[selectedDate] || [];
@@ -141,8 +140,8 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
             );
           }
 
-          const workedTotal = (byDate[c.dateStr] || []).reduce((sum, s) => sum + s.earnings, 0);
-          const paydayTotal = (byPayday[c.dateStr] || []).reduce((sum, s) => sum + s.earnings, 0);
+          const workedTotal = totalsFor(byDate[c.dateStr] || []).gross;
+          const paydayTotal = totalsFor(byPayday[c.dateStr] || []).gross;
           const isPayday = paydayTotal > 0;
           const amount = isPayday ? paydayTotal : workedTotal > 0 ? workedTotal : null;
 
@@ -265,7 +264,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
               </span>
             </span>
             <span style={{ fontFamily: FONTS.display, fontSize: 18, fontWeight: 700, color: GOLD_TEXT, whiteSpace: "nowrap" }}>
-              {formatMoney(selectedPayouts.reduce((sum, s) => sum + s.earnings, 0))}
+              {formatMoney(totalsFor(selectedPayouts).gross)}
             </span>
           </button>
 
