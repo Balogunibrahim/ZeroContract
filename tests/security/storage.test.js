@@ -63,10 +63,15 @@ describe("ZC 111: payslip PDFs are not kept", () => {
     expect(handler).not.toMatch(/return json\(/); // all replies go through reply()
   });
 
-  it("the service worker caches pages only, never API or function responses", () => {
+  it("the service worker caches pages and fonts only, never API or function responses", () => {
     const cfg = read(join(ROOT, "vite.config.js"));
     const patterns = [...cfg.matchAll(/urlPattern:\s*([^\n]+)/g)].map((m) => m[1]);
-    expect(patterns).toEqual(["({ request }) => request.mode === 'navigate',"]);
+    // ZC 120 added Google Fonts; nothing that carries user data.
+    expect(patterns).toEqual([
+      "({ request }) => request.mode === 'navigate',",
+      "({ url }) => url.origin === 'https://fonts.googleapis.com',",
+      "({ url }) => url.origin === 'https://fonts.gstatic.com',",
+    ]);
     expect(cfg).not.toMatch(/supabase|functions\/v1/);
   });
 
