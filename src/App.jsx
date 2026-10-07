@@ -26,7 +26,7 @@ import { saveProfileUpdates, getProfile, createProfile, profileFieldsFromUser } 
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { createIdleTimer } from "./lib/idleTimer";
 import { newId } from "./lib/ids";
-import { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid } from "./services/shiftService";
+import { useShiftData } from "./features/shifts/useShiftData";
 import { signOutThisDevice, signOutEverywhere } from "./services/authService";
 import { useAuth } from "./features/auth/useAuth";
 import { applyTheme, setCurrency } from "./theme";
@@ -89,6 +89,9 @@ export default function App() {
   );
 }
 
+// A change went through but the list couldn't reload (ZC 014).
+const REFRESH_ERROR = "Couldn't refresh your shifts. Your change was saved; check your connection.";
+
 // Stable empty list, so memoised values that depend on employers don't
 // recompute on every render when there are none.
 const NO_EMPLOYERS = [];
@@ -105,10 +108,13 @@ function MainApp({ session, onShowPrivacy, offline }) {
   useEffect(() => {
     document.title = documentTitle(activeTab);
   }, [activeTab]);
-  const [shifts, setShifts] = useState([]);
+  // ZC 014: shifts, with loading, error and refresh states, come from the
+  // shift data hook; App only loads the profile itself.
+  const shiftData = useShiftData(session.user.id);
+  const shifts = shiftData.shifts;
   const [profile, setProfile] = useState(null);
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [profileError, setProfileError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingShift, setEditingShift] = useState(null);
   // ZC 061: the shift whose details sheet is open (by id, so it refreshes after saves).
@@ -118,7 +124,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [lastPayslipCheck, setLastPayslipCheck] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [idleWarning, setIdleWarning] = useState(false);
   const resetIdle = useRef(() => {});
 
@@ -164,62 +170,60 @@ function MainApp({ session, onShowPrivacy, offline }) {
     };
   }, []);
 
-  // Fetch shifts and the profile (creating the profile on first sign in).
-  // No React state changes here; applyLoad() puts the result on screen.
-  const fetchAll = async () => {
-    try {
-      const [list, current] = await Promise.all([listShifts(supabase), getProfile(supabase, session.user.id)]);
-      if (list.error) throw new Error(list.error);
-      if (current.error) throw new Error(current.error); // don't create a duplicate profile on a failed read
-      const mapped = list.shifts;
-      const shiftsData = list.rows;
-
-      let loadedProfile = current.profile;
-      if (!loadedProfile) {
-        // First sign in: create the profile from the pending sign up form
-        // (email sign up) or the sign in provider's details.
-        let pending = null;
-        try { pending = JSON.parse(sessionStorage.getItem("zc_pending_profile") || "null"); } catch { pending = null; }
-        const created = await createProfile(supabase, session.user.id, profileFieldsFromUser(session.user, pending));
-        if (created.profile) {
-          loadedProfile = created.profile;
-          sessionStorage.removeItem("zc_pending_profile");
-        }
-      }
-      return { ok: true, shifts: mapped, profile: loadedProfile, firstRun: !!shiftsData && shiftsData.length === 0 };
-    } catch {
-      return { ok: false };
-    }
+  // Fetch the profile (creating it on first sign in). No React state
+  // changes here; applyProfile() puts the result on screen.
+  const fetchProfile = async () => {
+    const current = await getProfile(supabase, session.user.id);
+    if (current.error) return { ok: false }; // don't create a duplicate profile on a failed read
+    if (current.profile) return { ok: true, profile: current.profile };
+    // First sign in: create the profile from the pending sign up form
+    // (email sign up) or the sign in provider's details.
+    let pending;
+    try { pending = JSON.parse(sessionStorage.getItem("zc_pending_profile") || "null"); } catch { pending = null; }
+    const created = await createProfile(supabase, session.user.id, profileFieldsFromUser(session.user, pending));
+    if (created.profile) sessionStorage.removeItem("zc_pending_profile");
+    return { ok: true, profile: created.profile };
   };
 
-  const applyLoad = (r) => {
-    if (!r.ok) {
-      setLoadError(true);
-    } else {
-      setLoadError(false);
-      if (r.shifts) setShifts(r.shifts);
-      if (r.profile) setProfile(r.profile);
-      if (r.firstRun) setShowOnboarding(true);
-    }
-    setLoaded(true);
+  const applyProfile = (r) => {
+    setProfileError(!r.ok);
+    if (r.ok && r.profile) setProfile(r.profile);
+    setProfileLoaded(true);
   };
 
-  const loadAll = async () => applyLoad(await fetchAll());
+  const loadProfile = async () => applyProfile(await fetchProfile());
 
-  // Load once on mount (fetch in the effect, set state when it resolves).
-  // useEffectEvent (React 19.2) reads the latest functions without making
-  // them dependencies, so this never re-runs on re-render.
-  const fetchOnMount = useEffectEvent(() => fetchAll());
-  const showOnMount = useEffectEvent((r) => applyLoad(r));
+  // Load the profile once on mount (fetch in the effect, set state when it
+  // resolves). useEffectEvent (React 19.2) reads the latest functions
+  // without making them dependencies. Shifts load in useShiftData.
+  const fetchOnMount = useEffectEvent(() => fetchProfile());
+  const showOnMount = useEffectEvent((r) => applyProfile(r));
   useEffect(() => {
     let active = true;
     fetchOnMount().then((r) => { if (active) showOnMount(r); });
     return () => { active = false; };
   }, []);
 
+  // The first screen waits for both. A failed first load shows the error
+  // screen; a failed refresh later keeps the shifts on screen.
+  const loaded = profileLoaded && (shiftData.loaded || shiftData.error !== null);
+  const loadError = profileError || (!shiftData.loaded && shiftData.error !== null);
+  const retryLoad = () => {
+    setProfileError(false);
+    loadProfile();
+    shiftData.refresh();
+  };
+  // Welcome for an account with no shifts when the app opened.
+  const showOnboarding = shiftData.initialCount === 0 && !onboardingDismissed;
+
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallReason, setPaywallReason] = useState("");
   const [upgradeToast, setUpgradeToast] = useState("");
+  // ZC 011: failures are shown instead of silently ignored.
+  const showError = (msg) => {
+    setUpgradeToast(msg);
+    setTimeout(() => setUpgradeToast(""), 6000);
+  };
   const openPaywall = (reason) => { setPaywallReason(reason || ""); setShowPaywall(true); };
 
   const manageBilling = async () => {
@@ -295,10 +299,11 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setSaving(true);
     setSaveError("");
     try {
-      const { row, error } = editingShift
-        ? await updateShift(supabase, session.user.id, editingShift.id, form)
-        : await createShift(supabase, session.user.id, form);
+      const { row, error, refreshError } = editingShift
+        ? await shiftData.update(editingShift.id, form)
+        : await shiftData.create(form);
       if (error) throw new Error(error);
+      if (refreshError) showError(REFRESH_ERROR);
 
       // Always remember the employer so it can be reused next time.
       const empName = row.employer;
@@ -307,7 +312,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
         try { await addEmployer({ id: newId(), name: empName, rate: empRate }); } catch { /* non-fatal: the shift is saved; the employer can be added next time */ }
       }
 
-      await loadAll();
       closeForm();
     } catch {
       setSaveError("Couldn't save your shift. Check your connection and try again.");
@@ -315,33 +319,23 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setSaving(false);
   };
 
-  // ZC 011: failures are shown instead of silently ignored. The list is
-  // only reloaded when the change went through.
-  const showError = (msg) => {
-    setUpgradeToast(msg);
-    setTimeout(() => setUpgradeToast(""), 6000);
-  };
-
   const handleDelete = async (id) => {
-    const { error } = await deleteShift(supabase, id);
-    if (error) { showError(error); return; }
-    await loadAll();
+    const { error, refreshError } = await shiftData.remove(id);
+    if (error) showError(error);
+    else if (refreshError) showError(REFRESH_ERROR);
   };
 
   // ZC 082: mark the shifts a matching payslip covers as paid, in one update.
   // Returns true when saved; the payslip checker shows its own message on false.
   const markShiftsPaidAndReload = async (ids) => {
-    if (!ids?.length) return true;
-    const { error } = await markShiftsPaid(supabase, ids);
-    if (error) return false;
-    await loadAll();
-    return true;
+    const { error } = await shiftData.markPaid(ids);
+    return !error;
   };
 
   const togglePaid = async (s) => {
-    const { error } = await setShiftPaid(supabase, s.id, !s.paid);
-    if (error) { showError(error); return; }
-    await loadAll();
+    const { error, refreshError } = await shiftData.setPaid(s.id, !s.paid);
+    if (error) showError(error);
+    else if (refreshError) showError(REFRESH_ERROR);
   };
 
   // `updates` holds plain profile columns plus an optional `settingsPatch`
@@ -419,7 +413,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           icon={<WifiOff size={26} />}
           title="Couldn't load your data"
           description="Check your internet connection and try again."
-          action={<Button onClick={() => { setLoadError(false); loadAll(); }}>Try again</Button>}
+          action={<Button onClick={retryLoad}>Try again</Button>}
         />
       </div>
     );
@@ -508,10 +502,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
         <OnboardingWelcome
           firstName={profile?.first_name || ""}
           onAddShift={() => {
-            setShowOnboarding(false);
+            setOnboardingDismissed(true);
             openAddShift();
           }}
-          onDismiss={() => setShowOnboarding(false)}
+          onDismiss={() => setOnboardingDismissed(true)}
         />
       )}
 
