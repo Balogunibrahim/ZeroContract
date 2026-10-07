@@ -8,7 +8,7 @@ const NOW = new Date("2026-10-07T08:00:00Z"); // Wed 7 Oct, 09:00 BST
 const noop = () => {};
 const render = (shifts, extra = {}) =>
   renderToStaticMarkup(<HomeTab firstName="Baloo" shifts={enrichShifts(shifts)} onAddShift={noop} onViewShift={noop} onNavigate={noop} now={NOW} {...extra} />);
-const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 const S = (o) => ({ hours: 8, rate: 12.5, paid: false, payday: null, travelCost: 0, employer: "Tesco", ...o });
 
@@ -76,8 +76,84 @@ describe("Home with nothing planned", () => {
   });
 });
 
+// ZC 041: every state says what to do next.
+const buttons = (html) => [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => text(m[1]).trim());
+
 describe("Home with no shifts at all", () => {
-  it("renders without errors", () => {
-    expect(text(render([]))).toContain("No shifts planned");
+  const html = render([]);
+  const t = text(html);
+  it("asks for the first shift, with one clear action", () => {
+    expect(t).toContain("Add your first shift");
+    expect(buttons(html)).toEqual(["Add a shift"]);
+  });
+  it("doesn't show empty figures or a misleading all caught up", () => {
+    expect(t).not.toContain("This week");
+    expect(t).not.toContain("All caught up");
+    expect(t).not.toContain("Zero says");
+    expect(t).not.toContain("No shifts planned");
+  });
+});
+
+describe("Home with nothing coming up", () => {
+  const html = render([S({ date: "2026-10-01", paid: true, start: "09:00", end: "17:00" })]);
+  it("the next shift card holds the actions: add the next one, or see past shifts", () => {
+    expect(buttons(html)).toContain("Add your next shift");
+    expect(buttons(html)).toContain("See past shifts");
+    expect(buttons(html)).not.toContain("Add shift"); // one primary action, not two
+  });
+  it("Zero doesn't repeat the same advice", () => {
+    expect(text(html)).not.toContain("No shifts planned yet. Add your next shift");
+  });
+  it("past figures still show", () => {
+    expect(text(html)).toContain("This week");
+  });
+});
+
+describe("Home while loading", () => {
+  const html = render([], { status: "loading" });
+  const t = text(html);
+  it("shows the layout in outline and says it's loading", () => {
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toMatch(/role="status"[^>]*>Loading your shifts/);
+    expect(html).toContain("zc-skeleton");
+  });
+  it("Add shift still works; no figures or empty state yet", () => {
+    expect(buttons(html)).toEqual(["Add shift"]);
+    expect(t).not.toMatch(/£|No shifts planned|Add your first shift/);
+  });
+});
+
+describe("Home when the first load failed", () => {
+  it("explains and offers Try again, not the empty state", () => {
+    const html = render([], { status: "error" });
+    const t = text(html);
+    expect(html).toMatch(/role="alert"/);
+    expect(t).toContain("Couldn't load your shifts");
+    expect(t).toContain("Your shifts are safe");
+    expect(buttons(html)).toEqual(["Try again"]);
+    expect(t).not.toContain("Add your first shift");
+  });
+  it("says when the problem is the connection", () => {
+    expect(text(render([], { status: "error", offline: true }))).toContain("You're offline. Connect to the internet, then try again.");
+  });
+  it("shows progress while retrying", () => {
+    expect(render([], { status: "error", retrying: true })).toMatch(/aria-busy="true"[^>]*>.*Trying again/);
+  });
+});
+
+describe("Home when a refresh failed", () => {
+  const shifts = [S({ id: 3, date: "2026-10-08", start: "06:00", end: "14:00" })];
+  it("keeps the last figures and offers Try again", () => {
+    const html = render(shifts, { refreshError: true });
+    const t = text(html);
+    expect(t).toContain("Couldn't refresh your shifts. Showing what was last loaded.");
+    expect(buttons(html)[0]).toBe("Try again");
+    expect(t).toContain("06:00–14:00");
+  });
+  it("offline, the app's offline banner says it instead", () => {
+    expect(text(render(shifts, { refreshError: true, offline: true }))).not.toContain("Couldn't refresh");
+  });
+  it("no notice when the refresh worked", () => {
+    expect(text(render(shifts))).not.toContain("Couldn't refresh");
   });
 });

@@ -10,7 +10,7 @@ import PrivacyPolicy from "./components/PrivacyPolicy";
 import ResetPassword from "./components/ResetPassword";
 import AppShell from "./components/layout/AppShell";
 import { resolveScreen, documentTitle } from "./app/navigation";
-import { Spinner, LoadErrorScreen, OfflineBanner } from "./app/StatusViews";
+import { Spinner, ScreenStatus, OfflineBanner } from "./app/StatusViews";
 import { useOnlineStatus } from "./app/useOnlineStatus";
 import { useNotice } from "./app/useNotice";
 import AddShiftForm from "./components/AddShiftForm";
@@ -115,8 +115,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const showOnboarding = shiftData.initialCount === 0 && !onboardingDismissed;
   const detailShift = editor.details.id == null ? null : ledger.enriched.find((s) => s.id === editor.details.id) || null;
 
-  if (!loaded) return <Spinner />;
-  if (loadError) return <LoadErrorScreen onRetry={retryLoad} />;
+  // ZC 041: loading and load errors show inside the app, with Home's own states.
+  const status = !loaded ? "loading" : loadError ? "error" : "ready";
 
   return (
     <AppShell screen={activeTab} onNavigate={go} banner={offline && <OfflineBanner />}>
@@ -128,12 +128,18 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onAddShift={editor.openAdd}
           onViewShift={editor.details.open}
           onNavigate={go}
+          status={status}
+          refreshError={shiftData.loaded && shiftData.error !== null}
+          retrying={shiftData.loading}
+          onRetry={status === "error" ? retryLoad : shiftData.refresh}
+          offline={offline}
         />
       )}
-      {activeTab === "work" && (
+      {activeTab !== "home" && status !== "ready" && <ScreenStatus status={status} offline={offline} retrying={shiftData.loading} onRetry={retryLoad} />}
+      {status === "ready" && activeTab === "work" && (
         <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} />
       )}
-      {activeTab === "zero" && (
+      {status === "ready" && activeTab === "zero" && (
         <ZeroTab
           firstName={profile?.first_name || ""}
           shifts={ledger.enriched}
@@ -146,7 +152,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           lastPayslipCheck={lastPayslipCheck}
         />
       )}
-      {activeTab === "money" && (
+      {status === "ready" && activeTab === "money" && (
         <MoneyTab
           profile={profile}
           taxEstimate={ledger.taxEstimate}
@@ -162,7 +168,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onPayslipChecked={setLastPayslipCheck}
         />
       )}
-      {activeTab === "travel" && (
+      {status === "ready" && activeTab === "travel" && (
         <>
           <div className="zc-subpage-bar">
             <Button variant="tertiary" iconLeft={<ArrowLeft size={18} aria-hidden="true" />} onClick={() => go("money")}>
@@ -172,7 +178,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           <TravelTab shiftsWithTravel={ledger.shiftsWithTravel} totalTravelCost={ledger.totalTravelCost} totalEarnings={ledger.allEarnings} totalHours={ledger.totalHours} />
         </>
       )}
-      {activeTab === "profile" && (
+      {status === "ready" && activeTab === "profile" && (
         <ProfileTab
           profile={profile}
           session={session}
