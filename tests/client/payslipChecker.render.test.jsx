@@ -56,3 +56,31 @@ describe("ZC 080: upload, review, compare flow", () => {
     expect(t).toContain("Add an employer to your shifts first");
   });
 });
+
+describe("ZC 081: results come from the discrepancy engine", () => {
+  const four = enrichShifts([1, 2, 3, 4].map((i) => ({ id: i, date: `2020-09-2${i}`, hours: 8, rate: 12.5, employer: "Tesco", payday: "2020-10-03" })));
+  const show = (review) => text(renderToStaticMarkup(<PayslipChecker shifts={four} employers={employers} profile={{}} onClose={() => {}} initialStep="result" initialReview={review} />));
+  it("matched", () => {
+    const t = show({ grossPay: "400", hoursPaid: "32" });
+    expect(t).toContain("Matched");
+    expect(t).toContain("Matches your recorded shifts");
+    expect(t).toContain("mark these shifts as paid");
+  });
+  it("partially matched", () => {
+    const t = show({ grossPay: "400", hoursPaid: "30" });
+    expect(t).toContain("Partially matched");
+    expect(t).toContain("The pay matches, the hours");
+  });
+  it("difference found, with magnitude, reasons and next step", () => {
+    const t = show({ grossPay: "350", hoursPaid: "28" });
+    expect(t).toContain("Difference found");
+    expect(t).toContain("£50.00 less than your recorded shifts");
+    expect(t).toContain("This payslip does not match the earnings recorded in Zero.");
+    expect(t).toContain("Possible reasons");
+    expect(t).toContain("Next step:");
+    expect(t).toContain("Copy a message to your employer");
+  });
+  it("cannot verify", () => {
+    expect(show({ grossPay: "" })).toContain("Cannot verify");
+  });
+});
