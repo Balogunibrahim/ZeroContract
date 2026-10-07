@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
-import { COLORS, FONTS, LogoLockup } from "../theme";
+import { COLORS, FONTS } from "../theme";
+import { LogoLockup } from "./brand";
 
 const SHELL_BG = "radial-gradient(120% 70% at 50% 0%,#123f30,#0d2c22 60%,#0a211a)";
 

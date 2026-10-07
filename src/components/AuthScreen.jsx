@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
-import { COLORS, FONTS, LogoLockup } from "../theme";
+import { COLORS, FONTS } from "../theme";
+import { LogoLockup } from "./brand";
 
 const SHELL_BG = "radial-gradient(120% 70% at 50% 0%,#123f30,#0d2c22 60%,#0a211a)";
 
@@ -179,12 +180,12 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
         // Supabase returns the same error for "no account" and "wrong password".
         // Check whether the email is registered: if it is, it's a wrong password
         // (stay here); if not, send them to Sign up with the email carried over.
-        let registered = null;
+        let registered;
         try {
           const { data } = await supabase.rpc("email_exists", { p_email: email });
           registered = data;
-        } catch (rpcErr) {
-          registered = null;
+        } catch {
+          registered = null; // unknown: show the neutral message below
         }
         setBusy(false);
         if (registered) {

@@ -1,8 +1,9 @@
 self.addEventListener("push", function (event) {
-  let data = {};
+  let data;
   try {
     data = event.data.json();
-  } catch (e) {
+  } catch {
+    // No payload, or a plain text one.
     data = { title: "Zero Contract", body: event.data ? event.data.text() : "" };
   }
 

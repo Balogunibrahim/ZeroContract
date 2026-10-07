@@ -106,7 +106,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
         win.onafterprint = () => setTimeout(cleanup, 200);
         win.print();
         setTimeout(() => { if (document.body.contains(iframe)) cleanup(); }, 60000);
-      } catch (e) {
+      } catch {
         cleanup();
       }
     };

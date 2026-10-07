@@ -3,13 +3,12 @@ import { travelStats, travelByWeek } from "../lib/finance/travel";
 import {
   COLORS,
   FONTS,
-  ScreenLabel,
-  DisplayHeader,
   cardStyle,
   formatMoney,
   formatDate,
   currencySymbol,
 } from "../theme";
+import { ScreenLabel, DisplayHeader } from "../components/brand";
 
 const GOLD_TEXT = "#B77E17";
 

@@ -46,7 +46,7 @@ function getCoords(homeAddress) {
         async () => {
           // GPS denied/unavailable — try the saved home address
           if (homeAddress) {
-            try { resolve(await geocodeAddress(homeAddress)); return; } catch (e) { /* fall through */ }
+            try { resolve(await geocodeAddress(homeAddress)); return; } catch { /* fall through */ }
           }
           reject(new Error("no-location"));
         },
@@ -78,22 +78,25 @@ async function fetchWeather(lat, lng) {
   };
 }
 
+// A cached reading if it's under an hour old, otherwise null.
+function freshCache() {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+    if (cached && Date.now() - cached.ts < CACHE_MINS * 60 * 1000) return cached.data;
+  } catch { /* no or unreadable cache */ }
+  return null;
+}
+
 export default function WeatherCard({ homeAddress }) {
-  const [state, setState] = useState("loading"); // loading | ok | unavailable
-  const [w, setW] = useState(null);
+  // A fresh cached reading is shown straight away (read once, on first render).
+  const [w, setW] = useState(freshCache);
+  const [state, setState] = useState(() => (w ? "ok" : "loading")); // loading | ok | unavailable
 
   useEffect(() => {
     let alive = true;
 
-    // Use a cached reading if it's under an hour old.
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (cached && Date.now() - cached.ts < CACHE_MINS * 60 * 1000) {
-        setW(cached.data);
-        setState("ok");
-        return;
-      }
-    } catch (e) { /* ignore */ }
+    // Still fresh: nothing to fetch (same as before: the cache wins for an hour).
+    if (freshCache()) return;
 
     (async () => {
       try {
@@ -103,7 +106,7 @@ export default function WeatherCard({ homeAddress }) {
         sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
         setW(data);
         setState("ok");
-      } catch (e) {
+      } catch {
         if (alive) setState("unavailable");
       }
     })();

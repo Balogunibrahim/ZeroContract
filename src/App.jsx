@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { WifiOff, ArrowLeft } from "lucide-react";
 import { supabase } from "./lib/supabaseClient";
 import AuthScreen from "./components/AuthScreen";
@@ -25,6 +25,7 @@ import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { createIdleTimer } from "./lib/idleTimer";
+import { newId } from "./lib/ids";
 import { signOutThisDevice, signOutEverywhere } from "./services/authService";
 import { applyTheme, setCurrency } from "./theme";
 
@@ -100,6 +101,10 @@ export default function App() {
   );
 }
 
+// Stable empty list, so memoised values that depend on employers don't
+// recompute on every render when there are none.
+const NO_EMPLOYERS = [];
+
 function MainApp({ session, onShowPrivacy, offline }) {
   const [activeTab, setActiveTab] = useState("home");
   // ZC 033: every navigation goes through go(). Old ids ("planner") resolve
@@ -171,8 +176,9 @@ function MainApp({ session, onShowPrivacy, offline }) {
     };
   }, []);
 
-  const loadAll = async () => {
-    setLoadError(false);
+  // Fetch shifts and the profile (creating the profile on first sign in).
+  // No React state changes here; applyLoad() puts the result on screen.
+  const fetchAll = async () => {
     try {
       const [{ data: shiftsData, error: shiftsError }, { data: profileData }] = await Promise.all([
         supabase.from("shifts").select("*").order("date", { ascending: true }),
@@ -180,9 +186,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
       ]);
       if (shiftsError) throw shiftsError;
 
-      if (shiftsData) {
-        setShifts(
-          shiftsData.map((s) => ({
+      const mapped = shiftsData
+        ? shiftsData.map((s) => ({
             id: s.id,
             date: s.date,
             start: s.start_time?.slice(0, 5),
@@ -198,12 +203,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
             employer: s.employer || "",
             travelMode: s.travel_mode || null,
           }))
-        );
-      }
+        : null;
 
-      if (profileData) {
-        setProfile(profileData);
-      } else {
+      let loadedProfile = profileData || null;
+      if (!profileData) {
         // Build the profile either from the pending signup form (email signup)
         // or from provider metadata (Google / Apple / Facebook sign-in).
         const pending = sessionStorage.getItem("zc_pending_profile");
@@ -233,22 +236,39 @@ function MainApp({ session, onShowPrivacy, offline }) {
           .select()
           .single();
         if (newProfile) {
-          setProfile(newProfile);
+          loadedProfile = newProfile;
           sessionStorage.removeItem("zc_pending_profile");
         }
       }
-      if (shiftsData && shiftsData.length === 0) {
-        setShowOnboarding(true);
-      }
-    } catch (err) {
+      return { ok: true, shifts: mapped, profile: loadedProfile, firstRun: !!shiftsData && shiftsData.length === 0 };
+    } catch {
+      return { ok: false };
+    }
+  };
+
+  const applyLoad = (r) => {
+    if (!r.ok) {
       setLoadError(true);
+    } else {
+      setLoadError(false);
+      if (r.shifts) setShifts(r.shifts);
+      if (r.profile) setProfile(r.profile);
+      if (r.firstRun) setShowOnboarding(true);
     }
     setLoaded(true);
   };
 
+  const loadAll = async () => applyLoad(await fetchAll());
+
+  // Load once on mount (fetch in the effect, set state when it resolves).
+  // useEffectEvent (React 19.2) reads the latest functions without making
+  // them dependencies, so this never re-runs on re-render.
+  const fetchOnMount = useEffectEvent(() => fetchAll());
+  const showOnMount = useEffectEvent((r) => applyLoad(r));
   useEffect(() => {
-    loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+    fetchOnMount().then((r) => { if (active) showOnMount(r); });
+    return () => { active = false; };
   }, []);
 
   const [showPaywall, setShowPaywall] = useState(false);
@@ -276,6 +296,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
 
   // Handle the return from Stripe Checkout (?checkout=success|cancel). The webhook
   // may lag a second or two, so poll the profile until zeroPlus flips on.
+  // Runs once on mount; useEffectEvent gives it the latest refreshProfile.
+  const refreshAfterCheckout = useEffectEvent(() => refreshProfile());
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const result = params.get("checkout");
@@ -285,7 +307,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
     let tries = 0;
     const poll = async () => {
       tries += 1;
-      const p = await refreshProfile();
+      const p = await refreshAfterCheckout();
       if (p?.settings?.zeroPlus) {
         setUpgradeToast("You're on Zero+ 🎉 Unlimited Zero and the payslip checker are unlocked.");
         setTimeout(() => setUpgradeToast(""), 6000);
@@ -297,7 +319,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
       }
     };
     poll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const resetFormState = () => {
@@ -354,13 +375,12 @@ function MainApp({ session, onShowPrivacy, offline }) {
       const empName = row.employer;
       const empRate = row.rate;
       if (empName && empRate > 0 && !employers.some((e) => e.name.toLowerCase() === empName.toLowerCase())) {
-        const id = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
-        try { await addEmployer({ id, name: empName, rate: empRate }); } catch (e) { /* non-fatal */ }
+        try { await addEmployer({ id: newId(), name: empName, rate: empRate }); } catch { /* non-fatal: the shift is saved; the employer can be added next time */ }
       }
 
       await loadAll();
       closeForm();
-    } catch (err) {
+    } catch {
       setSaveError("Couldn't save your shift. Check your connection and try again.");
     }
     setSaving(false);
@@ -370,7 +390,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
     try {
       const { error } = await supabase.from("shifts").delete().eq("id", id);
       if (!error) await loadAll();
-    } catch (err) {}
+    } catch {
+      // Unchanged behaviour: a failed delete leaves the list as it was, so the
+      // shift is still shown and the user can try again.
+    }
   };
 
   // ZC 082: mark the shifts a matching payslip covers as paid, in one update.
@@ -390,7 +413,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
     try {
       await supabase.from("shifts").update({ paid: !s.paid }).eq("id", s.id);
       await loadAll();
-    } catch (err) {}
+    } catch {
+      // Unchanged behaviour: if the update fails the list isn't reloaded, so
+      // the shift keeps its previous paid state on screen.
+    }
   };
 
   // `updates` holds plain profile columns plus an optional `settingsPatch`
@@ -435,7 +461,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
     return insErr ? insErr.message : null;
   };
 
-  const employers = profile?.settings?.employers || [];
+  const employers = profile?.settings?.employers || NO_EMPLOYERS;
   // Saved workplaces (ZC 150): profiles.settings.workplaces, same settings route.
   const workplaces = useMemo(() => workplacesFrom(profile?.settings), [profile]);
   const saveWorkplace = async (input) => {
@@ -487,7 +513,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           icon={<WifiOff size={26} />}
           title="Couldn't load your data"
           description="Check your internet connection and try again."
-          action={<Button onClick={loadAll}>Try again</Button>}
+          action={<Button onClick={() => { setLoadError(false); loadAll(); }}>Try again</Button>}
         />
       </div>
     );

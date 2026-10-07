@@ -90,7 +90,10 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   // left it, or after they try to save. Nothing shouts while they type.
   const [submitted, setSubmitted] = useState(false);
   const [blurred, setBlurred] = useState(() => new Set());
-  const [focusTarget, setFocusTarget] = useState(null);
+  // Field to focus after a failed save; the counter makes sure a render (and
+  // the focus effect) follows every failed save, even an identical one.
+  const focusTarget = useRef(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   // Rate shows up front when we don't know it; once shown it stays put.
   const [rateUpFront, setRateUpFront] = useState(() => !(parseMoney(form.rate) > 0));
 
@@ -107,11 +110,12 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const [picked, setPicked] = useState(null);
   const [wpForm, setWpForm] = useState(null); // { name, error, busy } while saving a workplace
 
+  // After a failed save, move focus to the first problem.
   useEffect(() => {
-    if (!focusTarget) return;
-    document.getElementById(IDS[focusTarget])?.focus();
-    setFocusTarget(null); // eslint-disable-line react-hooks/set-state-in-effect
-  }, [focusTarget]);
+    if (!focusTarget.current) return;
+    document.getElementById(IDS[focusTarget.current])?.focus();
+    focusTarget.current = null;
+  }, [focusRequest]);
 
   useEffect(() => {
     if (moreOpen) attachAutocomplete(workAddressRef.current, (address) => setForm((f) => ({ ...f, workAddress: address })));
@@ -238,7 +242,8 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
     if (first) {
       if (first === "rate" && !showRateUpFront) setMoreOpen(true);
       if (DETAIL_ONLY.has(first)) setMoreOpen(true);
-      setFocusTarget(first);
+      focusTarget.current = first;
+      setFocusRequest((n) => n + 1);
       return;
     }
     onSave(normaliseForSave(form));

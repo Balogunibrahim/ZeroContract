@@ -70,7 +70,7 @@ export async function attachAutocomplete(inputEl, onSelect) {
       const place = ac.getPlace();
       if (place && place.formatted_address) onSelect(place.formatted_address);
     });
-  } catch (err) {
+  } catch {
     // If Maps fails to load, the input still works as a normal text box.
   }
 }
