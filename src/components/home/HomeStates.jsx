@@ -36,7 +36,7 @@ export function HomeLoading({ onAddShift }) {
 }
 
 /** The first load failed, so there's nothing to show yet. */
-export function HomeLoadError({ offline, retrying, onRetry }) {
+export function HomeLoadError({ offline, retrying, onRetry, onAddShift }) {
   return (
     <Card as="section" aria-labelledby="home-error-title" role="alert">
       <Stack gap={4}>
@@ -52,6 +52,16 @@ export function HomeLoadError({ offline, retrying, onRetry }) {
         <Button block size="lg" loading={retrying} iconLeft={<RefreshCw size={18} aria-hidden="true" />} onClick={onRetry}>
           {retrying ? "Trying again" : "Try again"}
         </Button>
+        {offline && onAddShift && (
+          <Stack gap={2}>
+            <Button block variant="outline" iconLeft={<Plus size={18} aria-hidden="true" />} onClick={onAddShift}>
+              Add a shift offline
+            </Button>
+            <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-small)", textAlign: "center" }}>
+              It's saved on this device and uploads when you're back online.
+            </p>
+          </Stack>
+        )}
       </Stack>
     </Card>
   );

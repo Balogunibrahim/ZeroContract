@@ -133,11 +133,12 @@ function MainApp({ session, onShowPrivacy, offline }) {
           retrying={shiftData.loading}
           onRetry={status === "error" ? retryLoad : shiftData.refresh}
           offline={offline}
+          pending={shiftData.pending}
         />
       )}
       {activeTab !== "home" && status !== "ready" && <ScreenStatus status={status} offline={offline} retrying={shiftData.loading} onRetry={retryLoad} />}
       {status === "ready" && activeTab === "work" && (
-        <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} />
+        <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} pending={shiftData.pending} offline={offline} />
       )}
       {status === "ready" && activeTab === "zero" && (
         <ZeroTab
@@ -191,6 +192,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onLogoutEverywhere={() => signOutEverywhere(supabase)}
           onUpgrade={() => billing.openPaywall("Unlock unlimited Zero and the payslip checker.")}
           onManageBilling={billing.manageBilling}
+          pendingCount={shiftData.pending.items.length}
         />
       )}
 

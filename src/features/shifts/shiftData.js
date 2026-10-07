@@ -10,8 +10,12 @@
 //   error         message from the last failed load, or null
 //   initialCount  number of shifts at the first successful load (null before)
 import * as service from "../../services/shiftService";
+import { uuid } from "../../lib/ids";
 
-export function createShiftData(supabase, userId, api = service) {
+// ZC 121: `options.offline` (createOfflineShifts) keeps shifts created
+// without a connection; `options.isOnline` says whether we're online.
+export function createShiftData(supabase, userId, api = service, options = {}) {
+  const { offline = null, isOnline = () => true, newId = uuid } = options;
   let state = { shifts: [], loading: false, loaded: false, error: null, initialCount: null };
   const listeners = new Set();
   let seq = 0;
@@ -57,7 +61,20 @@ export function createShiftData(supabase, userId, api = service) {
     getSnapshot: () => state,
     load,
     refresh: load,
-    create: (form) => change(() => api.createShift(supabase, userId, form)),
+    create: async (form) => {
+      const id = newId();
+      const queued = async () => {
+        await offline.queue(form, id);
+        return { error: null, queued: true, refreshError: null, row: { ...service.shiftToRow(form, userId), id } };
+      };
+      // Offline, or a save that never reached the server: keep it to upload later.
+      if (offline && id && !isOnline()) return queued();
+      const r = await api.createShift(supabase, userId, form, id || undefined);
+      if (r.error && offline && id && service.isNetworkFailure(r)) return queued();
+      if (r.error) return r;
+      const reload = await load();
+      return { ...r, refreshError: reload.error };
+    },
     update: (id, form) => change(() => api.updateShift(supabase, userId, id, form)),
     remove: (id) => change(() => api.deleteShift(supabase, id)),
     markPaid: (ids) => (ids?.length ? change(() => api.markShiftsPaid(supabase, ids)) : Promise.resolve({ error: null })),

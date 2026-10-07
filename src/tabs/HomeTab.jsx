@@ -16,6 +16,7 @@ import {
 } from "../lib/finance/home";
 import { formatAmount, formatHours, formatLongDate, formatShortDate } from "../lib/format";
 import { HomeLoading, HomeLoadError, HomeRefreshError, HomeFirstShift, HomeNothingPlanned } from "../components/home/HomeStates";
+import { PendingSummary } from "../components/work/PendingShifts";
 
 function NextShiftCard({ shift, today, clock, onView }) {
   const overnight = isOvernight(shift);
@@ -157,9 +158,10 @@ function ZeroSays({ insight, onAction }) {
  * @param {boolean} [props.retrying]      a retry is running
  * @param {Function} [props.onRetry]      try loading again
  * @param {boolean} [props.offline]
+ * @param {object} [props.pending]       shifts saved offline, waiting to upload (ZC 121)
  * @param {Date} [props.now]           for tests
  */
-export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, status = "ready", refreshError = false, retrying = false, onRetry, offline = false, now }) {
+export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, status = "ready", refreshError = false, retrying = false, onRetry, offline = false, pending = null, now }) {
   const clock = londonClock(now || new Date());
   const today = clock.date;
   const data = useMemo(() => {
@@ -187,11 +189,15 @@ export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShi
       {status === "loading" ? (
         <HomeLoading onAddShift={onAddShift} />
       ) : status === "error" ? (
-        <HomeLoadError offline={offline} retrying={retrying} onRetry={onRetry} />
+        <Stack gap={6}>
+          <PendingSummary pending={pending} offline={offline} onOpen={() => onNavigate("work")} />
+          <HomeLoadError offline={offline} retrying={retrying} onRetry={onRetry} onAddShift={onAddShift} />
+        </Stack>
       ) : (
         <Stack gap={6}>
           {refreshError && !offline && <HomeRefreshError retrying={retrying} onRetry={onRetry} />}
-          {shifts.length === 0 ? (
+          <PendingSummary pending={pending} offline={offline} onOpen={() => onNavigate("work")} />
+          {shifts.length === 0 && !pending?.items?.length ? (
             <HomeFirstShift onAddShift={onAddShift} />
           ) : (
             <>

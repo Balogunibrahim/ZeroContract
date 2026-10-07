@@ -98,7 +98,7 @@ describe("changes", () => {
       expect(r.refreshError).toBeNull();
     }
     expect(api.calls).toEqual([
-      ["create", "u1", form],
+      ["create", "u1", form, expect.stringMatching(/^[0-9a-f-]{36}$/)], // ZC 121: client uuid, so retries can't duplicate
       ["update", "u1", "s1", form],
       ["delete", "s1"],
       ["markPaid", ["a", "b"]],
@@ -138,13 +138,15 @@ describe("components don't know about Supabase", () => {
     expect(app).not.toMatch(/services\/shiftService/);
   });
 
-  it("only the shift data store imports the shift service", () => {
+  it("only the shift data layer imports the shift service", () => {
     const root = new URL("../../", import.meta.url).pathname;
     const files = (dir) => readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
       return statSync(p).isDirectory() ? files(p) : /\.jsx?$/.test(n) ? [p] : [];
     });
     const hits = files(join(root, "src")).filter((p) => /services\/shiftService/.test(readFileSync(p, "utf8"))).map((p) => relative(root, p));
-    expect(hits).toEqual(["src/features/shifts/shiftData.js"]);
+    // ZC 121: the offline sync (wired in useShiftData) and the pending shift
+    // display helper (row mapping only) also use it; still no component does.
+    expect(hits.sort()).toEqual(["src/features/shifts/pendingAsShift.js", "src/features/shifts/shiftData.js", "src/features/shifts/useShiftData.js"]);
   });
 });

@@ -56,9 +56,10 @@ export function shiftToRow(form, userId) {
 async function run(fn, friendly) {
   try {
     const { data, error } = (await fn()) || {};
-    return error ? { data: null, error: friendly, cause: error.message || null } : { data, error: null, cause: null };
+    return error ? { data: null, error: friendly, cause: error.message || null, code: error.code || null } : { data, error: null, cause: null, code: null };
   } catch (e) {
-    return { data: null, error: friendly, cause: e?.message || null };
+    // A thrown error means the request never completed (offline, DNS, CORS).
+    return { data: null, error: friendly, cause: e?.message || null, code: null, network: true };
   }
 }
 
@@ -70,11 +71,26 @@ export async function listShifts(supabase) {
   return { shifts: rows.map(rowToShift), rows, error: null };
 }
 
-/** Add a shift from the form. { row, error } */
-export async function createShift(supabase, userId, form) {
-  const row = shiftToRow(form, userId);
-  const { error, cause } = await run(() => supabase.from(TABLE).insert(row), `Couldn't save your shift. ${NETWORK}`);
-  return { row, error, cause };
+/**
+ * Add a shift from the form. { row, error, cause, code, network }
+ * `id` (ZC 121): a client generated uuid, so a retried save can't create a
+ * second copy; a repeat insert fails with code 23505 (already saved).
+ * Plain insert, never upsert, so an existing shift is never overwritten.
+ */
+export async function createShift(supabase, userId, form, id) {
+  const row = id ? { id, ...shiftToRow(form, userId) } : shiftToRow(form, userId);
+  const { error, cause, code, network } = await run(() => supabase.from(TABLE).insert(row), `Couldn't save your shift. ${NETWORK}`);
+  return { row, error, cause, code, network: !!network };
+}
+
+/** Postgres unique violation: the row with this id already exists. */
+export const ALREADY_SAVED = "23505";
+
+/** Did this failure come from the connection rather than the server refusing it? */
+export function isNetworkFailure(result) {
+  if (!result?.error) return false;
+  if (result.network) return true;
+  return /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(result.cause || "");
 }
 
 /** Save changes to a shift from the form. { row, error } */

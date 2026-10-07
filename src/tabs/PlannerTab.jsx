@@ -12,6 +12,7 @@ import { todayISO } from "../lib/finance/dates";
 import { FILTERS, workSections, weekView } from "../lib/finance/work";
 import { formatAmount, formatHours, formatShortDate } from "../lib/format";
 import { downloadShiftICS } from "../utils/calendar";
+import { PendingShifts } from "../components/work/PendingShifts";
 
 const VIEWS = [
   { id: "list", label: "List" },
@@ -46,7 +47,7 @@ function Section({ id, title, count, children }) {
   );
 }
 
-export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, initialView = "list" }) {
+export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, initialView = "list", pending = null, offline = false }) {
   const weekStart = profile?.settings?.weekStart || "Mon";
   const today = todayISO();
   const [view, setView] = useState(initialView);
@@ -83,6 +84,7 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
       </header>
 
       <Stack gap={5}>
+        <PendingShifts pending={pending} offline={offline} />
         <Cluster justify="space-between" gap={2}>
           <div className="zc-chip-row" role="group" aria-label="View">
             {VIEWS.map((v) => (
@@ -94,7 +96,7 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
           </Button>
         </Cluster>
 
-        {allShifts.length === 0 && view !== "calendar" ? (
+        {allShifts.length === 0 && !pending?.items?.length && view !== "calendar" ? (
           <EmptyState
             icon={<CalendarDays size={26} />}
             title="No shifts yet"
