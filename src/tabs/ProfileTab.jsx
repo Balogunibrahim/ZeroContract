@@ -19,9 +19,10 @@ import {
 } from "../utils/pushNotifications";
 import { attachAutocomplete } from "../utils/mapsUtils";
 import PostcodeLookup from "../components/PostcodeLookup";
+import { Modal as Dialog, Button } from "../components/ui";
 import { COLORS, FONTS, ScreenLabel, cardStyle, formatMoney, LogoMark } from "../theme";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode }) {
   const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
@@ -37,6 +38,27 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   const [pushStatus, setPushStatus] = useState("checking");
   const [pushErr, setPushErr] = useState("");
   const [removing, setRemoving] = useState(null);
+  // ZC 112: "Sign out" ends this device's session only; "Sign out everywhere"
+  // is a separate, confirmed action.
+  const [signOutErr, setSignOutErr] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const [confirmEverywhere, setConfirmEverywhere] = useState(false);
+  const [everywhereErr, setEverywhereErr] = useState("");
+  const [everywhereBusy, setEverywhereBusy] = useState(false);
+  const signOut = async () => {
+    setSignOutErr("");
+    setSigningOut(true);
+    const err = await onLogout?.();
+    setSigningOut(false);
+    if (err) setSignOutErr("Couldn't sign out. Check your connection and try again.");
+  };
+  const signOutEverywhere = async () => {
+    setEverywhereErr("");
+    setEverywhereBusy(true);
+    const err = await onLogoutEverywhere?.();
+    setEverywhereBusy(false);
+    if (err) setEverywhereErr(err);
+  };
   const [wpErr, setWpErr] = useState("");
 
   const removeWorkplace = async (w) => {
@@ -216,24 +238,48 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         )}
       </Section>
 
-      {/* Sign out */}
+      {/* Sign out: this device only (ZC 112) */}
       <button
-        onClick={onLogout}
+        onClick={signOut}
+        disabled={signingOut}
         style={{
           ...cardStyle,
           borderRadius: 18,
           width: "100%",
-          padding: "16px",
+          minHeight: 64,
+          padding: "14px 16px",
           textAlign: "center",
           cursor: "pointer",
-          fontFamily: FONTS.display,
-          fontSize: 16,
-          fontWeight: 700,
-          color: COLORS.danger,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 2,
         }}
       >
-        Sign out
+        <span style={{ fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, color: COLORS.danger }}>{signingOut ? "Signing out…" : "Sign out"}</span>
+        <span style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft }}>Sign out of this device</span>
       </button>
+      {signOutErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "8px 2px 0" }}>{signOutErr}</p>}
+      {onLogoutEverywhere && (
+        <div style={{ textAlign: "center", marginTop: 8 }}>
+          <Button variant="tertiary" onClick={() => { setEverywhereErr(""); setConfirmEverywhere(true); }}>
+            Sign out everywhere
+          </Button>
+        </div>
+      )}
+      <Dialog
+        open={confirmEverywhere}
+        onClose={() => !everywhereBusy && setConfirmEverywhere(false)}
+        title="Sign out everywhere?"
+        description="This signs you out on this device and on every other phone, tablet or computer where you use Zero Contract. Other devices lose access as soon as their current sign in expires, usually within the hour. You'll need to sign in again on each device."
+        footer={
+          <>
+            {everywhereErr && <p className="zc-field__error" role="alert">{everywhereErr}</p>}
+            <Button block size="lg" variant="danger" loading={everywhereBusy} onClick={signOutEverywhere}>Sign out everywhere</Button>
+            <Button block variant="tertiary" onClick={() => setConfirmEverywhere(false)} disabled={everywhereBusy}>Cancel</Button>
+          </>
+        }
+      />
 
       <div style={{ textAlign: "center", marginTop: 14 }}>
         <button onClick={onShowPrivacy} style={{ border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontSize: 12.5, textDecoration: "underline", cursor: "pointer" }}>

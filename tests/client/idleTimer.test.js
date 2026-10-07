@@ -100,9 +100,8 @@ describe("App wiring", () => {
   });
 
   it("automatic and warning sign outs end only this device's session", () => {
-    expect(app).toMatch(/onExpire: \(\) => \{[^}]*signOut\(\{ scope: "local" \}\)/);
-    expect(app).toMatch(/Sign out now/);
-    expect(app).toMatch(/onClick=\{\(\) => supabase\.auth\.signOut\(\{ scope: "local" \}\)\}>Sign out now/);
+    expect(app).toMatch(/onExpire: \(\) => \{[^}]*signOutThisDevice\(supabase\)/);
+    expect(app).toMatch(/onClick=\{\(\) => signOutThisDevice\(supabase\)\}>Sign out now/);
   });
 
   it("pauses on hidden and resumes on visible", () => {

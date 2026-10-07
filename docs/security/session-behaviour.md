@@ -16,10 +16,11 @@ Reviewed 7 October 2026.
 | Coming back to the app | A fresh 30 minute idle count starts. No sign out on return. |
 | 30 minutes on screen with no activity | Warning at 29 minutes, then sign out of this device only (`scope: "local"`). |
 | "Sign out now" on the warning | This device only. |
-| "Sign out" in Settings | Unchanged (all devices). |
+| "Sign out" in Settings ("Sign out of this device") | This device only. |
+| "Sign out everywhere" in Settings | Separate action with a confirmation. Ends every session for the user (`scope: "global"`); other devices lose access when their current sign in token expires. Needs a connection; on failure nothing is signed out and the dialog says so. |
 | Session refresh | Unchanged: Supabase keeps the session and refreshes it automatically. |
 
-Logic: `src/lib/idleTimer.js`, wired in `src/App.jsx`. Tests: `tests/client/idleTimer.test.js`.
+Logic: `src/lib/idleTimer.js` and `src/services/authService.js` (every sign out passes its scope explicitly; no code relies on the global default), wired in `src/App.jsx` and `src/tabs/ProfileTab.jsx`. Tests: `tests/client/idleTimer.test.js`, `tests/client/signOut.test.jsx`.
 
 ## Reauthentication for sensitive actions
 

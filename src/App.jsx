@@ -25,6 +25,7 @@ import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { createIdleTimer } from "./lib/idleTimer";
+import { signOutThisDevice, signOutEverywhere } from "./services/authService";
 import { applyTheme, setCurrency } from "./theme";
 
 function Spinner() {
@@ -150,7 +151,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
     const idle = createIdleTimer({
       onWarn: () => setIdleWarning(true),
       onActive: () => setIdleWarning(false),
-      onExpire: () => { setIdleWarning(false); supabase.auth.signOut({ scope: "local" }); },
+      onExpire: () => { setIdleWarning(false); signOutThisDevice(supabase); },
     });
     resetIdle.current = () => idle.activity();
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "click"];
@@ -564,7 +565,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onSaveWorkplace={saveWorkplace}
           onDeleteWorkplace={deleteWorkplace}
           onShowPrivacy={onShowPrivacy}
-          onLogout={() => supabase.auth.signOut()}
+          onLogout={() => signOutThisDevice(supabase)}
+          onLogoutEverywhere={() => signOutEverywhere(supabase)}
           onUpgrade={() => openPaywall("Unlock unlimited Zero and the payslip checker.")}
           onManageBilling={manageBilling}
         />
@@ -628,7 +630,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
         footer={
           <>
             <Button block size="lg" onClick={() => resetIdle.current()}>Stay signed in</Button>
-            <Button block variant="tertiary" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out now</Button>
+            <Button block variant="tertiary" onClick={() => signOutThisDevice(supabase)}>Sign out now</Button>
           </>
         }
       />
