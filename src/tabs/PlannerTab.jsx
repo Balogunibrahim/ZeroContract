@@ -57,6 +57,13 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
   const [weekOffset, setWeekOffset] = useState(0);
   const [showTimesheet, setShowTimesheet] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false); // ZC 131: busy until the shift is gone
+  const confirmDeleteNow = async () => {
+    setDeleting(true);
+    await onDelete(confirmDelete.id);
+    setDeleting(false);
+    setConfirmDelete(null);
+  };
 
   const allShifts = useMemo(() => [...future, ...past], [future, past]);
   const sections = useMemo(() => workSections(allShifts, today, { filter, query, completedLimit }), [allShifts, today, filter, query, completedLimit]);
@@ -217,15 +224,15 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
 
       <Modal
         open={!!confirmDelete}
-        onClose={() => setConfirmDelete(null)}
+        onClose={() => !deleting && setConfirmDelete(null)}
         title="Delete this shift?"
         description={confirmDelete?.date
           ? `${formatShortDate(confirmDelete.date)}${confirmDelete.employer ? `, ${confirmDelete.employer}` : ""}${confirmDelete.start ? `, ${confirmDelete.start}–${confirmDelete.end}` : ""}. This can't be undone.`
           : "This can't be undone."}
         footer={
           <>
-            <Button block variant="danger" onClick={() => { onDelete(confirmDelete.id); setConfirmDelete(null); }}>Delete shift</Button>
-            <Button block variant="tertiary" onClick={() => setConfirmDelete(null)}>Keep it</Button>
+            <Button block variant="danger" loading={deleting} onClick={confirmDeleteNow}>{deleting ? "Deleting…" : "Delete shift"}</Button>
+            <Button block variant="tertiary" disabled={deleting} onClick={() => setConfirmDelete(null)}>Keep it</Button>
           </>
         }
       />

@@ -10,8 +10,13 @@ import { supabase } from "../../lib/supabaseClient";
 
 export function useBilling({ refreshProfile, notify }) {
   const [paywall, setPaywall] = useState({ open: false, reason: "" });
+  // ZC 131: opening the Stripe portal takes a moment; show it's happening.
+  // Stays busy on success because the page is about to navigate away.
+  const [billingBusy, setBillingBusy] = useState(false);
 
   const manageBilling = async () => {
+    if (billingBusy) return;
+    setBillingBusy(true);
     try {
       const { data } = await supabase.functions.invoke("billing-portal", { body: {} });
       if (data?.url) { window.location.href = data.url; return; }
@@ -19,6 +24,7 @@ export function useBilling({ refreshProfile, notify }) {
     } catch {
       notify("Couldn't open billing right now.", 5000);
     }
+    setBillingBusy(false);
   };
 
   // Runs once on mount; useEffectEvent gives it the latest callbacks.
@@ -31,6 +37,7 @@ export function useBilling({ refreshProfile, notify }) {
     window.history.replaceState(null, "", window.location.pathname);
     if (result !== "success") return;
     let tries = 0;
+    notifyAfterCheckout("Payment received. Confirming your Zero+…");
     const poll = async () => {
       tries += 1;
       const p = await refreshAfterCheckout();
@@ -50,5 +57,6 @@ export function useBilling({ refreshProfile, notify }) {
     openPaywall: (reason) => setPaywall({ open: true, reason: reason || "" }),
     closePaywall: () => setPaywall({ open: false, reason: "" }),
     manageBilling,
+    billingBusy,
   };
 }

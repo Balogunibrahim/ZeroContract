@@ -306,6 +306,16 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-skeleton--text { height: 0.9em; border-radius: var(--zc-radius-xs); }
 .zc-skeleton--circle { border-radius: 50%; }
 .zc-skeleton--on-hero { background: rgba(255, 255, 255, 0.12); }
+/* Text shaped placeholders (ZC 131): real markup and sample text, made
+   invisible, so a loading layout is exactly the size of the loaded one. */
+.zc-skel-text, .zc-skel-text * { color: transparent !important; }
+.zc-skel-text {
+  background: var(--zc-color-skeleton); border-radius: var(--zc-radius-xs);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  user-select: none; animation: zc-pulse 1.4s ease-in-out infinite;
+}
+.zc-skel-block { display: block; border-radius: var(--zc-radius-control); background: var(--zc-color-skeleton); animation: zc-pulse 1.4s ease-in-out infinite; }
+.zc-card--hero .zc-skel-text, .zc-skel-block--on-hero { background: rgba(255, 255, 255, 0.12); }
 
 /* ---- State cards (ZC 041) --------------------------------------------------- */
 .zc-card--warning { background: var(--zc-color-warning-bg); border-color: transparent; }
@@ -329,6 +339,8 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   animation: zc-rotate 0.8s linear infinite;
 }
 .zc-loading-screen { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--zc-space-4); background: var(--zc-color-bg); }
+/* ZC 131: a spinner only after 300ms, so quick loads don't flash one. */
+.zc-loading-screen > *, .zc-delayed-in { animation: zc-fade-in var(--zc-duration-base) var(--zc-ease) 300ms both; }
 
 /* ---- Layout ----------------------------------------------------------------- */
 .zc-page {
@@ -662,7 +674,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 @keyframes zc-rotate { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .zc-overlay, .zc-dialog, .zc-dialog--sheet, .zc-toast { animation: none; }
-  .zc-skeleton { animation: none; }
+  .zc-skeleton, .zc-skel-text, .zc-skel-block { animation: none; }
   .zc-spinner-ui { animation-duration: 2.4s; }
   .zc-btn:active:not(:disabled) { transform: none; }
 }

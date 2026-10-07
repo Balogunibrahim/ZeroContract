@@ -23,7 +23,7 @@ import { Modal as Dialog, Button, Page } from "../components/ui";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0 }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false }) {
   const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
@@ -217,8 +217,8 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           <Row
             icon={CreditCard}
             title="Zero+ · active"
-            subtitle="Manage or cancel your subscription"
-            onClick={() => onManageBilling && onManageBilling()}
+            subtitle={billingBusy ? "Opening billing…" : "Manage or cancel your subscription"}
+            onClick={() => !billingBusy && onManageBilling && onManageBilling()}
             right={<ChevronRight size={18} color={COLORS.label} />}
             first
           />

@@ -194,6 +194,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onLogoutEverywhere={() => signOutEverywhere(supabase)}
           onUpgrade={() => billing.openPaywall("Unlock unlimited Zero and the payslip checker.")}
           onManageBilling={billing.manageBilling}
+          billingBusy={billing.billingBusy}
           pendingCount={shiftData.pending.items.length}
         />
       )}
