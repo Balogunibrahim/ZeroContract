@@ -22,7 +22,7 @@ import Landing from "./components/Landing";
 import { enrichShifts, summariseShifts } from "./lib/finance/shifts";
 import { todayISO } from "./lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
-import { saveProfileUpdates, newProfileRow } from "./services/profileService";
+import { saveProfileUpdates, getProfile, createProfile, profileFieldsFromUser } from "./services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { createIdleTimer } from "./lib/idleTimer";
 import { newId } from "./lib/ids";
@@ -181,46 +181,21 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // No React state changes here; applyLoad() puts the result on screen.
   const fetchAll = async () => {
     try {
-      const [list, { data: profileData }] = await Promise.all([
-        listShifts(supabase),
-        supabase.from("profiles").select("*").eq("id", session.user.id).single(),
-      ]);
+      const [list, current] = await Promise.all([listShifts(supabase), getProfile(supabase, session.user.id)]);
       if (list.error) throw new Error(list.error);
+      if (current.error) throw new Error(current.error); // don't create a duplicate profile on a failed read
       const mapped = list.shifts;
       const shiftsData = list.rows;
 
-      let loadedProfile = profileData || null;
-      if (!profileData) {
-        // Build the profile either from the pending signup form (email signup)
-        // or from provider metadata (Google / Apple / Facebook sign-in).
-        const pending = sessionStorage.getItem("zc_pending_profile");
-        let fields;
-        if (pending) {
-          fields = JSON.parse(pending);
-        } else {
-          const meta = session.user.user_metadata || {};
-          const fullName = (meta.full_name || meta.name || "").trim();
-          const parts = fullName ? fullName.split(/\s+/) : [];
-          const first = parts.shift() || (session.user.email ? session.user.email.split("@")[0] : "there");
-          fields = {
-            first_name: first,
-            last_name: parts.join(" "),
-            profession: "",
-            tax_region: "rest_of_uk",
-          };
-        }
-        const { data: newProfile } = await supabase
-          .from("profiles")
-          .insert({
-            id: session.user.id,
-            ...fields,
-            privacy_consent: true,
-            privacy_consent_at: new Date().toISOString(),
-          })
-          .select()
-          .single();
-        if (newProfile) {
-          loadedProfile = newProfile;
+      let loadedProfile = current.profile;
+      if (!loadedProfile) {
+        // First sign in: create the profile from the pending sign up form
+        // (email sign up) or the sign in provider's details.
+        let pending = null;
+        try { pending = JSON.parse(sessionStorage.getItem("zc_pending_profile") || "null"); } catch { pending = null; }
+        const created = await createProfile(supabase, session.user.id, profileFieldsFromUser(session.user, pending));
+        if (created.profile) {
+          loadedProfile = created.profile;
           sessionStorage.removeItem("zc_pending_profile");
         }
       }
@@ -273,7 +248,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   };
 
   const refreshProfile = async () => {
-    const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
+    const { profile: data } = await getProfile(supabase, session.user.id);
     if (data) setProfile(data);
     return data;
   };
@@ -399,29 +374,10 @@ function MainApp({ session, onShowPrivacy, offline }) {
       return null;
     }
 
-    // No row existed yet — create one with the required fields, then the updates.
-    const meta = session.user.user_metadata || {};
-    const fullName = (meta.full_name || meta.name || "").trim();
-    const first = (fullName.split(/\s+/)[0]) || (session.user.email ? session.user.email.split("@")[0] : "there");
-    const { data: created, error: insErr } = await supabase
-      .from("profiles")
-      .insert(
-        newProfileRow(
-          session.user.id,
-          {
-            first_name: first,
-            last_name: "",
-            profession: "",
-            privacy_consent: true,
-            privacy_consent_at: new Date().toISOString(),
-          },
-          updates
-        )
-      )
-      .select()
-      .single();
-    if (created) setProfile(created);
-    return insErr ? insErr.message : null;
+    // No row existed yet: create one with the starting fields, then the updates.
+    const created = await createProfile(supabase, session.user.id, profileFieldsFromUser(session.user), updates);
+    if (created.profile) setProfile(created.profile);
+    return created.error;
   };
 
   const employers = profile?.settings?.employers || NO_EMPLOYERS;
