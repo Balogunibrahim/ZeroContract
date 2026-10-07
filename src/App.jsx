@@ -7,6 +7,7 @@ import ResetPassword from "./components/ResetPassword";
 import AppShell from "./components/layout/AppShell";
 import { resolveScreen, documentTitle } from "./app/navigation";
 import AddShiftForm from "./components/AddShiftForm";
+import ShiftDetails from "./components/work/ShiftDetails";
 import HomeTab from "./tabs/HomeTab";
 import PlannerTab from "./tabs/PlannerTab";
 import MoneyTab from "./tabs/MoneyTab";
@@ -114,6 +115,9 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingShift, setEditingShift] = useState(null);
+  // ZC 061: the shift whose details sheet is open (by id, so it refreshes after saves).
+  const [detailId, setDetailId] = useState(null);
+  const [detailBusy, setDetailBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -318,9 +322,11 @@ function MainApp({ session, onShowPrivacy, offline }) {
     setShowForm(true);
   };
   const openEditShift = (s) => {
+    setDetailId(null);
     setEditingShift(s);
     setShowForm(true);
   };
+  const openShiftDetails = (s) => setDetailId(s.id);
   const closeForm = () => {
     setShowForm(false);
     resetFormState();
@@ -438,6 +444,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const today = todayISO();
   // All money maths lives in src/lib/finance (pure, tested functions).
   const enriched = useMemo(() => enrichShifts(shifts), [shifts]);
+  const detailShift = detailId == null ? null : enriched.find((s) => s.id === detailId) || null;
   const {
     past, future, totalEarned, totalUnpaid, nextPayday,
     allEarnings, totalTravelCost, totalHours,
@@ -492,12 +499,12 @@ function MainApp({ session, onShowPrivacy, offline }) {
           shifts={enriched}
           weekStart={profile?.settings?.weekStart || "Mon"}
           onAddShift={openAddShift}
-          onViewShift={openEditShift}
+          onViewShift={openShiftDetails}
           onNavigate={go}
         />
       )}
       {activeTab === "work" && (
-        <PlannerTab future={future} past={past} onEdit={openEditShift} onDelete={handleDelete} onTogglePaid={togglePaid} employers={employerOptions} profile={profile} onAddShift={openAddShift} />
+        <PlannerTab future={future} past={past} onEdit={openShiftDetails} onDelete={handleDelete} onTogglePaid={togglePaid} employers={employerOptions} profile={profile} onAddShift={openAddShift} />
       )}
       {activeTab === "zero" && (
         <ZeroTab
@@ -564,6 +571,18 @@ function MainApp({ session, onShowPrivacy, offline }) {
         <ToastRegion>
           <Toast tone={upgradeToast.startsWith("Couldn't") ? "danger" : "success"} onClose={() => setUpgradeToast("")}>{upgradeToast}</Toast>
         </ToastRegion>
+      )}
+
+      {detailShift && (
+        <ShiftDetails
+          shift={detailShift}
+          today={today}
+          busy={detailBusy}
+          onClose={() => setDetailId(null)}
+          onEdit={openEditShift}
+          onTogglePaid={async (s) => { setDetailBusy(true); await togglePaid(s); setDetailBusy(false); }}
+          onDelete={async (s) => { setDetailId(null); await handleDelete(s.id); }}
+        />
       )}
 
       {showForm && (
