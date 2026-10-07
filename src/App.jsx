@@ -385,6 +385,19 @@ function MainApp({ session, onShowPrivacy, offline }) {
     } catch (err) {}
   };
 
+  // ZC 082: mark the shifts a matching payslip covers as paid, in one update.
+  const markShiftsPaid = async (ids) => {
+    if (!ids?.length) return true;
+    try {
+      const { error } = await supabase.from("shifts").update({ paid: true }).in("id", ids);
+      if (error) return false;
+      await loadAll();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const togglePaid = async (s) => {
     try {
       await supabase.from("shifts").update({ paid: !s.paid }).eq("id", s.id);
@@ -530,6 +543,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           travelShiftCount={shiftsWithTravel.length}
           onOpenTravel={() => go("travel")}
           onReviewUnpaid={() => go("work")}
+          onMarkShiftsPaid={markShiftsPaid}
         />
       )}
       {activeTab === "travel" && (

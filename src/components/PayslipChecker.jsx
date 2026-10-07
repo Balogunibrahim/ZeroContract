@@ -11,12 +11,13 @@ import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { shiftsForPeriod, paydaysFor, defaultPayPeriod, describePeriod } from "../lib/finance/payslip";
 import { checkPayslip } from "../lib/finance/discrepancy";
+import { payrollMessage } from "../lib/payslipMessage";
 import { todayISO } from "../lib/finance/dates";
 import {
   validatePayslipFile, uploadErrorMessage, canRetry, blankReview, reviewFromFields, filledCount,
   matchEmployer, reviewErrors, fileToBase64, withTimeout,
 } from "../lib/payslipUpload";
-import { Sheet, Button, Select, DateInput, MoneyInput, Input, Stack, Cluster, Spinner, StatusChip } from "./ui";
+import { Sheet, Button, Select, DateInput, MoneyInput, Input, Stack, Cluster, Spinner, StatusChip, Badge } from "./ui";
 import { formatAmount, formatHours, formatShortDate } from "../lib/format";
 
 function Disclosure({ title, summary, children, defaultOpen = false }) {
@@ -34,7 +35,7 @@ function Disclosure({ title, summary, children, defaultOpen = false }) {
   );
 }
 
-export default function PayslipChecker({ shifts, employers, profile, onClose, initialStep = "start", initialReview = null }) {
+export default function PayslipChecker({ shifts, employers, profile, onClose, onMarkPaid, initialStep = "start", initialReview = null }) {
   const names = (employers || []).map((e) => e.name);
   const [step, setStep] = useState(initialStep);
   const [error, setError] = useState(null); // { message, retry }
@@ -122,10 +123,18 @@ export default function PayslipChecker({ shifts, employers, profile, onClose, in
   const check = checkPayslip({ matched, payslip: review, period, allShifts: shifts, profile });
   const result = { expectedHours: check.recorded.hours, expectedGross: check.recorded.gross, paid: check.checks.gross.payslip || 0 };
 
-  const draft = () =>
-    `Hi,\n\nI've checked ${period.type === "payday" ? periodLabel : `my pay for ${periodLabel}`}. I recorded ${matched.length} shift${matched.length === 1 ? "" : "s"} totalling ${result.expectedHours.toFixed(1)} hours, which I make ${formatAmount(result.expectedGross)} gross, and the payslip shows ${formatAmount(result.paid)}.\n\nCould you take a look and let me know if I've missed something? Thanks,\n${profile?.first_name || ""}`.trim();
-  const copyDraft = async () => {
-    try { await navigator.clipboard.writeText(draft()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }
+  const message = payrollMessage({ check, periodLabel, name: profile?.first_name || "" });
+  const copyMessage = async () => {
+    try { await navigator.clipboard.writeText(message); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }
+  };
+  const [marking, setMarking] = useState(false);
+  const [marked, setMarked] = useState(false);
+  const markPaid = async () => {
+    if (!onMarkPaid) return;
+    setMarking(true);
+    const ok = await onMarkPaid(matched.filter((s) => !s.paid).map((s) => s.id));
+    setMarking(false);
+    if (ok !== false) setMarked(true);
   };
 
   const noEmployers = names.length === 0;
@@ -241,67 +250,143 @@ export default function PayslipChecker({ shifts, employers, profile, onClose, in
           </div>
         </Stack>
       ) : (
-        <PayslipResult check={check} employer={employer} periodLabel={periodLabel} copied={copied} onCopy={copyDraft} />
+        <PayslipResult
+          check={check} matched={matched} employer={employer} periodLabel={periodLabel}
+          message={message} copied={copied} onCopy={copyMessage}
+          canMarkPaid={!!onMarkPaid} marking={marking} marked={marked} onMarkPaid={markPaid}
+          onEdit={() => setStep("review")}
+        />
       )}
     </Sheet>
   );
 }
 
-function PayslipResult({ check, employer, periodLabel, copied, onCopy }) {
+const RESULT_COPY = {
+  matched: { tone: "success", title: () => "This payslip matches your recorded shifts" },
+  partial: { tone: "warning", title: (g) => (g.status === "match" ? "The pay matches, but the hours are different" : "The hours match, but the pay is different") },
+  difference: { tone: "warning", title: () => "This payslip does not match the earnings recorded in Zero" },
+};
+
+/** One compared figure: recorded, payslip and the difference with its size. */
+function CompareRow({ label, recorded, payslip, diff, pctDiff, status, format, note, recordedLabel = "Recorded" }) {
+  const word = status === "match" ? "Matches" : status === "differ" ? "Differs" : status === "info" ? "For information" : "Not on payslip";
+  const tone = status === "match" ? "success" : status === "differ" ? "warning" : "neutral";
+  return (
+    <li className="zc-compare__row">
+      <div className="zc-compare__head">
+        <span className="zc-compare__label">{label}</span>
+        <Badge tone={tone}>{word}</Badge>
+      </div>
+      <div className="zc-compare__values zc-num">
+        <span><span className="zc-compare__k">{recordedLabel}</span>{recorded === null ? "—" : format(recorded)}</span>
+        <span><span className="zc-compare__k">Payslip</span>{payslip === null ? "—" : format(payslip)}</span>
+        <span>
+          <span className="zc-compare__k">Difference</span>
+          {diff === null ? "—" : Math.abs(diff) < 0.005 ? "None" : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${format(Math.abs(diff))}${pctDiff !== null && pctDiff !== undefined && diff !== 0 ? ` (${pctDiff > 0 ? "+" : "−"}${Math.abs(pctDiff)}%)` : ""}`}
+        </span>
+      </div>
+      {note && <p className="zc-compare__note">{note}</p>}
+    </li>
+  );
+}
+
+function PayslipResult({ check, matched, employer, periodLabel, message, copied, onCopy, canMarkPaid, marking, marked, onMarkPaid, onEdit }) {
   const { result, checks, reasons, action } = check;
   const g = checks.gross;
   const h = checks.hours;
+  const r = checks.rate;
+  const d = checks.deductions;
+  const unpaid = matched.filter((s) => !s.paid).length;
+
   if (result === "unverifiable") {
     return (
-      <Stack gap={3}>
+      <Stack gap={4}>
         <div><StatusChip status="unverifiable" /></div>
-        <p style={{ margin: 0 }}>
-          {check.recorded.shiftCount === 0
-            ? `No ${employer} shifts are recorded for ${periodLabel}, so there's nothing to compare this payslip with.`
-            : "Enter the payslip's gross pay to compare it with your recorded shifts."}
+        <p style={{ margin: 0, fontWeight: 600 }}>
+          {check.recorded.shiftCount === 0 ? `No ${employer} shifts are recorded for ${periodLabel}.` : "The payslip's gross pay hasn't been entered."}
         </p>
-        <p className="zc-text-muted" style={{ margin: 0 }}>{action.text}</p>
+        <div className="zc-next">
+          <p className="zc-field__label" style={{ margin: 0 }}>Recommended next step</p>
+          <p style={{ margin: 0 }}>{action.text}</p>
+          <Button variant="outline" onClick={onEdit}>{check.recorded.shiftCount === 0 ? "Change the pay period" : "Enter the figures"}</Button>
+        </div>
       </Stack>
     );
   }
-  const amount = g.diff !== null ? formatAmount(Math.abs(g.diff)) : "";
-  const direction = g.diff < 0 ? "less" : "more";
-  const verdict =
-    result === "matched" ? { tone: "success", Icon: Check, title: "Matches your recorded shifts", detail: "The gross pay is within £1 of what you recorded" + (h.status === "match" ? ", and the hours match." : ".") }
-      : result === "partial"
-        ? g.status === "match"
-          ? { tone: "info", Icon: AlertTriangle, title: "The pay matches, the hours don't", detail: `The payslip shows ${formatHours(h.payslip)} against ${formatHours(h.recorded)} recorded.` }
-          : { tone: "warning", Icon: AlertTriangle, title: `${amount} ${direction} than recorded, for the same hours`, detail: "This payslip does not match the earnings recorded in Zero." }
-        : { tone: g.diff < 0 ? "warning" : "info", Icon: AlertTriangle, title: `${amount} ${direction} than your recorded shifts`, detail: "This payslip does not match the earnings recorded in Zero." };
+
+  const copy = RESULT_COPY[result];
+  const magnitude = g.status === "differ"
+    ? `${formatAmount(Math.abs(g.diff))} ${g.diff < 0 ? "less" : "more"} than the ${formatAmount(g.recorded)} you recorded${g.pct !== null ? ` (${Math.abs(g.pct)}%)` : ""}.`
+    : h.status === "differ"
+      ? `${formatHours(Math.abs(h.diff))} ${h.diff < 0 ? "fewer" : "more"} hours than the ${formatHours(h.recorded)} you recorded.`
+      : `Gross pay is within £1 of what you recorded${h.status === "match" ? " and the hours match" : ""}.`;
+
   return (
-    <Stack gap={4}>
-      <div><StatusChip status={result} /></div>
-      <div className={`zc-notice zc-notice--${verdict.tone}`} role="status">
-        <verdict.Icon size={20} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />
+    <Stack gap={5}>
+      <div className={`zc-notice zc-notice--${copy.tone}`} role="status">
+        {result === "matched" ? <Check size={20} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} /> : <AlertTriangle size={20} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />}
         <div>
-          <p style={{ margin: 0, fontWeight: 600 }}>{verdict.title}</p>
-          <p style={{ margin: "4px 0 0" }}>{verdict.detail}</p>
+          <StatusChip status={result} />
+          <p style={{ margin: "var(--zc-space-2) 0 0", fontWeight: 600 }}>{copy.title(g)}</p>
+          <p style={{ margin: "4px 0 0" }} className="zc-num">{magnitude}</p>
         </div>
       </div>
-      <dl className="zc-facts">
-        <div className="zc-facts__row"><dt>Recorded gross</dt><dd className="zc-num">{formatAmount(g.recorded)}</dd></div>
-        <div className="zc-facts__row"><dt>Payslip gross</dt><dd className="zc-num">{formatAmount(g.payslip)}</dd></div>
-        <div className="zc-facts__row"><dt>Recorded hours</dt><dd className="zc-num">{formatHours(h.recorded)}</dd></div>
-        {h.payslip !== null && <div className="zc-facts__row"><dt>Payslip hours</dt><dd className="zc-num">{formatHours(h.payslip)}</dd></div>}
-      </dl>
+
+      <section aria-labelledby="payslip-compare">
+        <h3 className="zc-field__label" id="payslip-compare" style={{ margin: "0 0 var(--zc-space-2)" }}>Recorded in Zero and on the payslip</h3>
+        <ul className="zc-compare">
+          <CompareRow label="Gross pay" recorded={g.recorded} payslip={g.payslip} diff={g.diff} pctDiff={g.pct} status={g.status} format={formatAmount} />
+          <CompareRow label="Hours" recorded={h.recorded} payslip={h.payslip} diff={h.diff} pctDiff={h.pct} status={h.status} format={formatHours}
+            note={h.status === "missing" ? "Add the hours from the payslip to compare them." : null} />
+          {r.payslip !== null && (
+            <CompareRow label="Hourly rate" recorded={r.recorded} payslip={r.payslip} diff={r.diff} status={r.status} format={(v) => `${formatAmount(v)}/h`} />
+          )}
+          {(d.payslip !== null || d.recorded !== null) && (
+            <CompareRow label="Tax, NI and pension" recordedLabel="Zero estimate" recorded={d.recorded} payslip={d.payslip} diff={d.diff} status="info" format={formatAmount}
+              note="Zero's figure is an estimate (this period's share of your tax year estimate), so it doesn't affect the result." />
+          )}
+        </ul>
+        {check.otherDeductions !== null && (
+          <p className="zc-compare__note">Net pay is {formatAmount(Math.abs(check.otherDeductions))} {check.otherDeductions > 0 ? "lower" : "higher"} than gross minus the listed deductions, so the payslip may show other deductions or additions.</p>
+        )}
+      </section>
+
       {reasons.length > 0 && (
-        <div>
-          <p className="zc-field__label" style={{ margin: "0 0 var(--zc-space-2)" }}>Possible reasons</p>
-          <ul className="zc-reasons">{reasons.map((r) => <li key={r.key}>{r.text}</li>)}</ul>
-        </div>
+        <section aria-labelledby="payslip-reasons">
+          <h3 className="zc-field__label" id="payslip-reasons" style={{ margin: "0 0 var(--zc-space-2)" }}>Possible reasons</h3>
+          <ul className="zc-reasons">{reasons.map((x) => <li key={x.key}>{x.text}</li>)}</ul>
+        </section>
       )}
-      <p style={{ margin: 0 }}><strong>Next step:</strong> {action.text}</p>
-      {g.diff < 0 && g.status === "differ" && (
-        <Button variant="outline" iconLeft={copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} onClick={onCopy}>
-          {copied ? "Message copied" : "Copy a message to your employer"}
-        </Button>
-      )}
-      <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-micro)" }}>Compares the payslip with your recorded shifts. Your employer has the final word.</p>
+
+      <section className="zc-next" aria-labelledby="payslip-next">
+        <h3 className="zc-field__label" id="payslip-next" style={{ margin: 0 }}>Recommended next step</h3>
+        <p style={{ margin: 0 }}>{action.text}</p>
+        {marked && <p className="zc-next__done" role="status"><Check size={18} aria-hidden="true" /> Shifts marked as paid.</p>}
+        {!marked && action.key === "mark_paid" && canMarkPaid && (
+          <Button onClick={onMarkPaid} loading={marking} iconLeft={<Check size={18} aria-hidden="true" />}>Mark {unpaid} shift{unpaid === 1 ? "" : "s"} as paid</Button>
+        )}
+        {message && (
+          <Button variant="outline" iconLeft={copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} onClick={onCopy}>
+            {copied ? "Message copied" : "Copy a message to payroll"}
+          </Button>
+        )}
+      </section>
+
+      <Disclosure title={`Shifts compared (${matched.length})`} summary={periodLabel}>
+        <ul className="zc-owed">
+          {matched.map((s) => (
+            <li key={s.id} className="zc-owed__row">
+              <span className="zc-owed__text">
+                <span className="zc-owed__title">{formatShortDate(s.date)}{s.start && s.end ? ` · ${s.start}–${s.end}` : ""}</span>
+                <span className="zc-text-muted zc-num" style={{ fontSize: "var(--zc-text-small)" }}>{formatHours(s.hours)} · {s.paid ? "marked paid" : "not marked paid"}</span>
+              </span>
+              <span className="zc-num zc-owed__amount">{formatAmount(s.earnings)}</span>
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
+
+      <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-micro)" }}>This compares the payslip with the shifts you recorded. Your employer's payroll has the final word.</p>
     </Stack>
   );
 }

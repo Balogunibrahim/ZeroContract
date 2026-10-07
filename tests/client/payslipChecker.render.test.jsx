@@ -57,30 +57,52 @@ describe("ZC 080: upload, review, compare flow", () => {
   });
 });
 
-describe("ZC 081: results come from the discrepancy engine", () => {
+describe("ZC 081 and ZC 082: results screen", () => {
   const four = enrichShifts([1, 2, 3, 4].map((i) => ({ id: i, date: `2020-09-2${i}`, hours: 8, rate: 12.5, employer: "Tesco", payday: "2020-10-03" })));
-  const show = (review) => text(renderToStaticMarkup(<PayslipChecker shifts={four} employers={employers} profile={{}} onClose={() => {}} initialStep="result" initialReview={review} />));
-  it("matched", () => {
+  const show = (review, extra = {}) =>
+    text(renderToStaticMarkup(<PayslipChecker shifts={four} employers={employers} profile={{ first_name: "B" }} onClose={() => {}} onMarkPaid={async () => true} initialStep="result" initialReview={review} {...extra} />));
+
+  it("matched: says so and offers to mark the shifts paid", () => {
     const t = show({ grossPay: "400", hoursPaid: "32" });
     expect(t).toContain("Matched");
-    expect(t).toContain("Matches your recorded shifts");
-    expect(t).toContain("mark these shifts as paid");
+    expect(t).toContain("This payslip matches your recorded shifts");
+    expect(t).toContain("Mark 4 shifts as paid");
+    expect(t).not.toContain("Copy a message to payroll");
   });
   it("partially matched", () => {
     const t = show({ grossPay: "400", hoursPaid: "30" });
     expect(t).toContain("Partially matched");
-    expect(t).toContain("The pay matches, the hours");
+    expect(t).toContain("The pay matches, but the hours are different");
+    expect(t).toContain("2h fewer hours than the 32h you recorded.");
   });
-  it("difference found, with magnitude, reasons and next step", () => {
-    const t = show({ grossPay: "350", hoursPaid: "28" });
+  it("difference found: recorded and payslip hours and gross, with magnitude", () => {
+    const t = show({ grossPay: "350", hoursPaid: "28", incomeTax: "20", nationalInsurance: "10" });
     expect(t).toContain("Difference found");
-    expect(t).toContain("£50.00 less than your recorded shifts");
-    expect(t).toContain("This payslip does not match the earnings recorded in Zero.");
-    expect(t).toContain("Possible reasons");
-    expect(t).toContain("Next step:");
-    expect(t).toContain("Copy a message to your employer");
+    expect(t).toContain("This payslip does not match the earnings recorded in Zero");
+    expect(t).toContain("£50.00 less than the £400.00 you recorded (12.5%).");
+    expect(t).toMatch(/Gross pay Differs Recorded £400\.00 Payslip £350\.00 Difference −£50\.00 \(−12\.5%\)/);
+    expect(t).toMatch(/Hours Differs Recorded 32h Payslip 28h Difference −4h \(−12\.5%\)/);
+    expect(t).toContain("Tax, NI and pension");
+    expect(t).toContain("affect the result");
+    expect(t).toContain("Zero estimate");
   });
-  it("cannot verify", () => {
-    expect(show({ grossPay: "" })).toContain("Cannot verify");
+  it("possible reasons and a recommended next step", () => {
+    const t = show({ grossPay: "350", hoursPaid: "28" });
+    expect(t).toContain("Possible reasons");
+    expect(t).toContain("Recommended next step");
+    expect(t).toContain("Check your recorded shifts for this period first");
+    expect(t).toContain("Copy a message to payroll");
+  });
+  it("lists the shifts that were compared", () => {
+    expect(show({ grossPay: "350" })).toContain("Shifts compared (4)");
+  });
+  it("copy stays neutral", () => {
+    const all = ["350", "450", "400"].map((g) => show({ grossPay: g, hoursPaid: "30" })).join(" ");
+    expect(all).not.toMatch(/underpaid|owe[sd]?\b|steal|illegal|fault|cheat/i);
+  });
+  it("cannot verify points to the fix", () => {
+    const t = show({ grossPay: "" });
+    expect(t).toContain("Cannot verify");
+    expect(t).toContain("Enter the figures");
   });
 });
