@@ -385,6 +385,15 @@ Semantic labels.
 Adequate contrast.
 Reduced motion support.
 
+ZC 150 — Postcode address search and saved workplaces
+Priority: P1
+Objective: Make returning user shift entry take under 10 seconds by finding addresses by UK postcode and reusing saved workplaces.
+Acceptance:
+Postcode format is validated in any spacing or case.
+Matching addresses are listed and one tap fills the address; manual entry always remains available.
+Workplaces can be saved and picked when adding a shift, reusing travel for that address.
+No database, RLS, finance engine, payslip, Zero AI or privacy policy changes.
+
 EPIC 15 — RELEASE
 
 ZC 140 — Production readiness audit

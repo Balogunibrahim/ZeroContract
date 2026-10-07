@@ -7,6 +7,8 @@ import {
   MapPin,
   Settings as SettingsIcon,
   ChevronRight,
+  Building2,
+  Plus,
 } from "lucide-react";
 import {
   getCurrentSubscriptionStatus,
@@ -16,9 +18,10 @@ import {
   isStandalone,
 } from "../utils/pushNotifications";
 import { attachAutocomplete } from "../utils/mapsUtils";
+import PostcodeLookup from "../components/PostcodeLookup";
 import { COLORS, FONTS, ScreenLabel, cardStyle, formatMoney, LogoMark } from "../theme";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onUpgrade, onManageBilling }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode }) {
   const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
@@ -33,6 +36,16 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   const [modal, setModal] = useState(null); // 'profile' | 'pay' | 'overtime' | 'prefs'
   const [pushStatus, setPushStatus] = useState("checking");
   const [pushErr, setPushErr] = useState("");
+  const [removing, setRemoving] = useState(null);
+  const [wpErr, setWpErr] = useState("");
+
+  const removeWorkplace = async (w) => {
+    setWpErr("");
+    setRemoving(w.id);
+    const err = await onDeleteWorkplace?.(w.id);
+    setRemoving(null);
+    if (err) setWpErr(`Couldn't remove ${w.name}. Try again.`);
+  };
 
   useEffect(() => {
     getCurrentSubscriptionStatus().then(setPushStatus);
@@ -126,6 +139,42 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         <Row icon={Clock} title="Overtime rules" subtitle={otSub} onClick={() => setModal("overtime")} right={<ChevronRight size={18} color={COLORS.label} />} />
       </Section>
 
+      {/* WORKPLACES (ZC 150) */}
+      {onSaveWorkplace && (
+        <Section title="Workplaces">
+          {workplaces.length > 0 && (
+            <ul className="zc-workplace-list" style={{ marginTop: -8 }}>
+              {workplaces.map((w, i) => (
+                <li key={w.id} style={i === 0 ? { borderTop: "none" } : undefined}>
+                  <span className="zc-workplace-list__text">
+                    <span className="zc-workplace-list__name">{w.name}</span>
+                    <span className="zc-workplace-list__address">{w.address}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="zc-btn zc-btn--tertiary zc-btn--sm"
+                    onClick={() => removeWorkplace(w)}
+                    disabled={removing === w.id}
+                    aria-label={`Remove ${w.name}`}
+                  >
+                    <span>{removing === w.id ? "Removing…" : "Remove"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Row
+            icon={workplaces.length ? Plus : Building2}
+            title="Add a workplace"
+            subtitle={workplaces.length ? "Find it by postcode" : "Save where you work to add shifts faster"}
+            onClick={() => setModal("workplace")}
+            right={<ChevronRight size={18} color={COLORS.label} />}
+            first={workplaces.length === 0}
+          />
+        </Section>
+      )}
+      {wpErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "-12px 2px 20px" }}>{wpErr}</p>}
+
       {/* REMINDERS */}
       <Section title="Reminders">
         <Row
@@ -207,8 +256,19 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
       {modal === "profile" && (
         <ProfileEditor
           initial={{ firstName, lastName, profession: profile?.profession || "", homeAddress: profile?.home_address || "" }}
+          lookup={lookupPostcode}
           onClose={() => setModal(null)}
           onSubmit={async (v) => onSave({ first_name: v.firstName.trim(), last_name: v.lastName.trim(), profession: v.profession.trim(), home_address: v.homeAddress.trim() })}
+        />
+      )}
+      {modal === "workplace" && (
+        <WorkplaceEditor
+          lookup={lookupPostcode}
+          onClose={() => setModal(null)}
+          onSubmit={async (v) => {
+            const res = await onSaveWorkplace(v);
+            return res?.error || null;
+          }}
         />
       )}
       {modal === "pay" && (
@@ -353,7 +413,7 @@ function Modal({ title, onClose, children, onSubmit }) {
   };
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(11,61,46,.35)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 560, padding: "22px 20px calc(24px + env(safe-area-inset-bottom,0px))", boxShadow: "0 -12px 40px -12px rgba(11,61,46,.4)" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 560, maxHeight: "92svh", overflowY: "auto", padding: "22px 20px calc(24px + env(safe-area-inset-bottom,0px))", boxShadow: "0 -12px 40px -12px rgba(11,61,46,.4)" }}>
         <h3 style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: 700, color: COLORS.ink, margin: "0 0 16px" }}>{title}</h3>
         {children}
         {err && <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "12px 0 0" }}>{err}</p>}
@@ -386,7 +446,7 @@ function Field({ label, children }) {
 
 // ---------- editors ----------
 
-function ProfileEditor({ initial, onClose, onSubmit }) {
+function ProfileEditor({ initial, onClose, onSubmit, lookup }) {
   const [firstName, setFirstName] = useState(initial.firstName);
   const [lastName, setLastName] = useState(initial.lastName);
   const [profession, setProfession] = useState(initial.profession);
@@ -402,7 +462,39 @@ function ProfileEditor({ initial, onClose, onSubmit }) {
         <Field label="Last name"><input value={lastName} onChange={(e) => setLastName(e.target.value)} style={input} /></Field>
       </div>
       <Field label="Profession"><input value={profession} onChange={(e) => setProfession(e.target.value)} style={input} /></Field>
+      <div style={{ marginBottom: 14 }}>
+        <PostcodeLookup label="Home postcode" idPrefix="zc-home-postcode" lookup={lookup} onSelect={(o) => setHomeAddress(o.address)} onManual={() => addrRef.current?.focus()} />
+      </div>
       <Field label="Home address"><input ref={addrRef} placeholder="Start typing your address..." value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} style={input} /></Field>
+    </Modal>
+  );
+}
+
+function WorkplaceEditor({ onClose, onSubmit, lookup }) {
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [picked, setPicked] = useState(null);
+  const addrRef = useRef(null);
+  useEffect(() => {
+    if (addrRef.current) attachAutocomplete(addrRef.current, (a) => setAddress(a));
+  }, []);
+  const submit = () => {
+    const fromLookup = picked && picked.address === address.trim() ? picked : null;
+    return onSubmit({ name, address, postcode: fromLookup?.postcode, lat: fromLookup?.lat, lng: fromLookup?.lng });
+  };
+  return (
+    <Modal title="Add a workplace" onClose={onClose} onSubmit={submit}>
+      <div style={{ marginBottom: 14 }}>
+        <PostcodeLookup
+          label="Workplace postcode"
+          idPrefix="zc-wp-postcode"
+          lookup={lookup}
+          onSelect={(o) => { setPicked(o); setAddress(o.address); if (!name.trim() && o.name) setName(o.name); }}
+          onManual={() => addrRef.current?.focus()}
+        />
+      </div>
+      <Field label="Address"><input ref={addrRef} placeholder="Start typing the address..." value={address} onChange={(e) => setAddress(e.target.value)} style={input} /></Field>
+      <Field label="Name"><input placeholder="e.g. Tesco Glasgow" value={name} onChange={(e) => setName(e.target.value)} style={input} maxLength={60} /></Field>
     </Modal>
   );
 }

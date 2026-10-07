@@ -4,8 +4,11 @@
 // The live estimate sits beside the primary button so it is visible before
 // saving. Everything optional lives under "More details".
 // Saving still goes through App.jsx handleSave with the same payload shape.
+// ZC 150: saved workplaces show up front as one tap chips; postcode search
+// and "Save as workplace" live in the Workplace section. The shift still
+// stores the address as text, so travel works exactly as before.
 import { useState, useEffect, useRef, useMemo } from "react";
-import { CalendarPlus, ChevronDown, MoonStar, Plus } from "lucide-react";
+import { CalendarPlus, ChevronDown, MapPin, MoonStar, Plus } from "lucide-react";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { downloadShiftICS } from "../utils/calendar";
 import { Sheet, Button, Input, MoneyInput, Select, DateInput, TimeInput, Textarea, MoneyDisplay } from "./ui";
@@ -16,6 +19,8 @@ import {
   recentEmployers, initialNewShift, formFromShift, applyEmployer, quickDates,
 } from "../lib/shiftDefaults";
 import { validateShift, parseMoney, firstInvalid, normaliseForSave } from "../lib/shiftValidation";
+import { applyWorkplace, workplaceForAddress, travelForAddress } from "../lib/workplaces";
+import PostcodeLookup from "./PostcodeLookup";
 
 // Stable ids so a failed save can move focus to the first problem.
 const IDS = { date: "zc-shift-date", start: "zc-shift-start", end: "zc-shift-end", rate: "zc-shift-rate", travelCost: "zc-shift-travel", payday: "zc-shift-payday" };
@@ -68,13 +73,16 @@ export function ShiftEstimate({ hours, rate, travel }) {
   );
 }
 
-export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddress, shifts = [], employers = [], onAddEmployer, onSave, onClose, saving, saveError }) {
+export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddress, shifts = [], employers = [], workplaces = [], autoTravel = true, onAddEmployer, onSaveWorkplace, onSave, onClose, saving, saveError, lookupPostcode }) {
   const today = todayISO();
   const editing = !!editingShift;
   const [form, setForm] = useState(() =>
     editing ? formFromShift(editingShift) : initialNewShift({ shifts, employers, today, lastWorkAddress }),
   );
   const touched = useRef(new Set());
+  // Travel filled by an estimate (not typed): belongs to that address, so a
+  // new address may replace it.
+  const estimated = useRef(new Set());
   const recent = useMemo(() => recentEmployers(shifts, employers, 4), [shifts, employers]);
   const [pickerOpen, setPickerOpen] = useState(() => recent.length === 0 || (editing && !!form.employer && !recent.some((e) => e.name === form.employer)));
   const [moreOpen, setMoreOpen] = useState(editing);
@@ -94,6 +102,10 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const [empErr, setEmpErr] = useState("");
   const [empBusy, setEmpBusy] = useState(false);
   const workAddressRef = useRef(null);
+  // The last postcode match picked, so "Save as workplace" can keep its
+  // name, postcode and coordinates.
+  const [picked, setPicked] = useState(null);
+  const [wpForm, setWpForm] = useState(null); // { name, error, busy } while saving a workplace
 
   useEffect(() => {
     if (!focusTarget) return;
@@ -108,6 +120,37 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const set = (patch) => {
     Object.keys(patch).forEach((k) => touched.current.add(k));
     setForm((f) => ({ ...f, ...patch }));
+  };
+
+  // Put an address on the shift (saved workplace or postcode match). Travel
+  // comes from the last shift at that address, or is cleared.
+  const pickAddress = (place) => {
+    touched.current.add("workAddress");
+    for (const f of estimated.current) touched.current.delete(f);
+    estimated.current.clear();
+    const next = applyWorkplace(form, place, { shifts, touched: touched.current });
+    setForm(next);
+    setWpForm(null);
+    // New address with no travel on record: estimate it straight away when
+    // the user has "Auto estimate journey cost" on (Profile, default on).
+    const known = travelForAddress(place.address, shifts);
+    if (!known && autoTravel && homeAddress && place.address !== form.workAddress && !touched.current.has("travelCost")) {
+      handleEstimate(place.address, next.travelMode);
+    }
+  };
+
+  const saveWorkplace = async () => {
+    const address = form.workAddress.trim();
+    const fromLookup = picked && picked.address === address ? picked : null;
+    setWpForm((w) => ({ ...w, busy: true, error: "" }));
+    let res;
+    try {
+      res = await onSaveWorkplace({ name: wpForm.name, address, postcode: fromLookup?.postcode, lat: fromLookup?.lat, lng: fromLookup?.lng });
+    } catch {
+      res = { error: "Couldn't save that workplace. Try again." };
+    }
+    if (res?.error) setWpForm((w) => ({ ...w, busy: false, error: res.error }));
+    else setWpForm(null);
   };
 
   const chooseEmployer = (name) => {
@@ -139,22 +182,32 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
     setEmpBusy(false);
   };
 
-  const handleEstimate = async () => {
+  const handleEstimate = async (addressArg, modeArg) => {
+    const manual = typeof addressArg !== "string";
+    const address = manual ? form.workAddress.trim() : addressArg;
+    const mode = modeArg || form.travelMode;
+    const mark = (fields) => {
+      // As before ZC 150, an estimate counts as a change the user made, so
+      // switching employer won't wipe it; it can still be replaced by a new address.
+      for (const f of fields) { touched.current.add(f); estimated.current.add(f); }
+    };
     setEstError("");
     setEstInfo("");
     if (!homeAddress) { setEstError("Add your home address in Settings first, then come back here."); return; }
-    if (!form.workAddress.trim()) { setEstError("Type the workplace address first."); return; }
+    if (!address) { setEstError("Type the workplace address first."); return; }
     setEstBusy(true);
     try {
-      const result = await getDistance(homeAddress, form.workAddress.trim(), form.travelMode);
-      const cost = estimateTravelCost(result.distanceKm, form.travelMode, result.fare);
+      const result = await getDistance(homeAddress, address, mode);
+      const cost = estimateTravelCost(result.distanceKm, mode, result.fare);
       if (cost != null) {
-        set({ travelCost: String(cost), distanceKm: result.distanceKm });
-        setEstInfo(form.travelMode === "walking"
+        mark(["travelCost", "distanceKm"]);
+        setForm((f) => ({ ...f, travelCost: String(cost), distanceKm: result.distanceKm }));
+        setEstInfo(mode === "walking"
           ? `${result.distanceKm} km each way, about ${result.durationText} on foot. No travel cost.`
           : `${result.distanceKm} km each way, about ${result.durationText}. Round trip estimate filled in below.`);
       } else {
-        set({ distanceKm: result.distanceKm });
+        mark(["distanceKm"]);
+        setForm((f) => ({ ...f, distanceKm: result.distanceKm }));
         setEstInfo(`${result.distanceKm} km each way, about ${result.durationText}. Google doesn't know the fare here, so type your usual return fare into Travel cost.`);
       }
     } catch (err) {
@@ -194,13 +247,15 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const summary = [
     rate > 0 && `${formatAmount(rate)}/h`,
     travel > 0 && `${formatAmount(travel)} travel`,
-    form.workAddress && "workplace set",
+    form.workAddress && (workplaceForAddress(workplaces, form.workAddress)?.name || "workplace set"),
     form.payday && "payday set",
     form.paid && "paid",
     form.notes && "notes",
   ].filter(Boolean).join(" · ");
 
   const inRecent = recent.some((e) => e.name === form.employer);
+  const currentWorkplace = workplaceForAddress(workplaces, form.workAddress);
+  const canSaveWorkplace = !!onSaveWorkplace && !!form.workAddress.trim() && !currentWorkplace;
   const selectValue = form.employer && !employers.some((e) => e.name === form.employer) ? OTHER : form.employer;
 
   return (
@@ -266,6 +321,26 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
           )}
         </fieldset>
 
+        {/* Saved workplaces: one tap fills the address (ZC 150) */}
+        {workplaces.length > 0 && (
+          <fieldset className="zc-fieldset">
+            <legend className="zc-field__label">Workplace</legend>
+            <div className="zc-chip-row">
+              {workplaces.map((w) => (
+                <Chip key={w.id} pressed={currentWorkplace?.id === w.id} onClick={() => pickAddress(w)}>
+                  {w.name}
+                </Chip>
+              ))}
+            </div>
+            {form.workAddress && (
+              <p className="zc-field__hint" style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+                <MapPin size={13} aria-hidden="true" style={{ marginTop: 2, flex: "0 0 auto" }} />
+                <span>{form.workAddress}</span>
+              </p>
+            )}
+          </fieldset>
+        )}
+
         {/* 2. Date */}
         <fieldset className="zc-fieldset">
           <legend className="zc-field__label">Date</legend>
@@ -330,15 +405,37 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                   hint={form.employer ? `Known rate for ${form.employer}, change it for this shift if needed` : undefined}
                 />
               )}
-              <div className="zc-field">
+              <div className="zc-field zc-workplace-field">
+                <PostcodeLookup
+                  label="Workplace postcode"
+                  idPrefix="zc-work-postcode"
+                  lookup={lookupPostcode}
+                  onSelect={(o) => { setPicked(o); pickAddress({ address: o.address }); }}
+                  onManual={() => workAddressRef.current?.focus()}
+                />
                 <Input
                   ref={workAddressRef}
-                  label="Workplace"
+                  label="Workplace address"
                   optional
                   value={form.workAddress}
                   onChange={(e) => set({ workAddress: e.target.value })}
                   placeholder="Where is the shift?"
+                  hint={currentWorkplace ? `Saved as ${currentWorkplace.name}` : undefined}
                 />
+                {canSaveWorkplace && !wpForm && (
+                  <Button variant="tertiary" onClick={() => setWpForm({ name: picked && picked.address === form.workAddress.trim() && picked.name ? picked.name : form.employer || "", error: "", busy: false })} iconLeft={<Plus size={18} aria-hidden="true" />}>
+                    Save as workplace
+                  </Button>
+                )}
+                {canSaveWorkplace && wpForm && (
+                  <div className="zc-subform">
+                    <Input label="Workplace name" value={wpForm.name} onChange={(e) => setWpForm((w) => ({ ...w, name: e.target.value, error: "" }))} placeholder="Tesco Glasgow" error={wpForm.error || undefined} autoFocus />
+                    <div className="zc-subform__actions">
+                      <Button onClick={saveWorkplace} loading={wpForm.busy}>Save workplace</Button>
+                      <Button variant="tertiary" onClick={() => setWpForm(null)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
                 <fieldset className="zc-fieldset" style={{ marginTop: "var(--zc-space-3)" }}>
                   <legend className="zc-field__label">Getting there</legend>
                   <div className="zc-chip-row">
@@ -347,7 +444,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                     ))}
                   </div>
                 </fieldset>
-                <Button variant="secondary" onClick={handleEstimate} loading={estBusy} style={{ marginTop: "var(--zc-space-3)" }}>
+                <Button variant="secondary" onClick={() => handleEstimate()} loading={estBusy} style={{ marginTop: "var(--zc-space-3)" }}>
                   Estimate travel
                 </Button>
                 {estInfo && <p className="zc-field__hint" role="status">{estInfo}</p>}

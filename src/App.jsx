@@ -23,6 +23,7 @@ import { calcHours, enrichShifts, summariseShifts } from "./lib/finance/shifts";
 import { todayISO } from "./lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "./lib/finance/tax";
 import { saveProfileUpdates, newProfileRow } from "./services/profileService";
+import { workplacesFrom, addWorkplace, removeWorkplace } from "./lib/workplaces";
 import { applyTheme, setCurrency } from "./theme";
 
 function Spinner() {
@@ -450,6 +451,16 @@ function MainApp({ session, onShowPrivacy, offline }) {
   };
 
   const employers = profile?.settings?.employers || [];
+  // Saved workplaces (ZC 150): profiles.settings.workplaces, same settings route.
+  const workplaces = useMemo(() => workplacesFrom(profile?.settings), [profile]);
+  const saveWorkplace = async (input) => {
+    const res = addWorkplace(workplaces, input);
+    if (res.error) return { error: res.error };
+    const err = await saveProfile({ settingsPatch: { workplaces: res.list } });
+    if (err) return { error: "Couldn't save that workplace. Check your connection and try again." };
+    return { workplace: res.workplace };
+  };
+  const deleteWorkplace = async (id) => saveProfile({ settingsPatch: { workplaces: removeWorkplace(workplaces, id) } });
   const addEmployer = async (emp) => {
     const next = [...employers, emp];
     await saveProfile({ settingsPatch: { employers: next } });
@@ -565,6 +576,9 @@ function MainApp({ session, onShowPrivacy, offline }) {
           profile={profile}
           session={session}
           onSave={saveProfile}
+          workplaces={workplaces}
+          onSaveWorkplace={saveWorkplace}
+          onDeleteWorkplace={deleteWorkplace}
           onShowPrivacy={onShowPrivacy}
           onLogout={() => supabase.auth.signOut()}
           onUpgrade={() => openPaywall("Unlock unlimited Zero and the payslip checker.")}
@@ -612,6 +626,9 @@ function MainApp({ session, onShowPrivacy, offline }) {
           shifts={enriched}
           employers={employerOptions}
           onAddEmployer={addEmployer}
+          workplaces={workplaces}
+          onSaveWorkplace={saveWorkplace}
+          autoTravel={profile?.settings?.travelAuto ?? true}
           onSave={handleSave}
           onClose={closeForm}
           saving={saving}
