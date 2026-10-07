@@ -2,6 +2,8 @@ name: CI
 
 # Runs on every push to main and every pull request. Any lint error or
 # warning (ZC 003), failing test (ZC 004) or broken build fails the check.
+# GitHub doesn't currently require this check before merging (no branch
+# protection on main; see docs/ci.md).
 
 on:
   push:
