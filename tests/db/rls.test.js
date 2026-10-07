@@ -177,6 +177,18 @@ describe("ZC 110 hardening specifics", () => {
     db = await freshDb({ extraMigrations: [HARDENING] });
   });
 
+  it("is idempotent: running it again leaves the same 8 policies and grants", async () => {
+    const snapshot = async () => (await db.query(`
+      select c.relname, p.polname, p.polcmd, pg_get_expr(p.polqual, p.polrelid) q, pg_get_expr(p.polwithcheck, p.polrelid) w
+      from pg_policy p join pg_class c on c.oid = p.polrelid
+      where c.relname in ('profiles', 'shifts', 'push_subscriptions') order by 1, 2`)).rows;
+    const before = await snapshot();
+    const { readFileSync } = await import("node:fs");
+    await db.exec(readFileSync(new URL(`../../supabase/migrations/${HARDENING}`, import.meta.url), "utf8"));
+    expect(await snapshot()).toEqual(before);
+    expect(before).toHaveLength(8);
+  });
+
   it("removes anon table privileges on user tables", async () => {
     for (const t of ["profiles", "shifts", "push_subscriptions"]) {
       const { rows } = await db.query("select has_table_privilege('anon', $1, 'select,insert,update,delete') p", [`public.${t}`]);

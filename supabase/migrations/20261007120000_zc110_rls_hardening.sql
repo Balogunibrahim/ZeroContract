@@ -14,8 +14,8 @@
 --      it explicit stops a future edit from silently dropping it.
 --
 -- Rollback: supabase/rollbacks/20261007120000_zc110_rls_hardening.down.sql
-
-begin;
+-- No begin/commit here: the migration runner wraps the whole file in one
+-- transaction, so it applies completely or not at all.
 
 -- profiles
 drop policy if exists "Users can insert their own profile" on public.profiles;
@@ -49,5 +49,3 @@ create policy "Users can manage their own subscriptions" on public.push_subscrip
 
 -- Signed out requests never need these tables.
 revoke all on public.profiles, public.shifts, public.push_subscriptions from anon;
-
-commit;
