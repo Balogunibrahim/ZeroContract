@@ -452,6 +452,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 }
 .zc-chip:hover { border-color: var(--zc-color-text-muted); }
 .zc-chip:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
+.zc-chip--action { border-color: var(--zc-color-accent); color: var(--zc-color-accent-text); font-weight: var(--zc-weight-semibold); }
 .zc-chip[aria-pressed="true"] { background: var(--zc-color-accent); border-color: var(--zc-color-accent); color: var(--zc-color-on-accent); font-weight: var(--zc-weight-semibold); }
 .zc-visually-hidden-label .zc-field__label {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
