@@ -35,7 +35,7 @@ function Disclosure({ title, summary, children, defaultOpen = false }) {
   );
 }
 
-export default function PayslipChecker({ shifts, employers, profile, onClose, onMarkPaid, initialStep = "start", initialReview = null }) {
+export default function PayslipChecker({ shifts, employers, profile, onClose, onMarkPaid, onChecked, initialStep = "start", initialReview = null }) {
   const names = (employers || []).map((e) => e.name);
   const [step, setStep] = useState(initialStep);
   const [error, setError] = useState(null); // { message, retry }
@@ -111,11 +111,7 @@ export default function PayslipChecker({ shifts, employers, profile, onClose, on
     setStep("review");
   };
 
-  const compare = () => {
-    const errs = reviewErrors(review);
-    setReviewErr(errs);
-    if (Object.keys(errs).length === 0) setStep("result");
-  };
+
 
   const periodLabel = describePeriod(period);
   const matched = useMemo(() => shiftsForPeriod(shifts, { employer, period }), [shifts, employer, period]);
@@ -123,6 +119,15 @@ export default function PayslipChecker({ shifts, employers, profile, onClose, on
   const check = checkPayslip({ matched, payslip: review, period, allShifts: shifts, profile });
   const result = { expectedHours: check.recorded.hours, expectedGross: check.recorded.gross, paid: check.checks.gross.payslip || 0 };
 
+  const compare = () => {
+    const errs = reviewErrors(review);
+    setReviewErr(errs);
+    if (Object.keys(errs).length === 0) {
+      setStep("result");
+      // Shared with Zero for this session only (ZC 091); never stored.
+      onChecked?.({ check, periodLabel, checkedOn: todayISO() });
+    }
+  };
   const message = payrollMessage({ check, periodLabel, name: profile?.first_name || "" });
   const copyMessage = async () => {
     try { await navigator.clipboard.writeText(message); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }

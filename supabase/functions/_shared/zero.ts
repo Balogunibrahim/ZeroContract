@@ -6,6 +6,7 @@
 import { json, type AuthUser } from "./http.ts";
 import { FREE_ZERO_LIMIT, monthKeyLondon } from "./entitlement.ts";
 import { systemPrompt, redactSensitive } from "./zeroPolicy.ts";
+import { sanitizeZeroContext } from "./zeroContext.ts";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -104,7 +105,8 @@ export async function handleZeroRequest(req: Request, deps: ZeroDeps): Promise<R
   // Sensitive details never reach the model (ZC 090).
   const clean = redactSensitive(message);
   const chat: ChatMessage[] = [
-    { role: "system", content: systemPrompt(body?.context) },
+    // Only the typed context shape reaches the prompt (ZC 091).
+    { role: "system", content: systemPrompt(sanitizeZeroContext(body?.context)) },
     ...sanitizeHistory(body?.history),
     { role: "user", content: clean.text },
   ];
