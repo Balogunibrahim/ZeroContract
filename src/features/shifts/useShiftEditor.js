@@ -5,6 +5,8 @@ import { newId } from "../../lib/ids";
 
 // A change went through but the list couldn't reload (ZC 014).
 export const REFRESH_ERROR = "Couldn't refresh your shifts. Your change was saved; check your connection.";
+// ZC 121: a new shift saved on the device while offline.
+export const QUEUED = "Saved on this device. It will upload when you're back online.";
 
 export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
   const [showForm, setShowForm] = useState(false);
@@ -39,11 +41,12 @@ export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
     setSaving(true);
     setSaveError("");
     try {
-      const { row, error, refreshError } = editingShift
+      const { row, error, refreshError, queued } = editingShift
         ? await shiftData.update(editingShift.id, form)
         : await shiftData.create(form);
       if (error) throw new Error(error);
-      if (refreshError) notify(REFRESH_ERROR);
+      if (queued) notify(QUEUED);
+      else if (refreshError) notify(REFRESH_ERROR);
 
       // Always remember the employer so it can be reused next time.
       const empName = row.employer;

@@ -101,6 +101,8 @@ export default function PrivacyPolicy({ onClose }) {
 
         <Section title="Cookies and browser storage">
           Zero Contract's own code does not set cookies. When you sign in, your sign in session is kept in your browser's local storage by our authentication library (Supabase), so you can stay signed in on that device. The app also keeps a few short lived items in your browser's session storage, such as the weather forecast and the details you typed while creating your account, which are cleared when the browser session ends.
+          <br /><br />
+          If you add a shift while you're offline, or while the connection drops, the details of that shift (date, times, hourly rate, payday, paid status, notes, employer, workplace address, distance, travel mode and travel cost) are kept temporarily in your browser's IndexedDB storage on that device until they can be uploaded to your account. Once a shift uploads, the copy on your device is deleted. If you sign out first, any shifts that haven't uploaded are deleted from the device and are not saved to your account. Nothing else is kept in this offline storage: not your payslips or payslip check results, your conversations with Zero, payment details or your password.
         </Section>
 
         <Section title="Push notifications">

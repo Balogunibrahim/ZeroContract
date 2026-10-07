@@ -38,7 +38,7 @@ export function ScreenStatus({ status, offline, retrying, onRetry }) {
 export function OfflineBanner() {
   return (
     <div role="status" style={{ background: "var(--zc-color-warning-bg)", color: "var(--zc-color-warning)", padding: "var(--zc-space-3) var(--zc-space-4)", textAlign: "center", fontSize: "var(--zc-text-small)", fontWeight: 600 }}>
-      No internet connection. Changes will sync when you're back online.
+      No internet connection. New shifts are saved on this device and upload when you're back online.
     </div>
   );
 }

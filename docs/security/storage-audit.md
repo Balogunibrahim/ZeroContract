@@ -58,3 +58,13 @@ create policy "Owners delete their payslips" on storage.objects for delete to au
 ```
 
 Files go under `<user id>/...`. The guard tests will fail until they are updated for this, which forces a review.
+
+## Offline shifts (ZC 121)
+
+Shifts created without a connection are kept in IndexedDB (database `zc-offline`, store `pendingShifts`) until they upload.
+
+* Only the shift form's own fields are written (`SHIFT_FIELDS` in `src/lib/offline/pendingShifts.js`); anything else is dropped before storing.
+* Never stored there: payslips or payslip results, Zero conversations, payment details, auth tokens or passwords.
+* The local copy is deleted when the shift uploads, and every pending shift on the device is deleted on any sign out.
+* Uploads use the normal shift insert as the signed in user, so RLS applies unchanged. Each pending shift carries its own uuid, so a retry can't create a duplicate (a repeat insert fails with 23505), and an existing shift is never overwritten.
+* Guards: `tests/client/offlineShifts.test.js` (contents of IndexedDB after a full offline session, which code may use it, clearing on sign out) and `tests/db/offlineSync.test.js` (RLS on client id inserts).

@@ -8,6 +8,10 @@
 // Sign out (ZC 112): calling Supabase signOut with no options signs out
 // EVERY session for the user (its default scope is "global"), so each
 // action passes its scope explicitly.
+//
+// ZC 121: a successful sign out also clears shifts waiting to upload on this
+// device (the auth store does the same on any SIGNED_OUT event).
+import { clearPendingShifts } from "../lib/offline/pendingShifts";
 
 /** Email and password sign in. */
 export function signInWithEmail(supabase, email, password) {
@@ -40,7 +44,9 @@ export function updatePassword(supabase, password) {
  */
 export async function signOutThisDevice(supabase) {
   const { error } = (await supabase.auth.signOut({ scope: "local" })) || {};
-  return error ? error.message || "Couldn't sign out. Try again." : null;
+  if (error) return error.message || "Couldn't sign out. Try again.";
+  await clearPendingShifts();
+  return null;
 }
 
 /**
@@ -52,5 +58,7 @@ export async function signOutThisDevice(supabase) {
  */
 export async function signOutEverywhere(supabase) {
   const { error } = (await supabase.auth.signOut({ scope: "global" })) || {};
-  return error ? "Couldn't sign out of your other devices. Check your connection and try again." : null;
+  if (error) return "Couldn't sign out of your other devices. Check your connection and try again.";
+  await clearPendingShifts();
+  return null;
 }

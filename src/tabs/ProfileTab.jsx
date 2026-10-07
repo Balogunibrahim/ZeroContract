@@ -23,7 +23,7 @@ import { Modal as Dialog, Button, Page } from "../components/ui";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0 }) {
   const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
@@ -235,6 +235,11 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
       </Section>
 
       {/* Sign out: this device only (ZC 112) */}
+      {pendingCount > 0 && (
+        <p role="note" className="zc-card zc-card--warning zc-card--compact" style={{ margin: "0 0 var(--zc-space-3)", fontSize: "var(--zc-text-small)" }}>
+          <strong>{pendingCount} shift{pendingCount === 1 ? " hasn't" : "s haven't"} uploaded yet.</strong> Signing out removes {pendingCount === 1 ? "it" : "them"} from this device. Go online first to keep {pendingCount === 1 ? "it" : "them"}.
+        </p>
+      )}
       <button
         onClick={signOut}
         disabled={signingOut}

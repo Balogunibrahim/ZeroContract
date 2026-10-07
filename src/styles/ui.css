@@ -309,6 +309,12 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 
 /* ---- State cards (ZC 041) --------------------------------------------------- */
 .zc-card--warning { background: var(--zc-color-warning-bg); border-color: transparent; }
+
+/* ---- Pending shifts (ZC 121) ------------------------------------------------ */
+.zc-pending { border-color: var(--zc-color-warning); }
+.zc-pending__list { list-style: none; margin: 0; padding: 0; }
+.zc-pending__item { padding: var(--zc-space-4) 0; border-top: 1px solid var(--zc-color-border); }
+.zc-pending__item:last-child { padding-bottom: 0; }
 .zc-state-icon {
   display: grid; place-items: center; width: 44px; height: 44px;
   border-radius: var(--zc-radius-md);
