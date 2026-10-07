@@ -7,6 +7,7 @@
 // Injected:         SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 
 import { handleZeroRequest } from "../_shared/zero.ts";
+import { ZERO_LLM_OPTIONS } from "../_shared/zeroPolicy.ts";
 import { json } from "../_shared/http.ts";
 import {
   consumeQuestion,
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
       consumeQuestion,
       getUsage,
       llmConfigured,
-      callLLM: (messages) => openaiChat(messages, { temperature: 0.3, max_tokens: 500 }),
+      callLLM: (messages) => openaiChat(messages, { ...ZERO_LLM_OPTIONS }),
     });
   } catch (e) {
     console.error("zero server error", (e as Error)?.message || e);

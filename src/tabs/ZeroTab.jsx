@@ -3,60 +3,18 @@ import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { employerRates } from "../lib/finance/shifts";
+import { localAnswer, ZERO_STARTERS } from "../lib/zeroLocal";
 import { totalsFor } from "../lib/finance/work";
 import { todayISO } from "../lib/finance/dates";
-import { COLORS, FONTS, formatMoney, currencySymbol } from "../theme";
+import { COLORS, FONTS, currencySymbol } from "../theme";
 
 
 // The free allowance (10 a month) is counted and enforced by the zero Edge
 // Function. This screen only displays what the server reports.
 const UPGRADE_TEXT = "You've used your 10 free questions this month. Go Zero+ for unlimited answers, plus the payslip checker and tax co-pilot.";
 
-// ---- Offline fallback: data-grounded answers if the AI can't be reached -----
-function localAnswer(q, ctx) {
-  const s = (q || "").toLowerCase();
-  const { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday } = ctx;
-  const sym = currencySymbol();
-  const has = (...w) => w.some((x) => s.includes(x));
+// Offline answers and starters live in lib/zeroLocal.js (ZC 090).
 
-  if (has("best", "which job", "highest", "pays the most", "real rate", "worth")) {
-    const list = employerRates(shifts).filter((x) => x.realRate > 0);
-    if (!list.length) return { text: "Add a few shifts with an employer and rate first, and I'll rank them by what they really pay." };
-    const max = list[0].realRate;
-    return {
-      text: `${list[0].name} pays you best — ${sym}${list[0].realRate.toFixed(2)}/h once travel is off.`,
-      bars: list.slice(0, 4).map((x) => ({ label: x.name, value: x.realRate, max, display: `${sym}${x.realRate.toFixed(2)}` })),
-      caption: "Real rate per hour, after travel",
-    };
-  }
-  if (has("set aside", "owe", "tax")) {
-    if (!taxEstimate) return { text: "Set your tax region in Settings and I'll estimate what to put aside." };
-    return { text: `For the ${taxEstimate.taxYear ? `${taxEstimate.taxYear.key.replace("-", "/")} tax year` : "current tax year"}, on ${formatMoney(taxEstimate.grossEarnings)} of shifts, set aside about ${formatMoney(taxEstimate.totalDeductions)} for tax and NI, leaving an estimated take home of roughly ${formatMoney(taxEstimate.estimatedTakeHome)} for the tax year.` };
-  }
-  if (has("after tax", "take home", "keep", "net")) {
-    if (!taxEstimate) return { text: "Set your tax region in Settings first, then I can work out your take-home." };
-    return { text: `For the ${taxEstimate.taxYear ? `${taxEstimate.taxYear.key.replace("-", "/")} tax year` : "current tax year"} you're on track for ${formatMoney(taxEstimate.grossEarnings)} gross and an estimated take home of about ${formatMoney(taxEstimate.estimatedTakeHome)} for the whole tax year.` };
-  }
-  if (has("unpaid", "owed", "not paid", "outstanding")) {
-    return { text: totalUnpaid > 0 ? `You're owed ${formatMoney(totalUnpaid)} for shifts worked but not yet paid.` : "Nothing outstanding — every past shift is marked paid." };
-  }
-  if (has("payday", "get paid", "next pay", "when do i")) {
-    if (!nextPayday) return { text: "No payday set on your upcoming shifts yet." };
-    const d = new Date(nextPayday + "T00:00:00");
-    const days = Math.max(0, Math.round((d - new Date(todayISO() + "T00:00:00")) / 86400000));
-    return { text: `Next payday is ${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${days === 0 ? " — today" : ` — ${days} day${days === 1 ? "" : "s"} away`}.` };
-  }
-  if (has("hours", "worked")) {
-    const past = shifts.filter((sh) => sh.date < todayISO());
-    return { text: `You've worked ${totalsFor(past).hours.toFixed(1)}h across ${past.length} shift${past.length === 1 ? "" : "s"}.` };
-  }
-  if (has("earn", "made", "income", "total")) {
-    return { text: `You've earned ${formatMoney(totalEarned)} so far${totalUnpaid > 0 ? `, with ${formatMoney(totalUnpaid)} still to come` : ""}.` };
-  }
-  return { text: "I can help with earnings, take-home, tax, your best-paying job, unpaid pay, and payday. I'm offline right now, so ask me one of those." };
-}
-
-const SUGGESTIONS = ["Best-paying job", "After-tax total", "Tax to set aside", "When's payday?"];
 
 function ZAvatar({ size = 26, radius = 8 }) {
   return <span style={{ width: size, height: size, flex: `0 0 ${size}px`, borderRadius: radius, background: COLORS.deep, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONTS.display, fontWeight: 700, fontSize: size * 0.5, color: "#7FC9AC" }}>Z</span>;
@@ -106,7 +64,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, typing]);
 
-  const ctx = { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday };
+  const ctx = { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, today: todayISO() };
 
   // Compact, rich snapshot of the user's data for the AI.
   const buildContext = () => {
@@ -172,7 +130,11 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       if (typeof data?.plus === "boolean") setServerPlus(data.plus);
       if (typeof data?.remaining === "number") setRemaining(data.remaining);
       if (data?.reply) {
-        setMessages((m) => [...m, { from: "zero", text: data.reply }]);
+        setMessages((m) => [
+          ...m,
+          ...(data.redacted ? [{ from: "note", text: "Bank, card or ID numbers were removed before your question was sent. You never need to share them with Zero." }] : []),
+          { from: "zero", text: data.reply },
+        ]);
         return;
       }
       throw new Error("empty");
@@ -196,7 +158,9 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
       <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "10px 1.25rem 6px" }}>
         {messages.map((m, i) => (
-          m.from === "user" ? (
+          m.from === "note" ? (
+            <p key={i} role="status" style={{ margin: "0 0 12px", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>{m.text}</p>
+          ) : m.from === "user" ? (
             <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
               <div style={{ maxWidth: "80%", background: COLORS.brand, color: "#fff", borderRadius: "16px 16px 5px 16px", padding: "11px 13px", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
             </div>
@@ -224,8 +188,8 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
         {messages.length <= 1 && !typing && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 7, margin: "2px 0 0 35px" }}>
-            {SUGGESTIONS.map((sug) => (
-              <button key={sug} onClick={() => ask(sug)} style={{ fontSize: 12, color: COLORS.deep, background: COLORS.tint, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "7px 12px", cursor: "pointer", fontFamily: FONTS.body }}>{sug}</button>
+            {ZERO_STARTERS.map((sug) => (
+              <button key={sug} type="button" className="zc-chip" onClick={() => ask(sug)}>{sug}</button>
             ))}
           </div>
         )}
