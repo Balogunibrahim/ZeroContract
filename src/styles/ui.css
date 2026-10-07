@@ -612,6 +612,20 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-money-screen__controls { grid-column: 1 / -1; max-width: 560px; }
 }
 
+/* ---- Payslip checker (ZC 080) ----------------------------------------------------- */
+.zc-notice { display: flex; gap: var(--zc-space-3); padding: var(--zc-space-4); border-radius: var(--zc-radius-card); font-size: var(--zc-text-small); line-height: var(--zc-leading-body); }
+.zc-notice--warning { background: var(--zc-color-warning-bg); color: var(--zc-color-text); }
+.zc-notice--warning svg { color: var(--zc-color-warning); }
+.zc-notice--success { background: var(--zc-color-success-bg); color: var(--zc-color-text); }
+.zc-notice--success svg { color: var(--zc-color-success); }
+.zc-notice--info { background: var(--zc-color-info-bg); color: var(--zc-color-text); }
+.zc-notice--info svg { color: var(--zc-color-info); }
+.zc-privacy-note { margin: 0; display: flex; gap: var(--zc-space-2); align-items: flex-start; font-size: var(--zc-text-micro); color: var(--zc-color-text-muted); }
+.zc-privacy-note svg { flex: 0 0 auto; color: var(--zc-color-success); margin-top: 1px; }
+.zc-payslip-expected { display: flex; justify-content: space-between; gap: var(--zc-space-3); flex-wrap: wrap; padding: var(--zc-space-3) var(--zc-space-4); border-radius: var(--zc-radius-card); background: var(--zc-color-surface-sunken); font-size: var(--zc-text-small); }
+.zc-payslip-expected .zc-num { font-weight: var(--zc-weight-semibold); }
+.zc-reading { padding: var(--zc-space-4) 0; }
+
 /* ---- Motion ----------------------------------------------------------------- */
 @keyframes zc-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes zc-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }

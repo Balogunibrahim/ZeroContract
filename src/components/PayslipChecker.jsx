@@ -1,217 +1,285 @@
+// Payslip checker (ZC 080): upload, parse, review, compare.
+//   start   → upload a PDF or enter the figures by hand
+//   reading → the PDF is read on the server (Zero+ checked there); never stored
+//   review  → every extracted value is shown and editable before comparing
+//   result  → recorded shifts vs the payslip, using the payslip engine
+// Comparison maths: lib/finance/payslip.js (unchanged). Upload checks and
+// messages: lib/payslipUpload.js.
 import { useState, useMemo, useRef } from "react";
-import { X, Check, AlertTriangle, Copy, Upload, Loader } from "lucide-react";
+import { Upload, PencilLine, Copy, Check, AlertTriangle, ShieldCheck, RotateCcw } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
 import { shiftsForPeriod, comparePayslip, paydaysFor, defaultPayPeriod, describePeriod } from "../lib/finance/payslip";
 import { todayISO } from "../lib/finance/dates";
-import { COLORS, FONTS, formatMoney, formatRate } from "../theme";
+import {
+  validatePayslipFile, uploadErrorMessage, canRetry, blankReview, reviewFromFields, filledCount,
+  matchEmployer, reviewErrors, fileToBase64, withTimeout,
+} from "../lib/payslipUpload";
+import { Sheet, Button, Select, DateInput, MoneyInput, Input, Stack, Cluster, Spinner, Badge } from "./ui";
+import { formatAmount, formatHours, formatShortDate } from "../lib/format";
 
-export default function PayslipChecker({ shifts, employers, profile, onClose }) {
+function Disclosure({ title, summary, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="zc-disclosure">
+      <button type="button" className="zc-disclosure__toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span>
+          <span className="zc-disclosure__title">{title}</span>
+          {summary && <span className="zc-disclosure__summary">{summary}</span>}
+        </span>
+      </button>
+      {open && <div className="zc-disclosure__body">{children}</div>}
+    </div>
+  );
+}
+
+export default function PayslipChecker({ shifts, employers, profile, onClose, initialStep = "start" }) {
   const names = (employers || []).map((e) => e.name);
+  const [step, setStep] = useState(initialStep);
+  const [error, setError] = useState(null); // { message, retry }
+  const [fromUpload, setFromUpload] = useState(0); // how many values were read
+  const [review, setReview] = useState(blankReview);
+  const [reviewErr, setReviewErr] = useState({});
   const [employer, setEmployer] = useState(names[0] || "");
-  // The pay period this payslip covers: a recorded payday, or exact dates.
   const [period, setPeriod] = useState(() => defaultPayPeriod(shifts, names[0] || "", todayISO()));
+  const [copied, setCopied] = useState(false);
+  const fileRef = useRef(null);
+  const lastFile = useRef(null); // kept in memory only, for Try again
+  const request = useRef(0);
+
   const paydays = useMemo(() => paydaysFor(shifts, employer), [shifts, employer]);
   const changeEmployer = (name) => {
     setEmployer(name);
     setPeriod(defaultPayPeriod(shifts, name, todayISO()));
   };
-  const [gross, setGross] = useState("");
-  const [hoursPaid, setHoursPaid] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadMsg, setUploadMsg] = useState("");
-  const fileRef = useRef(null);
+  const setField = (k, v) => {
+    setReview((r) => ({ ...r, [k]: v }));
+    setReviewErr((e) => ({ ...e, [k]: undefined }));
+  };
 
-  const handleUpload = async (file) => {
-    if (!file) return;
-    setUploadMsg("");
-    setUploading(true);
+  const fail = (code) => {
+    setError({ message: uploadErrorMessage(code), retry: canRetry(code) && !!lastFile.current });
+    setStep("start");
+  };
+
+  const upload = async (file) => {
+    if (fileRef.current) fileRef.current.value = "";
+    setError(null);
+    const invalid = validatePayslipFile(file);
+    if (invalid) { setError({ message: invalid, retry: false }); return; }
+    lastFile.current = file;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { fail("offline"); return; }
+    const id = ++request.current;
+    setStep("reading");
     try {
-      const base64 = await new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result).split(",")[1] || "");
-        r.onerror = reject;
-        r.readAsDataURL(file);
-      });
-      const { data, error } = await supabase.functions.invoke("parse-payslip", { body: { pdf: base64 } });
-      if (error) {
-        // Zero+ is enforced on the server; show its message (e.g. 403 / 413).
-        const { body } = await readFunctionError(error);
-        if (body?.message) { setUploadMsg(body.message); setUploading(false); return; }
-        throw error;
+      const pdf = await fileToBase64(file);
+      const { data, error: fnError } = await withTimeout(supabase.functions.invoke("parse-payslip", { body: { pdf } }));
+      if (id !== request.current) return; // cancelled or closed
+      let code = null;
+      if (fnError) {
+        const { status, body } = await readFunctionError(fnError);
+        code = body?.error || (status ? "server_error" : navigator.onLine === false ? "offline" : "server_error");
+      } else if (data?.error) {
+        code = data.error;
       }
-      if (data?.error) { setUploadMsg(data.message || "Couldn't read that payslip."); setUploading(false); return; }
-      const f = data?.fields || {};
-      if (f.grossPay != null) setGross(String(f.grossPay));
-      if (f.hoursPaid != null) setHoursPaid(String(f.hoursPaid));
-      if (f.employer) {
-        const match = names.find((n) => n.toLowerCase() === String(f.employer).toLowerCase() || n.toLowerCase().includes(String(f.employer).toLowerCase()) || String(f.employer).toLowerCase().includes(n.toLowerCase()));
-        if (match) changeEmployer(match);
-      }
-      setUploadMsg("Filled in from your payslip — check the figures below.");
+      if (code) { fail(code); return; }
+      const next = reviewFromFields(data?.fields);
+      setReview(next);
+      setReviewErr({});
+      const match = matchEmployer(names, next.employer);
+      if (match) changeEmployer(match);
+      setFromUpload(filledCount(next));
+      setStep("review");
     } catch (e) {
-      setUploadMsg("Couldn't read that file. You can enter the figures by hand instead.");
+      if (id !== request.current) return;
+      fail(e?.code || (typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "server_error"));
     }
-    setUploading(false);
+  };
+
+  const cancelReading = () => {
+    request.current += 1;
+    setStep("start");
+  };
+
+  const startManual = () => {
+    setError(null);
+    setFromUpload(0);
+    setReview(blankReview());
+    setReviewErr({});
+    setStep("review");
+  };
+
+  const compare = () => {
+    const errs = reviewErrors(review);
+    setReviewErr(errs);
+    if (Object.keys(errs).length === 0) setStep("result");
   };
 
   const periodLabel = describePeriod(period);
-
   const matched = useMemo(() => shiftsForPeriod(shifts, { employer, period }), [shifts, employer, period]);
-  const { expectedGross, expectedHours, paid, hasGross, diff, hoursDiff, kind } = comparePayslip(matched, { gross, hoursPaid });
+  const result = comparePayslip(matched, { gross: review.grossPay, hoursPaid: review.hoursPaid });
 
-  let verdict = null;
-  if (kind === "ok") verdict = { kind, title: "Looks right", detail: "Your payslip matches what you logged." };
-  else if (kind === "under") verdict = { kind, title: `Underpaid by ${formatMoney(-diff)}`, detail: "Your payslip is less than the shifts you logged for this period." };
-  else if (kind === "over") verdict = { kind, title: `${formatMoney(diff)} more than expected`, detail: "You were paid more than your logged shifts — could be holiday pay, a bonus, or a shift you didn't log." };
-
-  const draft = () => {
-    const rateHint = matched[0] ? ` at ${formatRate(matched[0].rate)}/h` : "";
-    return `Hi,\n\nI've checked ${period.type === "payday" ? periodLabel : `my pay for ${periodLabel}`} and it looks about ${formatMoney(-diff)} short. I worked ${matched.length} shift${matched.length === 1 ? "" : "s"} totalling ${expectedHours.toFixed(1)} hours${rateHint}, which I make ${formatMoney(expectedGross)} gross, but I was paid ${formatMoney(paid)}.\n\nCould you take a look and let me know? Thanks,\n${profile?.first_name || ""}`.trim();
-  };
-
+  const draft = () =>
+    `Hi,\n\nI've checked ${period.type === "payday" ? periodLabel : `my pay for ${periodLabel}`}. I recorded ${matched.length} shift${matched.length === 1 ? "" : "s"} totalling ${result.expectedHours.toFixed(1)} hours, which I make ${formatAmount(result.expectedGross)} gross, and the payslip shows ${formatAmount(result.paid)}.\n\nCould you take a look and let me know if I've missed something? Thanks,\n${profile?.first_name || ""}`.trim();
   const copyDraft = async () => {
-    try { await navigator.clipboard.writeText(draft()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e) { /* ignore */ }
+    try { await navigator.clipboard.writeText(draft()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }
   };
 
   const noEmployers = names.length === 0;
+  const title = step === "review" ? "Check the figures" : step === "result" ? "Payslip check" : "Check a payslip";
+
+  let footer = null;
+  if (step === "review") {
+    footer = (
+      <>
+        <Button block size="lg" raised onClick={compare}>Compare with my shifts</Button>
+        <Button block variant="tertiary" onClick={() => setStep("start")}>Back</Button>
+      </>
+    );
+  } else if (step === "result") {
+    footer = (
+      <>
+        <Button block size="lg" onClick={onClose}>Done</Button>
+        <Button block variant="tertiary" onClick={() => setStep("review")}>Edit the figures</Button>
+      </>
+    );
+  }
 
   return (
-    <div style={overlay} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: 24, maxWidth: 460, width: "100%", padding: "1.5rem", boxShadow: "0 30px 60px -22px rgba(0,0,0,.5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <p style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: COLORS.ink, margin: 0 }}>Check a payslip</p>
-          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 11, border: `1px solid ${COLORS.border}`, background: "#fff", display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
-        </div>
-        <p style={{ fontSize: 13, color: COLORS.inkSoft, margin: "0 0 18px", lineHeight: 1.5 }}>Enter what your payslip says and I'll check it against the shifts you logged.</p>
-
-        {noEmployers ? (
-          <div style={{ ...card, padding: "16px 18px" }}>
-            <p style={{ fontSize: 14, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>Add an employer to your shifts first, then I can check a payslip against them.</p>
-          </div>
-        ) : (
-          <>
-            <input ref={fileRef} type="file" accept="application/pdf" style={{ display: "none" }} onChange={(e) => handleUpload(e.target.files?.[0])} />
-            <button
-              type="button"
-              onClick={() => fileRef.current && fileRef.current.click()}
-              disabled={uploading}
-              style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 14, border: `1px solid ${COLORS.brand}`, background: COLORS.tint, color: COLORS.brand, fontFamily: FONTS.body, fontWeight: 600, fontSize: 14, cursor: "pointer", marginBottom: 10 }}
-            >
-              {uploading ? <Loader size={17} className="zc-spin-i" /> : <Upload size={17} />}
-              {uploading ? "Reading your payslip…" : "Upload payslip PDF"}
-            </button>
-            {uploadMsg && <p style={{ fontSize: 12, color: COLORS.inkSoft, margin: "0 0 14px", lineHeight: 1.4 }}>{uploadMsg}</p>}
-
-            <label style={flabel}>Employer</label>
-            <select aria-label="Employer" value={employer} onChange={(e) => changeEmployer(e.target.value)} style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}>
-              {names.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-
-            <label style={flabel} htmlFor="zc-pay-period">Pay period</label>
-            <select
-              id="zc-pay-period"
-              value={period.type === "payday" ? `payday:${period.payday}` : "range"}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === "range") setPeriod(defaultPayPeriod([], employer, todayISO()));
-                else setPeriod({ type: "payday", payday: v.slice("payday:".length) });
-              }}
-              style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}
-            >
-              {paydays.map((d) => (
-                <option key={d} value={`payday:${d}`}>
-                  Paid {new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-                </option>
-              ))}
-              <option value="range">Choose the dates the payslip covers</option>
-            </select>
-            {period.type === "range" && (
-              <div style={{ display: "flex", gap: 12, marginBottom: 14 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={flabel} htmlFor="zc-period-start">From</label>
-                  <input id="zc-period-start" type="date" value={period.start || ""} onChange={(e) => setPeriod({ ...period, start: e.target.value })} style={input} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <label style={flabel} htmlFor="zc-period-end">To</label>
-                  <input id="zc-period-end" type="date" value={period.end || ""} onChange={(e) => setPeriod({ ...period, end: e.target.value })} style={input} />
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <div style={{ flex: 1 }}>
-                <label style={flabel}>Payslip gross pay (£)</label>
-                <input type="number" step="0.01" inputMode="decimal" placeholder="0.00" value={gross} onChange={(e) => setGross(e.target.value)} style={input} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={flabel}>Hours paid (optional)</label>
-                <input type="number" step="0.25" inputMode="decimal" placeholder={expectedHours ? expectedHours.toFixed(1) : "0"} value={hoursPaid} onChange={(e) => setHoursPaid(e.target.value)} style={input} />
-              </div>
-            </div>
-
-            {/* Expected summary */}
-            <div style={{ ...card, padding: "13px 16px", marginBottom: 14 }}>
-              <Row label={`${matched.length} shift${matched.length === 1 ? "" : "s"} logged`} value={`${expectedHours.toFixed(1)}h`} />
-              <Row label="Expected gross" value={formatMoney(expectedGross)} strong />
-            </div>
-
-            {verdict && (
-              <div style={{ borderRadius: 16, padding: "16px 16px", marginBottom: 14, background: verdict.kind === "under" ? "#FBEAE6" : verdict.kind === "over" ? COLORS.goldTint : COLORS.tint, border: `1px solid ${verdict.kind === "under" ? "#F1C4B8" : verdict.kind === "over" ? "#EFDCAF" : "#CBE6D8"}` }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ width: 34, height: 34, borderRadius: "50%", flex: "0 0 34px", display: "grid", placeItems: "center", background: verdict.kind === "under" ? COLORS.danger : verdict.kind === "over" ? COLORS.gold : COLORS.brand, color: "#fff" }}>
-                    {verdict.kind === "ok" ? <Check size={18} strokeWidth={2.6} /> : <AlertTriangle size={17} strokeWidth={2.4} />}
-                  </span>
-                  <div>
-                    <div style={{ fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, color: COLORS.ink }}>{verdict.title}</div>
-                    <div style={{ fontSize: 12.5, color: COLORS.inkSoft, marginTop: 1, lineHeight: 1.4 }}>{verdict.detail}</div>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 18, marginTop: 12 }}>
-                  <Mini label="Expected" value={formatMoney(expectedGross)} />
-                  <Mini label="Paid" value={formatMoney(paid)} />
-                  {hoursDiff != null && <Mini label="Hours diff" value={`${hoursDiff > 0 ? "+" : ""}${hoursDiff.toFixed(1)}h`} />}
-                </div>
-
-                {verdict.kind === "under" && (
-                  <button onClick={copyDraft} style={{ width: "100%", marginTop: 14, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, borderRadius: 12, border: "none", background: COLORS.deep, color: "#fff", fontFamily: FONTS.body, fontWeight: 600, fontSize: 13.5, cursor: "pointer" }}>
-                    <Copy size={16} /> {copied ? "Copied message" : "Copy a message to your employer"}
-                  </button>
+    <Sheet open onClose={onClose} title={title} footer={footer} className="zc-dialog--form">
+      {noEmployers ? (
+        <p style={{ margin: 0 }}>Add an employer to your shifts first, then you can check a payslip against them.</p>
+      ) : step === "start" ? (
+        <Stack gap={4}>
+          <p className="zc-text-muted" style={{ margin: 0 }}>Upload your payslip PDF and check the figures it reads, or type them in yourself. Then compare them with the shifts you recorded.</p>
+          {error && (
+            <div className="zc-notice zc-notice--warning" role="alert">
+              <AlertTriangle size={18} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />
+              <div>
+                <p style={{ margin: 0 }}>{error.message}</p>
+                {error.retry && (
+                  <Button size="sm" variant="tertiary" iconLeft={<RotateCcw size={16} aria-hidden="true" />} onClick={() => upload(lastFile.current)} style={{ marginLeft: "calc(-1 * var(--zc-space-3))" }}>
+                    Try again
+                  </Button>
                 )}
               </div>
-            )}
+            </div>
+          )}
+          <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => upload(e.target.files?.[0])} aria-hidden="true" tabIndex={-1} />
+          <Button block size="lg" iconLeft={<Upload size={20} aria-hidden="true" />} onClick={() => fileRef.current?.click()}>
+            Upload payslip PDF
+          </Button>
+          <Button block variant="outline" iconLeft={<PencilLine size={18} aria-hidden="true" />} onClick={startManual}>
+            Enter the figures by hand
+          </Button>
+          <p className="zc-privacy-note">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Your PDF is read once to fill in the figures and is not saved. PDF only, up to 9 MB.</span>
+          </p>
+        </Stack>
+      ) : step === "reading" ? (
+        <Stack gap={4} className="zc-reading" aria-live="polite">
+          <Cluster gap={3}>
+            <Spinner />
+            <p style={{ margin: 0 }}>Reading your payslip…</p>
+          </Cluster>
+          <Button variant="tertiary" onClick={cancelReading}>Cancel</Button>
+        </Stack>
+      ) : step === "review" ? (
+        <Stack gap={5}>
+          <p className="zc-text-muted" style={{ margin: 0 }} role="status">
+            {fromUpload
+              ? `We read ${fromUpload} value${fromUpload === 1 ? "" : "s"} from your payslip. Check each one against the payslip and correct anything that's wrong before comparing.`
+              : "Type the figures from your payslip. Only gross pay is needed to compare."}
+          </p>
+          <Select label="Employer" value={employer} onChange={(e) => changeEmployer(e.target.value)}
+            hint={review.employer && !matchEmployer(names, review.employer) ? `Payslip says "${review.employer}". Choose the matching employer.` : undefined}>
+            {names.map((n) => <option key={n} value={n}>{n}</option>)}
+          </Select>
+          <Select
+            id="zc-pay-period"
+            label="Pay period"
+            value={period.type === "payday" ? `payday:${period.payday}` : "range"}
+            hint={review.payPeriod ? `Payslip says: ${review.payPeriod}` : "The shifts this payslip pays for"}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "range") setPeriod(defaultPayPeriod([], employer, todayISO()));
+              else setPeriod({ type: "payday", payday: v.slice("payday:".length) });
+            }}
+          >
+            {paydays.map((d) => <option key={d} value={`payday:${d}`}>Paid {formatShortDate(d)} {d.slice(0, 4)}</option>)}
+            <option value="range">Choose the dates the payslip covers</option>
+          </Select>
+          {period.type === "range" && (
+            <div className="zc-time-row">
+              <DateInput id="zc-period-start" label="From" value={period.start || ""} onChange={(e) => setPeriod({ ...period, start: e.target.value })} />
+              <DateInput id="zc-period-end" label="To" value={period.end || ""} onChange={(e) => setPeriod({ ...period, end: e.target.value })} />
+            </div>
+          )}
+          <div className="zc-time-row">
+            <MoneyInput label="Gross pay" value={review.grossPay} onChange={(e) => setField("grossPay", e.target.value)} error={reviewErr.grossPay} placeholder="0.00" />
+            <Input label="Hours paid" optional inputMode="decimal" value={review.hoursPaid} onChange={(e) => setField("hoursPaid", e.target.value)} error={reviewErr.hoursPaid} placeholder={result.expectedHours ? String(result.expectedHours) : "0"} />
+          </div>
+          <Disclosure
+            title="Deductions and net pay"
+            summary={["netPay", "incomeTax", "nationalInsurance", "pension", "studentLoan", "taxCode"].some((k) => review[k]) ? "Read from your payslip, check them" : "Optional"}
+            defaultOpen={["netPay", "incomeTax", "nationalInsurance", "pension", "studentLoan", "taxCode"].some((k) => review[k])}
+          >
+            <MoneyInput label="Net pay" optional value={review.netPay} onChange={(e) => setField("netPay", e.target.value)} error={reviewErr.netPay} />
+            <MoneyInput label="Income Tax" optional value={review.incomeTax} onChange={(e) => setField("incomeTax", e.target.value)} error={reviewErr.incomeTax} />
+            <MoneyInput label="National Insurance" optional value={review.nationalInsurance} onChange={(e) => setField("nationalInsurance", e.target.value)} error={reviewErr.nationalInsurance} />
+            <MoneyInput label="Pension" optional value={review.pension} onChange={(e) => setField("pension", e.target.value)} error={reviewErr.pension} />
+            <MoneyInput label="Student loan" optional value={review.studentLoan} onChange={(e) => setField("studentLoan", e.target.value)} error={reviewErr.studentLoan} />
+            <Input label="Tax code" optional value={review.taxCode} onChange={(e) => setField("taxCode", e.target.value.toUpperCase().slice(0, 10))} />
+          </Disclosure>
+          <div className="zc-payslip-expected">
+            <span>{matched.length} shift{matched.length === 1 ? "" : "s"} recorded for {periodLabel}</span>
+            <span className="zc-num">{formatHours(result.expectedHours)} · {formatAmount(result.expectedGross)}</span>
+          </div>
+        </Stack>
+      ) : (
+        <PayslipResult result={result} payslipHours={review.hoursPaid === "" ? null : Number(review.hoursPaid)} matched={matched} employer={employer} periodLabel={periodLabel} copied={copied} onCopy={copyDraft} />
+      )}
+    </Sheet>
+  );
+}
 
-            {!verdict && hasGross && matched.length === 0 && (
-              <p style={{ fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.5, margin: "0 0 6px" }}>No {employer} shifts match {periodLabel}, so there's nothing to compare against.</p>
-            )}
-
-            <p style={{ fontSize: 11, color: COLORS.label, marginTop: 8, lineHeight: 1.5 }}>Compares gross pay against your logged shifts. Estimate only — check with your employer for the final word.</p>
-          </>
-        )}
+function PayslipResult({ result, payslipHours, matched, employer, periodLabel, copied, onCopy }) {
+  const { expectedGross, expectedHours, paid, diff, kind } = result;
+  if (matched.length === 0) {
+    return (
+      <Stack gap={3}>
+        <Badge tone="neutral">Cannot verify</Badge>
+        <p style={{ margin: 0 }}>No {employer} shifts are recorded for {periodLabel}, so there's nothing to compare this payslip with.</p>
+        <p className="zc-text-muted" style={{ margin: 0 }}>Check the pay period, or add the shifts this payslip covers.</p>
+      </Stack>
+    );
+  }
+  const verdict =
+    kind === "ok" ? { tone: "success", Icon: Check, title: "Matches your recorded shifts", detail: "The gross pay on this payslip is within £1 of what you recorded." }
+      : kind === "under" ? { tone: "warning", Icon: AlertTriangle, title: `${formatAmount(-diff)} less than your recorded shifts`, detail: "This payslip does not match the earnings recorded in Zero. It could be a missed shift, a different rate, or a timing difference." }
+        : { tone: "info", Icon: AlertTriangle, title: `${formatAmount(diff)} more than your recorded shifts`, detail: "This could be holiday pay, a bonus, or a shift you didn't record." };
+  return (
+    <Stack gap={4}>
+      <div className={`zc-notice zc-notice--${verdict.tone}`} role="status">
+        <verdict.Icon size={20} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />
+        <div>
+          <p style={{ margin: 0, fontWeight: 600 }}>{verdict.title}</p>
+          <p style={{ margin: "4px 0 0" }}>{verdict.detail}</p>
+        </div>
       </div>
-    </div>
-  );
-}
-
-const overlay = { position: "fixed", inset: 0, background: "rgba(11,33,25,0.55)", zIndex: 65, display: "flex", justifyContent: "center", alignItems: "flex-start", overflowY: "auto", padding: "2rem 1rem", fontFamily: FONTS.body };
-const card = { background: "#fff", border: `1px solid ${COLORS.border}`, borderRadius: 16 };
-const flabel = { fontFamily: FONTS.body, fontSize: 10, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: COLORS.label, display: "block", marginBottom: 6 };
-const input = { width: "100%", padding: "11px 13px", boxSizing: "border-box", border: `1px solid ${COLORS.border}`, borderRadius: 12, background: "#fff", fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink, outline: "none" };
-
-function Row({ label, value, strong }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "3px 0" }}>
-      <span style={{ fontSize: 13, color: COLORS.inkSoft }}>{label}</span>
-      <span style={{ fontFamily: FONTS.display, fontSize: strong ? 16 : 13.5, fontWeight: 700, color: COLORS.ink }}>{value}</span>
-    </div>
-  );
-}
-function Mini({ label, value }) {
-  return (
-    <div>
-      <div style={{ fontFamily: FONTS.display, fontSize: 15, fontWeight: 700, color: COLORS.ink }}>{value}</div>
-      <div style={{ fontSize: 10.5, color: COLORS.label, textTransform: "uppercase", letterSpacing: 0.4, fontWeight: 600, marginTop: 1 }}>{label}</div>
-    </div>
+      <dl className="zc-facts">
+        <div className="zc-facts__row"><dt>Recorded gross</dt><dd className="zc-num">{formatAmount(expectedGross)}</dd></div>
+        <div className="zc-facts__row"><dt>Payslip gross</dt><dd className="zc-num">{formatAmount(paid)}</dd></div>
+        <div className="zc-facts__row"><dt>Recorded hours</dt><dd className="zc-num">{formatHours(expectedHours)}</dd></div>
+        {payslipHours !== null && <div className="zc-facts__row"><dt>Payslip hours</dt><dd className="zc-num">{formatHours(payslipHours)}</dd></div>}
+      </dl>
+      {kind === "under" && (
+        <Button variant="outline" iconLeft={copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} onClick={onCopy}>
+          {copied ? "Message copied" : "Copy a message to your employer"}
+        </Button>
+      )}
+      <p className="zc-text-muted" style={{ margin: 0, fontSize: "var(--zc-text-micro)" }}>Compares gross pay with your recorded shifts. Your employer has the final word.</p>
+    </Stack>
   );
 }
