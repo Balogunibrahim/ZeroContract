@@ -1,0 +1,93 @@
+// Adding, editing and acting on shifts (ZC 010: moved from App.jsx). Owns
+// the add/edit form and the details sheet; changes go through useShiftData.
+import { useState } from "react";
+import { newId } from "../../lib/ids";
+
+// A change went through but the list couldn't reload (ZC 014).
+export const REFRESH_ERROR = "Couldn't refresh your shifts. Your change was saved; check your connection.";
+
+export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
+  const [showForm, setShowForm] = useState(false);
+  const [editingShift, setEditingShift] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  // ZC 061: the shift whose details sheet is open (by id, so it refreshes after saves).
+  const [detailId, setDetailId] = useState(null);
+  const [detailBusy, setDetailBusy] = useState(false);
+
+  const openAdd = () => {
+    setEditingShift(null);
+    setSaveError("");
+    setShowForm(true);
+  };
+  const openEdit = (s) => {
+    setDetailId(null);
+    setEditingShift(s);
+    setShowForm(true);
+  };
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingShift(null);
+    setSaveError("");
+  };
+
+  const save = async (form) => {
+    if (!form.date || !form.rate) {
+      setSaveError("Date and hourly rate are required.");
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      const { row, error, refreshError } = editingShift
+        ? await shiftData.update(editingShift.id, form)
+        : await shiftData.create(form);
+      if (error) throw new Error(error);
+      if (refreshError) notify(REFRESH_ERROR);
+
+      // Always remember the employer so it can be reused next time.
+      const empName = row.employer;
+      const empRate = row.rate;
+      if (empName && empRate > 0 && !employers.some((e) => e.name.toLowerCase() === empName.toLowerCase())) {
+        try { await addEmployer({ id: newId(), name: empName, rate: empRate }); } catch { /* non-fatal: the shift is saved; the employer can be added next time */ }
+      }
+      closeForm();
+    } catch {
+      setSaveError("Couldn't save your shift. Check your connection and try again.");
+    }
+    setSaving(false);
+  };
+
+  const remove = async (id) => {
+    const { error, refreshError } = await shiftData.remove(id);
+    if (error) notify(error);
+    else if (refreshError) notify(REFRESH_ERROR);
+  };
+
+  const togglePaid = async (s) => {
+    const { error, refreshError } = await shiftData.setPaid(s.id, !s.paid);
+    if (error) notify(error);
+    else if (refreshError) notify(REFRESH_ERROR);
+  };
+
+  // ZC 082: mark the shifts a matching payslip covers as paid, in one update.
+  // Returns true when saved; the payslip checker shows its own message on false.
+  const markPaid = async (ids) => {
+    const { error } = await shiftData.markPaid(ids);
+    return !error;
+  };
+
+  return {
+    form: { open: showForm, editingShift, saving, saveError },
+    openAdd, openEdit, closeForm, save,
+    details: {
+      id: detailId,
+      busy: detailBusy,
+      open: (s) => setDetailId(s.id),
+      close: () => setDetailId(null),
+      togglePaid: async (s) => { setDetailBusy(true); await togglePaid(s); setDetailBusy(false); },
+      remove: async (s) => { setDetailId(null); await remove(s.id); },
+    },
+    remove, togglePaid, markPaid,
+  };
+}

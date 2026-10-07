@@ -92,19 +92,25 @@ describe("backgrounding", () => {
 });
 
 describe("App wiring", () => {
+  // ZC 010 moved the wiring from App.jsx into useIdleSignOut.
   const app = readFileSync(new URL("../../src/App.jsx", import.meta.url), "utf8");
+  const hook = readFileSync(new URL("../../src/features/auth/useIdleSignOut.js", import.meta.url), "utf8");
 
   it("has no sign out on backgrounding", () => {
-    expect(app).not.toMatch(/GRACE_MS/);
-    expect(app).not.toMatch(/visibilityState === "hidden"\)\s*\{\s*timer = setTimeout\(\(\) => supabase\.auth\.signOut/);
+    for (const src of [app, hook]) {
+      expect(src).not.toMatch(/GRACE_MS/);
+      expect(src).not.toMatch(/visibilityState === "hidden"\)\s*\{\s*timer = setTimeout\(\(\) => supabase\.auth\.signOut/);
+    }
   });
 
   it("automatic and warning sign outs end only this device's session", () => {
-    expect(app).toMatch(/onExpire: \(\) => \{[^}]*signOutThisDevice\(supabase\)/);
-    expect(app).toMatch(/onClick=\{\(\) => signOutThisDevice\(supabase\)\}>Sign out now/);
+    expect(hook).toMatch(/onExpire: \(\) => \{[^}]*signOutThisDevice\(supabase\)/);
+    expect(hook).toMatch(/signOutNow: \(\) => signOutThisDevice\(supabase\)/);
+    expect(app).toMatch(/onClick=\{idle\.signOutNow\}>Sign out now/);
   });
 
   it("pauses on hidden and resumes on visible", () => {
-    expect(app).toMatch(/visibilityState === "hidden" \? idle\.pause\(\) : idle\.resume\(\)/);
+    expect(hook).toMatch(/visibilityState === "hidden" \? idle\.pause\(\) : idle\.resume\(\)/);
+    expect(app).toMatch(/const idle = useIdleSignOut\(\);/);
   });
 });
