@@ -15,19 +15,9 @@ import {
   greetingFor,
 } from "../lib/finance/home";
 import { formatAmount, formatHours, formatLongDate, formatShortDate } from "../lib/format";
+import { HomeLoading, HomeLoadError, HomeRefreshError, HomeFirstShift, HomeNothingPlanned } from "../components/home/HomeStates";
 
 function NextShiftCard({ shift, today, clock, onView }) {
-  if (!shift) {
-    return (
-      <Card variant="tint" as="section" aria-labelledby="home-next-title">
-        <Stack gap={2}>
-          <p className="zc-eyebrow">Next shift</p>
-          <h2 className="zc-h2" id="home-next-title">No shifts planned</h2>
-          <p className="zc-text-muted" style={{ margin: 0 }}>Add your next shift to see when you're working and what you'll earn.</p>
-        </Stack>
-      </Card>
-    );
-  }
   const overnight = isOvernight(shift);
   const started = (shift.date === clock.date && shift.start && clock.minutes >= Number(shift.start.slice(0, 2)) * 60 + Number(shift.start.slice(3, 5))) || shift.date < clock.date;
   return (
@@ -162,9 +152,14 @@ function ZeroSays({ insight, onAction }) {
  * @param {Function} props.onAddShift
  * @param {Function} props.onViewShift  (shift) => void
  * @param {Function} props.onNavigate   (target: "work"|"money"|"travel"|"zero"|"addShift") => void
+ * @param {"loading"|"error"|"ready"} [props.status]  first load state (ZC 041)
+ * @param {boolean} [props.refreshError]  a later refresh failed; figures may be out of date
+ * @param {boolean} [props.retrying]      a retry is running
+ * @param {Function} [props.onRetry]      try loading again
+ * @param {boolean} [props.offline]
  * @param {Date} [props.now]           for tests
  */
-export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, now }) {
+export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShift, onViewShift, onNavigate, status = "ready", refreshError = false, retrying = false, onRetry, offline = false, now }) {
   const clock = londonClock(now || new Date());
   const today = clock.date;
   const data = useMemo(() => {
@@ -189,15 +184,34 @@ export default function HomeTab({ firstName, shifts, weekStart = "Mon", onAddShi
           {greetingFor(clock.minutes)}{firstName ? `, ${firstName}` : ""}
         </h1>
       </header>
-      <Stack gap={6}>
-        <NextShiftCard shift={data.next} today={today} clock={clock} onView={onViewShift} />
-        <Button block size="lg" raised iconLeft={<Plus size={20} aria-hidden="true" />} onClick={onAddShift}>
-          Add shift
-        </Button>
-        <ThisWeek week={data.week} />
-        <MoneyToChase unpaid={data.unpaid} onReview={() => onNavigate("work")} />
-        <ZeroSays insight={data.insight} onAction={go} />
-      </Stack>
+      {status === "loading" ? (
+        <HomeLoading onAddShift={onAddShift} />
+      ) : status === "error" ? (
+        <HomeLoadError offline={offline} retrying={retrying} onRetry={onRetry} />
+      ) : (
+        <Stack gap={6}>
+          {refreshError && !offline && <HomeRefreshError retrying={retrying} onRetry={onRetry} />}
+          {shifts.length === 0 ? (
+            <HomeFirstShift onAddShift={onAddShift} />
+          ) : (
+            <>
+              {data.next ? (
+                <>
+                  <NextShiftCard shift={data.next} today={today} clock={clock} onView={onViewShift} />
+                  <Button block size="lg" raised iconLeft={<Plus size={20} aria-hidden="true" />} onClick={onAddShift}>
+                    Add shift
+                  </Button>
+                </>
+              ) : (
+                <HomeNothingPlanned onAddShift={onAddShift} onSeePast={() => onNavigate("work")} />
+              )}
+              <ThisWeek week={data.week} />
+              <MoneyToChase unpaid={data.unpaid} onReview={() => onNavigate("work")} />
+              {data.insight.id !== "no-shifts" && <ZeroSays insight={data.insight} onAction={go} />}
+            </>
+          )}
+        </Stack>
+      )}
     </Page>
   );
 }

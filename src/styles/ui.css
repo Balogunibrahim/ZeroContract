@@ -305,6 +305,16 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 }
 .zc-skeleton--text { height: 0.9em; border-radius: var(--zc-radius-xs); }
 .zc-skeleton--circle { border-radius: 50%; }
+.zc-skeleton--on-hero { background: rgba(255, 255, 255, 0.12); }
+
+/* ---- State cards (ZC 041) --------------------------------------------------- */
+.zc-card--warning { background: var(--zc-color-warning-bg); border-color: transparent; }
+.zc-state-icon {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: var(--zc-radius-md);
+  background: var(--zc-color-accent-soft); color: var(--zc-color-accent-text);
+}
+.zc-state-icon--warning { background: var(--zc-color-warning-bg); color: var(--zc-color-warning); }
 .zc-spinner-ui {
   display: inline-block; width: 32px; height: 32px; flex: 0 0 auto;
   border-radius: 50%;

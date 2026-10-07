@@ -1,22 +1,37 @@
 // Small full screen and banner states used by the app shell (ZC 010: moved
 // from App.jsx).
 import { WifiOff } from "lucide-react";
-import { LoadingScreen, Button, EmptyState } from "../components/ui";
+import { LoadingScreen, Button, EmptyState, Page, Spinner as UiSpinner } from "../components/ui";
 
 export function Spinner() {
   return <LoadingScreen label="Loading your ledger" />;
 }
 
-export function LoadErrorScreen({ onRetry }) {
+/**
+ * Loading or load error for screens other than Home (which has its own,
+ * ZC 041), shown inside the app so navigation stays available.
+ */
+export function ScreenStatus({ status, offline, retrying, onRetry }) {
+  if (status === "loading") {
+    return (
+      <Page size="narrow">
+        <div style={{ display: "grid", placeItems: "center", minHeight: "40svh" }}>
+          <UiSpinner size={36} label="Loading your shifts" />
+        </div>
+      </Page>
+    );
+  }
   return (
-    <div style={{ minHeight: "100svh", display: "grid", placeItems: "center", background: "var(--zc-color-bg)" }}>
-      <EmptyState
-        icon={<WifiOff size={26} />}
-        title="Couldn't load your data"
-        description="Check your internet connection and try again."
-        action={<Button onClick={onRetry}>Try again</Button>}
-      />
-    </div>
+    <Page size="narrow">
+      <div role="alert">
+        <EmptyState
+          icon={<WifiOff size={26} />}
+          title="Couldn't load your data"
+          description={offline ? "You're offline. Connect to the internet, then try again." : "Something went wrong while loading. Try again in a moment."}
+          action={<Button loading={retrying} onClick={onRetry}>{retrying ? "Trying again" : "Try again"}</Button>}
+        />
+      </div>
+    </Page>
   );
 }
 

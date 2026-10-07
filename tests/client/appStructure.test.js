@@ -55,3 +55,20 @@ describe("feature folders", () => {
     expect(ledger).not.toMatch(/\*\s*\d|\brate\s*\*|hours\s*\*/);
   });
 });
+
+describe("ZC 041: loading and load errors stay inside the app", () => {
+  it("no full screen spinner or error for the data load", () => {
+    expect(app).not.toMatch(/if \(!loaded\) return/);
+    expect(app).not.toMatch(/LoadErrorScreen/);
+    expect(app).toMatch(/const status = !loaded \? "loading" : loadError \? "error" : "ready";/);
+  });
+  it("Home gets the state and the retry actions", () => {
+    expect(app).toMatch(/status=\{status\}/);
+    expect(app).toMatch(/refreshError=\{shiftData\.loaded && shiftData\.error !== null\}/);
+    expect(app).toMatch(/onRetry=\{status === "error" \? retryLoad : shiftData\.refresh\}/);
+  });
+  it("other screens wait for the data and show the shared status meanwhile", () => {
+    for (const t of ["work", "zero", "money", "travel", "profile"]) expect(app).toMatch(new RegExp(`status === "ready" && activeTab === "${t}"`));
+    expect(app).toMatch(/activeTab !== "home" && status !== "ready" && <ScreenStatus/);
+  });
+});
