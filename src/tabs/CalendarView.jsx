@@ -85,11 +85,11 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
   return (
     <div>
       {/* Month + nav */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--zc-space-4)" }}>
         <h2 className="zc-h3">
           {MONTH_NAMES[month]} {year}
         </h2>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: "var(--zc-space-2)" }}>
           <button onClick={goPrev} aria-label="Previous month" style={arrowStyle}>
             <ChevronLeft size={18} color={COLORS.ink} />
           </button>
@@ -100,7 +100,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
       </div>
 
       {/* Weekday letters */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 7, marginBottom: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "var(--zc-space-1)", marginBottom: "var(--zc-space-2)" }}>
         {DAY_LETTERS.map((d, i) => (
           <div key={i} style={{ textAlign: "center", fontFamily: FONTS.body, fontSize: 12, fontWeight: 500, color: COLORS.label }}>
             {d}
@@ -109,7 +109,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
       </div>
 
       {/* Day grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 7, marginBottom: 22 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "var(--zc-space-1)", marginBottom: "var(--zc-space-5)" }}>
         {cells.map((c, i) => {
           if (!c.inMonth) {
             return (
@@ -120,7 +120,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                   display: "flex",
                   alignItems: "flex-start",
                   justifyContent: "flex-start",
-                  padding: "8px 0 0 9px",
+                  padding: "var(--zc-space-2) 0 0 var(--zc-space-2)",
                   fontFamily: FONTS.body,
                   fontSize: 14.5,
                   color: "#C4CDC7",
@@ -161,10 +161,10 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                 aspectRatio: "1",
                 boxSizing: "border-box",
                 border,
-                borderRadius: 16,
+                borderRadius: "var(--zc-radius-control)",
                 background: bg,
                 cursor: "pointer",
-                padding: "8px 6px",
+                padding: "var(--zc-space-2) var(--zc-space-2)",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "flex-start",
@@ -200,13 +200,13 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
       <div
         style={{
           background: COLORS.deep,
-          borderRadius: 22,
-          padding: "22px 24px",
+          borderRadius: "var(--zc-radius-card)",
+          padding: "var(--zc-space-6) var(--zc-space-6)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 16,
-          marginBottom: 26,
+          gap: "var(--zc-space-4)",
+          marginBottom: "var(--zc-space-6)",
         }}
       >
         <span style={{ fontFamily: FONTS.body, fontSize: 14.5, color: "rgba(255,255,255,0.72)" }}>
@@ -218,14 +218,14 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
       </div>
 
       {/* Selected day detail */}
-      <p style={{ fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.brand, marginBottom: 12 }}>
+      <p style={{ fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.brand, marginBottom: "var(--zc-space-3)" }}>
         {new Date(selectedDate + "T00:00:00")
           .toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
           .toUpperCase()}
       </p>
 
       {selectedPayouts.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
+        <div style={{ marginBottom: "var(--zc-space-3)" }}>
           <button
             onClick={() => setPayoutOpen((o) => !o)}
             aria-expanded={payoutOpen}
@@ -235,16 +235,16 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
               background: COLORS.goldTint,
               border: "1px solid #F0E2BE",
               borderRadius: payoutOpen ? "18px 18px 0 0" : 18,
-              padding: "13px 16px",
+              padding: "var(--zc-space-3) var(--zc-space-4)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 12,
+              gap: "var(--zc-space-3)",
               cursor: "pointer",
               textAlign: "left",
             }}
           >
-            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
               <ChevronDown
                 size={17}
                 color={GOLD_TEXT}
@@ -264,7 +264,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
               style={{
                 border: "1px solid #F0E2BE",
                 borderTop: "none",
-                borderRadius: "0 0 18px 18px",
+                borderRadius: "0 0 var(--zc-radius-card) var(--zc-radius-card)",
                 background: "#FEFBF3",
                 overflow: "hidden",
               }}
@@ -279,8 +279,8 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                     display: "flex",
                     alignItems: "flex-start",
                     justifyContent: "space-between",
-                    gap: 12,
-                    padding: "12px 16px",
+                    gap: "var(--zc-space-3)",
+                    padding: "var(--zc-space-3) var(--zc-space-4)",
                     cursor: "pointer",
                     borderTop: idx === 0 ? "none" : `1px solid #F2E8CE`,
                   }}
@@ -304,7 +304,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
       )}
 
       {selectedShifts.length === 0 ? (
-        <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.inkSoft, padding: "4px 0 8px" }}>
+        <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.inkSoft, padding: "var(--zc-space-1) 0 var(--zc-space-2)" }}>
           No shifts on this day.
         </p>
       ) : (
@@ -313,15 +313,15 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
             key={s.id}
             style={{
               ...cardStyle,
-              padding: "14px 16px",
-              marginBottom: 10,
+              padding: "var(--zc-space-4) var(--zc-space-4)",
+              marginBottom: "var(--zc-space-2)",
               display: "flex",
               alignItems: "flex-start",
-              gap: 12,
+              gap: "var(--zc-space-3)",
             }}
           >
             <div style={{ flex: 1, minWidth: 0, cursor: "pointer" }} onClick={() => onEdit(s)} role="button" tabIndex={0}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--zc-space-2)" }}>
                 <span style={{ fontFamily: FONTS.body, fontSize: 14, fontWeight: 600, color: COLORS.inkSoft }}>
                   {s.start}—{s.end} · {s.hours.toFixed(1)}h
                 </span>
@@ -338,13 +338,13 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                   {formatMoney(s.earnings)}
                 </span>
               </div>
-              {s.employer && <p style={{ fontFamily: FONTS.body, fontSize: 13, fontWeight: 600, color: COLORS.brand, margin: "5px 0 0" }}>{s.employer}</p>}
-              {s.notes && <p style={{ fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ink, margin: "6px 0 0" }}>{s.notes}</p>}
+              {s.employer && <p style={{ fontFamily: FONTS.body, fontSize: 13, fontWeight: 600, color: COLORS.brand, margin: "var(--zc-space-1) 0 0" }}>{s.employer}</p>}
+              {s.notes && <p style={{ fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ink, margin: "var(--zc-space-1) 0 0" }}>{s.notes}</p>}
             </div>
             <button
               onClick={() => onDelete(s.id)}
               aria-label="Delete shift"
-              style={{ border: "none", background: "none", padding: 8, margin: "-6px -8px 0 0", color: COLORS.label, cursor: "pointer", display: "flex" }}
+              style={{ border: "none", background: "none", padding: "var(--zc-space-2)", margin: "calc(-1 * var(--zc-space-1)) calc(-1 * var(--zc-space-2)) 0 0", color: COLORS.label, cursor: "pointer", display: "flex" }}
             >
               <Trash2 size={15} />
             </button>
@@ -358,7 +358,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
 const arrowStyle = {
   width: 42,
   height: 42,
-  borderRadius: 14,
+  borderRadius: "var(--zc-radius-control)",
   border: `1px solid ${COLORS.border}`,
   background: COLORS.card,
   cursor: "pointer",

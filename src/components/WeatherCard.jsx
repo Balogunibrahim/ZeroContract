@@ -116,8 +116,8 @@ export default function WeatherCard({ homeAddress }) {
 
   if (state === "loading") {
     return (
-      <div style={{ ...cardStyle, borderRadius: 20, padding: "15px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ width: 46, height: 46, borderRadius: 14, background: COLORS.tint }} />
+      <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-4) var(--zc-space-4)", marginBottom: "var(--zc-space-3)", display: "flex", alignItems: "center", gap: "var(--zc-space-3)" }}>
+        <div style={{ width: 46, height: 46, borderRadius: "var(--zc-radius-control)", background: COLORS.tint }} />
         <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, margin: 0 }}>Checking today's weather…</p>
       </div>
     );
@@ -125,8 +125,8 @@ export default function WeatherCard({ homeAddress }) {
 
   if (state === "unavailable") {
     return (
-      <div style={{ ...cardStyle, borderRadius: 20, padding: "15px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
+      <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-4) var(--zc-space-4)", marginBottom: "var(--zc-space-3)", display: "flex", alignItems: "center", gap: "var(--zc-space-3)" }}>
+        <div style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: "var(--zc-radius-control)", background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
           <CloudSun size={22} strokeWidth={1.9} />
         </div>
         <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, margin: 0, lineHeight: 1.5 }}>
@@ -141,9 +141,9 @@ export default function WeatherCard({ homeAddress }) {
   const advice = outfitAdvice(w.max, w.precip, w.wind, d);
 
   return (
-    <div style={{ ...cardStyle, borderRadius: 20, padding: "16px 16px", marginBottom: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <div style={{ width: 50, height: 50, flex: "0 0 50px", borderRadius: 15, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
+    <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-4) var(--zc-space-4)", marginBottom: "var(--zc-space-3)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-3)" }}>
+        <div style={{ width: 50, height: 50, flex: "0 0 50px", borderRadius: "var(--zc-radius-control)", background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
           <Icon size={26} strokeWidth={1.9} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -151,11 +151,11 @@ export default function WeatherCard({ homeAddress }) {
             Today · {d.label}
           </p>
           <p style={{ fontFamily: FONTS.display, fontSize: 22, fontWeight: 700, color: COLORS.ink, margin: "2px 0 0", letterSpacing: "-0.02em" }}>
-            {w.now}°<span style={{ fontSize: 13, fontWeight: 500, color: COLORS.inkSoft, marginLeft: 8 }}>H {w.max}° · L {w.min}°</span>
+            {w.now}°<span style={{ fontSize: 13, fontWeight: 500, color: COLORS.inkSoft, marginLeft: "var(--zc-space-2)" }}>H {w.max}° · L {w.min}°</span>
           </p>
         </div>
       </div>
-      <div style={{ background: COLORS.tint, borderRadius: 13, padding: "11px 13px", margin: "13px 0 0" }}>
+      <div style={{ background: COLORS.tint, borderRadius: "var(--zc-radius-md)", padding: "var(--zc-space-3) var(--zc-space-3)", margin: "var(--zc-space-3) 0 0" }}>
         <p style={{ fontFamily: FONTS.body, fontSize: 13.5, fontWeight: 600, color: COLORS.deep, margin: 0, lineHeight: 1.5 }}>
           {advice}
         </p>

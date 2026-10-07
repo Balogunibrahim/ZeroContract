@@ -50,7 +50,7 @@ export default function NotificationToggle({ userId }) {
   return (
     <div>
       {iosNotInstalled && (
-        <div style={{ ...cardStyle, fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.5, marginBottom: 10 }}>
+        <div style={{ ...cardStyle, fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.5, marginBottom: "var(--zc-space-2)" }}>
           On iPhone, add Zero Contract to your home screen first (Share button then "Add to Home Screen"), then come back here to turn on reminders.
         </div>
       )}
@@ -68,7 +68,7 @@ export default function NotificationToggle({ userId }) {
           opacity: iosNotInstalled ? 0.5 : 1,
         }}
       >
-        <span style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, color: COLORS.ink }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, color: COLORS.ink }}>
           {on ? <Bell size={17} color={COLORS.ink} /> : <BellOff size={17} color={COLORS.inkSoft} />}
           {status === "checking" ? "Checking..." : on ? "Reminders are on" : "Reminders are off"}
         </span>
@@ -76,13 +76,13 @@ export default function NotificationToggle({ userId }) {
       </button>
 
       {status === "denied" && (
-        <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: 8, lineHeight: 1.5 }}>
+        <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: "var(--zc-space-2)", lineHeight: 1.5 }}>
           Notifications are blocked for this site. You'll need to allow them in your phone or browser settings.
         </p>
       )}
-      {error && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: 8, lineHeight: 1.5 }}>{error}</p>}
+      {error && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: "var(--zc-space-2)", lineHeight: 1.5 }}>{error}</p>}
 
-      <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: 12, lineHeight: 1.5 }}>
+      <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: "var(--zc-space-3)", lineHeight: 1.5 }}>
         We'll nudge you the day before payday, before a shift, and if a shift ends up unpaid.
       </p>
     </div>
@@ -92,8 +92,8 @@ export default function NotificationToggle({ userId }) {
 const cardStyle = {
   background: COLORS.card,
   border: `1px solid ${COLORS.border}`,
-  borderRadius: 2,
-  padding: "16px 18px",
+  borderRadius: "var(--zc-radius-card)",
+  padding: "var(--zc-space-4) var(--zc-space-5)",
 };
 
 function Switch({ on }) {
@@ -102,7 +102,7 @@ function Switch({ on }) {
       style={{
         width: 46,
         height: 26,
-        borderRadius: 13,
+        borderRadius: "var(--zc-radius-md)",
         background: on ? COLORS.black : "#cfccc4",
         display: "inline-flex",
         alignItems: "center",

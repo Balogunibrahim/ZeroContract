@@ -19,7 +19,7 @@ import {
 } from "../utils/pushNotifications";
 import { attachAutocomplete } from "../utils/mapsUtils";
 import PostcodeLookup from "../components/PostcodeLookup";
-import { Modal as Dialog, Button } from "../components/ui";
+import { Modal as Dialog, Button, Page } from "../components/ui";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
 
@@ -118,18 +118,18 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   const prefsSub = "Currency, week start, theme";
 
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", padding: "1.5rem 1.25rem calc(6rem + env(safe-area-inset-bottom, 0px))" }}>
+    <Page size="narrow">
       <ScreenLabel>Account</ScreenLabel>
-      <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 22px" }}>Settings</h1>
+      <h1 className="zc-h1" style={{ margin: "var(--zc-space-1) 0 var(--zc-space-5)" }}>Settings</h1>
 
       {/* Profile card */}
-      <button onClick={() => setModal("profile")} style={{ ...cardStyle, borderRadius: 22, padding: "18px 18px", width: "100%", display: "flex", alignItems: "center", gap: 16, cursor: "pointer", textAlign: "left", marginBottom: 26 }}>
+      <button onClick={() => setModal("profile")} style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-5) var(--zc-space-5)", width: "100%", display: "flex", alignItems: "center", gap: "var(--zc-space-4)", cursor: "pointer", textAlign: "left", marginBottom: "var(--zc-space-6)" }}>
         <div
           style={{
             width: 60,
             height: 60,
             flex: "0 0 60px",
-            borderRadius: 18,
+            borderRadius: "var(--zc-radius-card)",
             background: "linear-gradient(135deg,#0A7B57,#0B3D2E)",
             color: "#fff",
             display: "grid",
@@ -161,7 +161,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
       {onSaveWorkplace && (
         <Section title="Workplaces">
           {workplaces.length > 0 && (
-            <ul className="zc-workplace-list" style={{ marginTop: -8 }}>
+            <ul className="zc-workplace-list" style={{ marginTop: "calc(-1 * var(--zc-space-2))" }}>
               {workplaces.map((w, i) => (
                 <li key={w.id} style={i === 0 ? { borderTop: "none" } : undefined}>
                   <span className="zc-workplace-list__text">
@@ -191,7 +191,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           />
         </Section>
       )}
-      {wpErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "-12px 2px 20px" }}>{wpErr}</p>}
+      {wpErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{wpErr}</p>}
 
       {/* REMINDERS */}
       <Section title="Reminders">
@@ -205,7 +205,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         <Row icon={CreditCard} title="Weekly earnings summary" subtitle="Sundays at 6pm" right={<Switch on={weeklyOn} onClick={() => persistSettings({ weeklySummary: !weeklyOn })} />} />
         <Row icon={MapPin} title="Travel & maps" subtitle="Auto estimate journey cost" right={<Switch on={travelOn} onClick={() => persistSettings({ travelAuto: !travelOn })} />} />
       </Section>
-      {pushErr && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "-12px 2px 20px" }}>{pushErr}</p>}
+      {pushErr && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{pushErr}</p>}
 
       {/* ACCOUNT */}
       <Section title="Account">
@@ -228,7 +228,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
             title="Go Zero+"
             subtitle="Unlimited Zero + payslip checker · £2.99/mo"
             onClick={() => onUpgrade && onUpgrade()}
-            right={<span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, color: COLORS.deep, background: COLORS.gold, padding: "3px 7px", borderRadius: 7 }}>ZERO+</span>}
+            right={<span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 0.5, color: COLORS.deep, background: COLORS.gold, padding: "3px var(--zc-space-2)", borderRadius: "var(--zc-radius-xs)" }}>ZERO+</span>}
             first
           />
         )}
@@ -240,10 +240,10 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         disabled={signingOut}
         style={{
           ...cardStyle,
-          borderRadius: 18,
+          borderRadius: "var(--zc-radius-card)",
           width: "100%",
           minHeight: 64,
-          padding: "14px 16px",
+          padding: "var(--zc-space-4) var(--zc-space-4)",
           textAlign: "center",
           cursor: "pointer",
           display: "flex",
@@ -255,9 +255,9 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         <span style={{ fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, color: COLORS.danger }}>{signingOut ? "Signing out…" : "Sign out"}</span>
         <span style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft }}>Sign out of this device</span>
       </button>
-      {signOutErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "8px 2px 0" }}>{signOutErr}</p>}
+      {signOutErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "var(--zc-space-2) 2px 0" }}>{signOutErr}</p>}
       {onLogoutEverywhere && (
-        <div style={{ textAlign: "center", marginTop: 8 }}>
+        <div style={{ textAlign: "center", marginTop: "var(--zc-space-2)" }}>
           <Button variant="tertiary" onClick={() => { setEverywhereErr(""); setConfirmEverywhere(true); }}>
             Sign out everywhere
           </Button>
@@ -277,21 +277,21 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         }
       />
 
-      <div style={{ textAlign: "center", marginTop: 14 }}>
+      <div style={{ textAlign: "center", marginTop: "var(--zc-space-3)" }}>
         <button onClick={onShowPrivacy} style={{ border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontSize: 12.5, textDecoration: "underline", cursor: "pointer" }}>
           Privacy Policy
         </button>
       </div>
 
       {/* Footer */}
-      <div style={{ textAlign: "center", marginTop: 30 }}>
-        <div style={{ display: "grid", placeItems: "center", marginBottom: 8 }}>
+      <div style={{ textAlign: "center", marginTop: "var(--zc-space-8)" }}>
+        <div style={{ display: "grid", placeItems: "center", marginBottom: "var(--zc-space-2)" }}>
           <LogoMark size={34} />
         </div>
         <div style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 18, letterSpacing: "-0.01em", color: COLORS.ink }}>
           Zero<span style={{ color: COLORS.brand }}>Contract</span>
         </div>
-        <div style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.label, marginTop: 4 }}>Version 1.0.0</div>
+        <div style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.label, marginTop: "var(--zc-space-1)" }}>Version 1.0.0</div>
       </div>
 
       {/* --- Modals --- */}
@@ -356,7 +356,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -375,8 +375,8 @@ const sectionLabel = {
 
 function Section({ title, children }) {
   return (
-    <div style={{ ...cardStyle, borderRadius: 20, overflow: "hidden", marginBottom: 20 }}>
-      <div style={{ padding: "14px 18px 12px" }}>
+    <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", overflow: "hidden", marginBottom: "var(--zc-space-5)" }}>
+      <div style={{ padding: "var(--zc-space-4) var(--zc-space-5) var(--zc-space-3)" }}>
         <span style={sectionLabel}>{title}</span>
       </div>
       {children}
@@ -387,7 +387,7 @@ function Section({ title, children }) {
 function Row({ icon: Icon, title, subtitle, onClick, right, first }) {
   const inner = (
     <>
-      <div style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 12, background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
+      <div style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: "var(--zc-radius-md)", background: COLORS.tint, color: COLORS.brand, display: "grid", placeItems: "center" }}>
         <Icon size={20} strokeWidth={1.9} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -400,8 +400,8 @@ function Row({ icon: Icon, title, subtitle, onClick, right, first }) {
   const base = {
     display: "flex",
     alignItems: "center",
-    gap: 14,
-    padding: "14px 16px",
+    gap: "var(--zc-space-3)",
+    padding: "var(--zc-space-4) var(--zc-space-4)",
     borderTop: first ? "none" : `1px solid ${COLORS.line}`,
     width: "100%",
   };
@@ -423,7 +423,7 @@ function Switch({ on, onClick, disabled }) {
       style={{
         width: 48,
         height: 28,
-        borderRadius: 14,
+        borderRadius: "var(--zc-radius-control)",
         border: "none",
         background: on ? COLORS.brand : "#cfccc4",
         padding: 3,
@@ -435,7 +435,7 @@ function Switch({ on, onClick, disabled }) {
         flexShrink: 0,
       }}
     >
-      <span style={{ width: 22, height: 22, borderRadius: "50%", background: COLORS.card, transform: on ? "translateX(20px)" : "translateX(0)", transition: "transform 150ms", boxShadow: "0 1px 2px rgba(0,0,0,.25)" }} />
+      <span style={{ width: 22, height: 22, borderRadius: "50%", background: COLORS.card, transform: on ? "translateX(20px)" : "translateX(0)", transition: "transform 150ms", boxShadow: "var(--zc-shadow-knob)" }} />
     </button>
   );
 }
@@ -455,15 +455,15 @@ function Modal({ title, onClose, children, onSubmit }) {
   };
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(11,61,46,.35)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 560, maxHeight: "92svh", overflowY: "auto", padding: "22px 20px calc(24px + env(safe-area-inset-bottom,0px))", boxShadow: "0 -12px 40px -12px rgba(11,61,46,.4)" }}>
-        <h2 className="zc-h2" style={{ marginBottom: 16 }}>{title}</h2>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet) var(--zc-radius-sheet) 0 0", width: "100%", maxWidth: "var(--zc-content-narrow)", maxHeight: "92svh", overflowY: "auto", padding: "var(--zc-space-6) var(--zc-space-5) calc(var(--zc-space-6) + env(safe-area-inset-bottom,0px))", boxShadow: "var(--zc-shadow-sheet)" }}>
+        <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-4)" }}>{title}</h2>
         {children}
-        {err && <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "12px 0 0" }}>{err}</p>}
-        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
-          <button onClick={submit} disabled={saving} style={{ flex: 1, padding: "13px", borderRadius: 14, border: "none", background: COLORS.deep, color: "#fff", fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
+        {err && <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "var(--zc-space-3) 0 0" }}>{err}</p>}
+        <div style={{ display: "flex", gap: "var(--zc-space-2)", marginTop: "var(--zc-space-4)" }}>
+          <button onClick={submit} disabled={saving} style={{ flex: 1, padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-control)", border: "none", background: COLORS.deep, color: "#fff", fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
             {saving ? "Saving..." : "Save"}
           </button>
-          <button onClick={onClose} style={{ padding: "13px 22px", borderRadius: 14, border: `1px solid ${COLORS.border}`, background: COLORS.card, color: COLORS.ink, fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
+          <button onClick={onClose} style={{ padding: "var(--zc-space-3) var(--zc-space-6)", borderRadius: "var(--zc-radius-control)", border: `1px solid ${COLORS.border}`, background: COLORS.card, color: COLORS.ink, fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
             Cancel
           </button>
         </div>
@@ -472,14 +472,14 @@ function Modal({ title, onClose, children, onSubmit }) {
   );
 }
 
-const fieldLabel = { fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: COLORS.label, display: "block", marginBottom: 6 };
-const input = { width: "100%", boxSizing: "border-box", padding: "12px 14px", border: `1px solid ${COLORS.border}`, borderRadius: 12, background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink, outline: "none" };
+const fieldLabel = { fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: COLORS.label, display: "block", marginBottom: "var(--zc-space-1)" };
+const input = { width: "100%", boxSizing: "border-box", padding: "var(--zc-space-3) var(--zc-space-4)", border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-md)", background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink, outline: "none" };
 
 function Field({ label, children }) {
   const id = useId();
   const child = isValidElement(children) ? cloneElement(children, { id }) : children;
   return (
-    <div style={{ marginBottom: 14 }}>
+    <div style={{ marginBottom: "var(--zc-space-3)" }}>
       <label htmlFor={id} style={fieldLabel}>{label}</label>
       {child}
     </div>
@@ -499,12 +499,12 @@ function ProfileEditor({ initial, onClose, onSubmit, lookup }) {
   }, []);
   return (
     <Modal title="Edit profile" onClose={onClose} onSubmit={() => onSubmit({ firstName, lastName, profession, homeAddress })}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--zc-space-3)" }}>
         <Field label="First name"><input value={firstName} onChange={(e) => setFirstName(e.target.value)} style={input} /></Field>
         <Field label="Last name"><input value={lastName} onChange={(e) => setLastName(e.target.value)} style={input} /></Field>
       </div>
       <Field label="Profession"><input value={profession} onChange={(e) => setProfession(e.target.value)} style={input} /></Field>
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: "var(--zc-space-3)" }}>
         <PostcodeLookup label="Home postcode" idPrefix="zc-home-postcode" lookup={lookup} onSelect={(o) => setHomeAddress(o.address)} onManual={() => addrRef.current?.focus()} />
       </div>
       <Field label="Home address"><input ref={addrRef} placeholder="Start typing your address..." value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} style={input} /></Field>
@@ -526,7 +526,7 @@ function WorkplaceEditor({ onClose, onSubmit, lookup }) {
   };
   return (
     <Modal title="Add a workplace" onClose={onClose} onSubmit={submit}>
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: "var(--zc-space-3)" }}>
         <PostcodeLookup
           label="Workplace postcode"
           idPrefix="zc-wp-postcode"
@@ -597,7 +597,7 @@ function PrefsEditor({ initial, onClose, onSubmit }) {
         </select>
       </Field>
 
-      <p style={{ ...sectionLabel, margin: "8px 0 12px" }}>For an accurate tax estimate</p>
+      <p style={{ ...sectionLabel, margin: "var(--zc-space-2) 0 var(--zc-space-3)" }}>For an accurate tax estimate</p>
       <Field label="Tax region">
         <select value={taxRegion} onChange={(e) => setTaxRegion(e.target.value)} style={select}>
           <option value="rest_of_uk">England, Wales or Northern Ireland</option>

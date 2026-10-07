@@ -8,7 +8,7 @@ import { cx } from "./cx";
 export function Skeleton({ variant = "block", width, height, lines = 1, className, style }) {
   if (variant === "text" && lines > 1) {
     return (
-      <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: 8, width }}>
+      <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: "var(--zc-space-2)", width }}>
         {Array.from({ length: lines }, (_, i) => (
           <span key={i} className="zc-skeleton zc-skeleton--text" style={{ width: i === lines - 1 ? "60%" : "100%" }} />
         ))}

@@ -13,15 +13,15 @@ const fieldLabelStyle = {
   textTransform: "uppercase",
   color: COLORS.label,
   display: "block",
-  marginBottom: 6,
+  marginBottom: "var(--zc-space-1)",
 };
 
 const inputStyle = {
   width: "100%",
-  padding: "10px 12px",
+  padding: "var(--zc-space-3) var(--zc-space-3)",
   boxSizing: "border-box",
   border: `1px solid ${COLORS.border}`,
-  borderRadius: 12,
+  borderRadius: "var(--zc-radius-md)",
   background: COLORS.card,
   fontFamily: FONTS.body,
   fontSize: 15,
@@ -119,12 +119,12 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
 
   return (
     <div style={overlayStyle}>
-      <div style={{ background: COLORS.bg, borderRadius: 24, maxWidth: 560, width: "100%", padding: "1.75rem", boxShadow: "0 30px 60px -22px rgba(0,0,0,.5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+      <div style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", maxWidth: "var(--zc-content-narrow)", width: "100%", padding: "var(--zc-space-8)", boxShadow: "var(--zc-shadow-float)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--zc-space-2)" }}>
           <h2 className="zc-h2">Compare shifts</h2>
-          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 11, border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
+          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: "var(--zc-radius-sm)", border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
         </div>
-        <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, margin: "0 0 20px", lineHeight: 1.55 }}>
+        <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, margin: "0 0 var(--zc-space-5)", lineHeight: 1.55 }}>
           Enter two offers with their addresses. We work out the distance from home and show which one actually pays more per hour once tax and travel are taken off.
         </p>
 
@@ -139,17 +139,17 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                 position: "relative",
                 background: COLORS.card,
                 border: `1.5px solid ${isBest ? COLORS.brand : COLORS.border}`,
-                borderRadius: 20,
-                padding: "16px 17px",
-                marginBottom: 14,
+                borderRadius: "var(--zc-radius-card)",
+                padding: "var(--zc-space-4) var(--zc-space-4)",
+                marginBottom: "var(--zc-space-3)",
                 boxShadow: isBest ? "0 12px 26px -14px rgba(10,123,87,.4)" : "0 1px 2px rgba(11,61,46,.04)",
               }}
             >
               {isBest && (
-                <span style={{ position: "absolute", top: -10, left: 16, fontSize: 9.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", padding: "4px 10px", borderRadius: 8, background: COLORS.brand, color: "#fff" }}>Better deal</span>
+                <span style={{ position: "absolute", top: -10, left: 16, fontSize: 9.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", padding: "var(--zc-space-1) var(--zc-space-3)", borderRadius: "var(--zc-radius-xs)", background: COLORS.brand, color: "#fff" }}>Better deal</span>
               )}
 
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", marginBottom: "var(--zc-space-3)" }}>
                 <input
                   aria-label={`Offer ${i + 1} name`}
                   value={c.name}
@@ -158,13 +158,13 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                   style={{ ...inputStyle, border: "none", padding: "2px 0", fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, borderRadius: 0 }}
                 />
                 {candidates.length > 1 && (
-                  <button onClick={() => removeCandidate(c.id)} aria-label="Remove offer" style={{ border: "none", background: "none", padding: 8, margin: -8, color: COLORS.label, cursor: "pointer", display: "flex", flexShrink: 0 }}>
+                  <button onClick={() => removeCandidate(c.id)} aria-label="Remove offer" style={{ border: "none", background: "none", padding: "var(--zc-space-2)", margin: "calc(-1 * var(--zc-space-2))", color: COLORS.label, cursor: "pointer", display: "flex", flexShrink: 0 }}>
                     <Trash2 size={15} />
                   </button>
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--zc-space-3)" }}>
                 <Field label="Start"><input aria-label={`Offer ${i + 1} start`} type="time" value={c.start} onChange={(e) => update(c.id, { start: e.target.value })} style={inputStyle} /></Field>
                 <Field label="End"><input aria-label={`Offer ${i + 1} end`} type="time" value={c.end} onChange={(e) => update(c.id, { end: e.target.value })} style={inputStyle} /></Field>
                 <Field label="Rate £/hr"><input aria-label={`Offer ${i + 1} rate`} type="number" step="0.01" placeholder="12.50" value={c.rate} onChange={(e) => update(c.id, { rate: e.target.value })} style={inputStyle} /></Field>
@@ -172,9 +172,9 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
               </div>
 
               {/* Address + estimate */}
-              <div style={{ marginTop: 12 }}>
+              <div style={{ marginTop: "var(--zc-space-3)" }}>
                 <label style={fieldLabelStyle}>Workplace address</label>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", gap: "var(--zc-space-2)" }}>
                   <div style={{ flex: 1 }}>
                     <AddressInput
                       ariaLabel={`Offer ${i + 1} workplace address`}
@@ -187,12 +187,12 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                     type="button"
                     onClick={() => estimate(c)}
                     disabled={c.estBusy}
-                    style={{ flex: "0 0 auto", padding: "0 14px", borderRadius: 12, border: `1px solid ${COLORS.brand}`, background: COLORS.tint, color: COLORS.brand, fontFamily: FONTS.body, fontWeight: 600, fontSize: 12.5, cursor: "pointer", whiteSpace: "nowrap" }}
+                    style={{ flex: "0 0 auto", padding: "0 var(--zc-space-4)", borderRadius: "var(--zc-radius-md)", border: `1px solid ${COLORS.brand}`, background: COLORS.tint, color: COLORS.brand, fontFamily: FONTS.body, fontWeight: 600, fontSize: 12.5, cursor: "pointer", whiteSpace: "nowrap" }}
                   >
                     {c.estBusy ? "…" : "Estimate"}
                   </button>
                 </div>
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                <div style={{ display: "flex", gap: "var(--zc-space-1)", marginTop: "var(--zc-space-2)" }}>
                   {MODES.map((m) => {
                     const on = c.travelMode === m.id;
                     return (
@@ -200,20 +200,20 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                         key={m.id}
                         type="button"
                         onClick={() => update(c.id, { travelMode: m.id })}
-                        style={{ flex: 1, padding: "7px 0", borderRadius: 10, border: on ? "1px solid transparent" : `1px solid ${COLORS.border}`, background: on ? COLORS.deep : COLORS.card, color: on ? "#fff" : COLORS.inkSoft, fontSize: 11.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}
+                        style={{ flex: 1, padding: "var(--zc-space-2) 0", borderRadius: "var(--zc-radius-sm)", border: on ? "1px solid transparent" : `1px solid ${COLORS.border}`, background: on ? COLORS.deep : COLORS.card, color: on ? "#fff" : COLORS.inkSoft, fontSize: 11.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}
                       >
                         {m.label}
                       </button>
                     );
                   })}
                 </div>
-                {c.estMsg && <p style={{ fontSize: 11.5, color: COLORS.brand, margin: "8px 0 0", background: COLORS.tint, borderRadius: 10, padding: "8px 11px", lineHeight: 1.4 }}>{c.estMsg}</p>}
-                {c.estErr && <p style={{ fontSize: 11.5, color: COLORS.danger, margin: "8px 0 0", lineHeight: 1.4 }}>{c.estErr}</p>}
+                {c.estMsg && <p style={{ fontSize: 11.5, color: COLORS.brand, margin: "var(--zc-space-2) 0 0", background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)", lineHeight: 1.4 }}>{c.estMsg}</p>}
+                {c.estErr && <p style={{ fontSize: 11.5, color: COLORS.danger, margin: "var(--zc-space-2) 0 0", lineHeight: 1.4 }}>{c.estErr}</p>}
               </div>
 
               {showResults && (
                 <>
-                  <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 16, paddingTop: 14, borderTop: `1px dashed ${COLORS.line}` }}>
+                  <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: "var(--zc-space-4)", paddingTop: "var(--zc-space-4)", borderTop: `1px dashed ${COLORS.line}` }}>
                     <span style={{ fontSize: 12, color: COLORS.inkSoft }}>
                       {r.hours.toFixed(1)}h{c.distanceKm ? ` · ${c.distanceKm} km each way` : ""}
                     </span>
@@ -223,7 +223,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                       <div style={{ fontSize: 10, color: COLORS.inkSoft, textTransform: "uppercase", letterSpacing: 0.5, marginTop: 2 }}>real / hr</div>
                     </div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 14 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "var(--zc-space-1)", marginTop: "var(--zc-space-3)" }}>
                     <MiniStat label="Gross" value={formatMoney(r.gross)} />
                     <MiniStat label="Tax+NI" value={`−${formatMoney(r.deduction)}`} red />
                     <MiniStat label="Travel" value={`−${formatMoney(r.travelCost)}`} red />
@@ -236,7 +236,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
         })}
 
         {best && second && (
-          <div style={{ background: "linear-gradient(135deg,#0A7B57,#0B3D2E)", borderRadius: 20, padding: "18px 20px", color: "#fff", display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
+          <div style={{ background: "linear-gradient(135deg,#0A7B57,#0B3D2E)", borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-5) var(--zc-space-5)", color: "#fff", display: "flex", alignItems: "center", gap: "var(--zc-space-3)", marginTop: "var(--zc-space-1)" }}>
             <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "50%", background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center" }}>
               <Check size={22} strokeWidth={2.5} />
             </span>
@@ -255,7 +255,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
           <Plus size={15} /> Add another offer
         </button>
 
-        <p style={{ fontFamily: FONTS.body, fontSize: 11.5, color: COLORS.label, marginTop: 14, lineHeight: 1.5 }}>
+        <p style={{ fontFamily: FONTS.body, fontSize: 11.5, color: COLORS.label, marginTop: "var(--zc-space-3)", lineHeight: 1.5 }}>
           Distance and tax are estimates. Real figures depend on the route and your total year's income.
         </p>
       </div>
@@ -272,7 +272,7 @@ const overlayStyle = {
   justifyContent: "center",
   alignItems: "flex-start",
   overflowY: "auto",
-  padding: "2rem 1rem",
+  padding: "var(--zc-space-8) var(--zc-space-4)",
   fontFamily: FONTS.body,
 };
 
@@ -281,17 +281,17 @@ const addBtn = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 7,
-  padding: "14px",
+  gap: "var(--zc-space-2)",
+  padding: "var(--zc-space-4)",
   background: "none",
   border: `1.5px dashed ${COLORS.border}`,
-  borderRadius: 16,
+  borderRadius: "var(--zc-radius-control)",
   color: COLORS.brand,
   fontFamily: FONTS.body,
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",
-  marginTop: 14,
+  marginTop: "var(--zc-space-3)",
 };
 
 function Field({ label, children }) {

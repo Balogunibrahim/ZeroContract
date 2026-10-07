@@ -159,7 +159,7 @@ function TakeHome({ taxEstimate, region, today }) {
             <MoneyDisplay amount={takeHome} size="xl" wholePounds />
             <span className="zc-takehome__per">for the {year}</span>
           </Cluster>
-          <p className="zc-text-muted" style={{ margin: "4px 0 0", fontSize: "var(--zc-text-small)" }}>
+          <p className="zc-text-muted" style={{ margin: "var(--zc-space-1) 0 0", fontSize: "var(--zc-text-small)" }}>
             From {formatWholeAmount(gross)} gross across {taxEstimate.shiftCount} shift{taxEstimate.shiftCount === 1 ? "" : "s"} in the {year}, worked and scheduled. Not the period selected above.
             {keepPence !== null && <> You keep about {keepPence}p of every £1.</>}
           </p>
@@ -259,7 +259,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
           <section aria-labelledby="money-earned" className="zc-money-screen__primary">
             <p className="zc-eyebrow" id="money-earned">Earned · {context}</p>
             <MoneyDisplay amount={m.earned} size="xl" />
-            <p className="zc-text-muted" style={{ margin: "4px 0 0" }}>
+            <p className="zc-text-muted" style={{ margin: "var(--zc-space-1) 0 0" }}>
               {m.workedCount
                 ? `From ${m.workedCount} shift${m.workedCount === 1 ? "" : "s"} worked · ${formatHours(m.hoursWorked)} · before tax`
                 : period ? "No shifts worked in this period yet" : "Choose a period to see your money"}
@@ -373,7 +373,7 @@ export default function MoneyTab({ profile, taxEstimate, baselineEarnings, shift
               <ToolRow
                 icon={<ReceiptText size={22} strokeWidth={2} />}
                 title="Check a payslip"
-                badge={<Badge tone="gold" style={{ marginLeft: 8 }}>Zero+</Badge>}
+                badge={<Badge tone="gold" style={{ marginLeft: "var(--zc-space-2)" }}>Zero+</Badge>}
                 text="Catch underpayment against the shifts you logged"
                 onClick={() => (isPlus ? setShowPayslip(true) : onUpgrade && onUpgrade())}
               />

@@ -41,23 +41,23 @@ export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) 
         overflowY: "auto",
       }}
     >
-      <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", padding: "34px 26px 26px", minHeight: "100%", boxSizing: "border-box" }}>
-        <div style={{ marginBottom: 26 }}>
+      <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", padding: "var(--zc-space-8) var(--zc-space-6) var(--zc-space-6)", minHeight: "100%", boxSizing: "border-box" }}>
+        <div style={{ marginBottom: "var(--zc-space-6)" }}>
           <LogoLockup size={32} />
         </div>
 
-        <h2 className="zc-h2" style={{ marginBottom: 8 }}>
+        <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-2)" }}>
           Welcome{firstName ? `, ${firstName}` : ""}
         </h2>
-        <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: "0 0 22px" }}>
+        <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: "0 0 var(--zc-space-5)" }}>
           Here's what you can do. Log a shift once and the app does the maths for the rest.
         </p>
 
         {FEATURES.map((f) => {
           const Icon = f.icon;
           return (
-            <div key={f.title} style={{ display: "flex", gap: 13, alignItems: "flex-start", marginBottom: 16 }}>
-              <div style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 13, display: "grid", placeItems: "center", background: f.bg, color: f.color }}>
+            <div key={f.title} style={{ display: "flex", gap: "var(--zc-space-3)", alignItems: "flex-start", marginBottom: "var(--zc-space-4)" }}>
+              <div style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "var(--zc-radius-md)", display: "grid", placeItems: "center", background: f.bg, color: f.color }}>
                 <Icon size={21} strokeWidth={2} />
               </div>
               <div>
@@ -74,8 +74,8 @@ export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) 
           onClick={onAddShift}
           style={{
             width: "100%",
-            padding: 14,
-            borderRadius: 14,
+            padding: "var(--zc-space-4)",
+            borderRadius: "var(--zc-radius-control)",
             border: "none",
             cursor: "pointer",
             background: "linear-gradient(135deg,#0A7B57,#0B3D2E)",
@@ -83,14 +83,14 @@ export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) 
             fontFamily: FONTS.body,
             fontWeight: 600,
             fontSize: 15,
-            boxShadow: "0 12px 24px -10px rgba(10,123,87,.55)",
+            boxShadow: "var(--zc-shadow-primary)",
           }}
         >
           Add your first shift
         </button>
         <button
           onClick={onDismiss}
-          style={{ width: "100%", padding: 13, borderRadius: 14, border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontWeight: 600, fontSize: 14, cursor: "pointer", marginTop: 8 }}
+          style={{ width: "100%", padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-control)", border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontWeight: 600, fontSize: 14, cursor: "pointer", marginTop: "var(--zc-space-2)" }}
         >
           I'll explore first
         </button>

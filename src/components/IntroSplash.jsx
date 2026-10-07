@@ -3,8 +3,8 @@ import { useEffect } from "react";
 const STYLE = `
 .zci-overlay{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(120% 70% at 50% 0%,#0f342a,#0a211a);cursor:pointer;
-  animation:zci-out .6s ease 3.2s forwards;padding:24px}
-.zci-brand{display:flex;flex-direction:column;align-items:center;gap:14px}
+  animation:zci-out .6s ease 3.2s forwards;padding:var(--zc-space-6)}
+.zci-brand{display:flex;flex-direction:column;align-items:center;gap:var(--zc-space-4)}
 .zci-brand svg{width:104px;height:104px}
 .zci-ringVal{stroke-dasharray:167 214;stroke-dashoffset:167;animation:zci-ring 1s ease .25s forwards}
 .zci-arrow,.zci-arrowBar{opacity:0;transform-box:fill-box;transform-origin:center}
