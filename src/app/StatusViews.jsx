@@ -15,7 +15,7 @@ export function ScreenStatus({ status, offline, retrying, onRetry }) {
   if (status === "loading") {
     return (
       <Page size="narrow">
-        <div style={{ display: "grid", placeItems: "center", minHeight: "40svh" }}>
+        <div className="zc-delayed-in" style={{ display: "grid", placeItems: "center", minHeight: "40svh" }}>
           <UiSpinner size={36} label="Loading your shifts" />
         </div>
       </Page>

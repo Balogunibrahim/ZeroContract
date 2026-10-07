@@ -111,15 +111,25 @@ describe("Home with nothing coming up", () => {
 
 describe("Home while loading", () => {
   const html = render([], { status: "loading" });
-  const t = text(html);
+  // What a user sees: drop aria-hidden subtrees and invisible placeholder text.
+  const visible = text(html.replace(/<span class="zc-skel-text"[^>]*>(?:[^<]|<(?!\/span>)[^>]*>)*?<\/span>/g, "").replace(/<section aria-hidden="true">[\s\S]*?<\/section>/g, ""));
   it("shows the layout in outline and says it's loading", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toMatch(/role="status"[^>]*>Loading your shifts/);
-    expect(html).toContain("zc-skeleton");
+    expect(html).toContain("zc-skel-text");
   });
   it("Add shift still works; no figures or empty state yet", () => {
     expect(buttons(html)).toEqual(["Add shift"]);
-    expect(t).not.toMatch(/£|No shifts planned|Add your first shift/);
+    expect(visible).not.toMatch(/£\s?\d|\d{2}:\d{2}|No shifts planned|Add your first shift/);
+  });
+  it("ZC 131: placeholders use the loaded card's own markup, so nothing jumps when shifts arrive", () => {
+    const loaded = render([S({ id: 9, date: "2026-10-08", start: "06:00", end: "14:00" })]);
+    for (const cls of ["zc-card zc-card--hero", "zc-eyebrow", "zc-h3", "zc-display zc-num", "zc-money--lg", "zc-metric__value"]) {
+      expect(html, cls).toContain(cls);
+      expect(loaded, cls).toContain(cls);
+    }
+    expect(text(html)).toContain("What you've earned"); // the week header is real
+    expect(html).toMatch(/zc-card zc-card--hero[^"]*" aria-hidden="true"/);
   });
 });
 

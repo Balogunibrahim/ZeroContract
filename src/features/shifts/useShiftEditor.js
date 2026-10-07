@@ -61,10 +61,13 @@ export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
     setSaving(false);
   };
 
+  // Resolves once the shift is gone from the list (ZC 131: callers keep their
+  // confirm button busy until then). Returns the error message, or null.
   const remove = async (id) => {
     const { error, refreshError } = await shiftData.remove(id);
     if (error) notify(error);
     else if (refreshError) notify(REFRESH_ERROR);
+    return error || null;
   };
 
   const togglePaid = async (s) => {
@@ -89,7 +92,14 @@ export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
       open: (s) => setDetailId(s.id),
       close: () => setDetailId(null),
       togglePaid: async (s) => { setDetailBusy(true); await togglePaid(s); setDetailBusy(false); },
-      remove: async (s) => { setDetailId(null); await remove(s.id); },
+      // Keep the sheet open, with the button busy, until the delete is done;
+      // on failure it stays open so the user can try again.
+      remove: async (s) => {
+        setDetailBusy(true);
+        const error = await remove(s.id);
+        setDetailBusy(false);
+        if (!error) setDetailId(null);
+      },
     },
     remove, togglePaid, markPaid,
   };

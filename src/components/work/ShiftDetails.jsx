@@ -44,8 +44,8 @@ export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePa
   const footer = confirming ? (
     <>
       <p className="zc-dialog__desc" style={{ margin: 0 }} role="alert">Delete this shift? This can't be undone.</p>
-      <Button block variant="danger" onClick={() => onDelete(shift)}>Delete shift</Button>
-      <Button block variant="tertiary" onClick={() => setConfirming(false)}>Keep it</Button>
+      <Button block variant="danger" loading={busy} onClick={() => onDelete(shift)}>{busy ? "Deleting…" : "Delete shift"}</Button>
+      <Button block variant="tertiary" disabled={busy} onClick={() => setConfirming(false)}>Keep it</Button>
     </>
   ) : (
     <>
