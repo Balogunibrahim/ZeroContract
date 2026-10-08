@@ -34,4 +34,4 @@ Result: `npm audit` reports 0 vulnerabilities (was 10: 2 critical, 6 high, 2 mod
 
 The Deno functions in `supabase/functions` import their dependencies by URL with pinned versions: `@supabase/supabase-js@2.45.0`, `stripe@14.21.0` and `unpdf@0.12.1`, all from esm.sh. They are outside `package.json` and unchanged here.
 
-`send-reminders` is deployed but not in this repository. It imports `npm:web-push@3.6.7` and `jsr:@supabase/supabase-js@2`. The second has no pinned minor version, so a redeploy could pick up a newer 2.x. Worth adding to the repo and pinning in a later ticket.
+`send-reminders` is now in this repository (audit blocker B1). It imports `npm:web-push@3.6.7` and uses the shared service client pinned to supabase-js 2.45.0. The previously deployed copy, which used the unpinned `jsr:@supabase/supabase-js@2`, is kept only for rollback in `supabase/rollbacks/send-reminders-v8`.
