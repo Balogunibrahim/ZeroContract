@@ -82,8 +82,11 @@ describe("errors that used to be swallowed", () => {
     expect(z).toMatch(/onClick=\{\(\) => ask\(m\.retry\)\}>Ask Zero again/);
   });
   it("a print dialog that won't open says so and suggests CSV", () => {
+    // ZC 175: printing moved to lib/timesheetDocument.js (shared with the single shift timesheet).
+    const doc = read("src/lib/timesheetDocument.js");
+    expect(doc).toMatch(/cleanup\(\);\s*onError\?\.\(\);/);
     const t = read("src/components/TimesheetExport.jsx");
-    expect(t).toMatch(/cleanup\(\);\s*setExportErr\("Couldn't open the print dialog\. Try again, or save a CSV instead\."\);/);
+    expect(t).toMatch(/\(\) => setExportErr\("Couldn't open the print dialog\. Try again, or save a CSV instead\."\)/);
     expect(t).toMatch(/\{exportErr && <p role="alert"/);
   });
 });

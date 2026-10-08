@@ -6,6 +6,7 @@ import { useState, useMemo } from "react";
 import { Plus, FileText, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import CalendarView from "./CalendarView";
 import TimesheetExport from "../components/TimesheetExport";
+import TimesheetView from "../components/work/TimesheetView";
 import ShiftRow from "../components/work/ShiftRow";
 import { Page, Stack, Cluster, Grid, Card, Button, IconButton, Input, Metric, SectionHeader, EmptyState, Modal, StatusChip } from "../components/ui";
 import { todayISO } from "../lib/finance/dates";
@@ -47,7 +48,7 @@ function Section({ id, title, count, children }) {
   );
 }
 
-export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, initialView = "list", pending = null, offline = false }) {
+export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePaid, employers, profile, onAddShift, onViewTimesheet, initialView = "list", pending = null, offline = false }) {
   const weekStart = profile?.settings?.weekStart || "Mon";
   const today = todayISO();
   const [view, setView] = useState(initialView);
@@ -55,7 +56,8 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
   const [query, setQuery] = useState("");
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_STEP);
   const [weekOffset, setWeekOffset] = useState(0);
-  const [showTimesheet, setShowTimesheet] = useState(false);
+  const [showTimesheet, setShowTimesheet] = useState(false); // ZC 175: today / week / month view
+  const [showExport, setShowExport] = useState(false); // employer and period export
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(false); // ZC 131: busy until the shift is gone
   const confirmDeleteNow = async () => {
@@ -219,7 +221,17 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
       </Stack>
 
       {showTimesheet && (
-        <TimesheetExport shifts={allShifts} employers={employers || []} profile={profile} onClose={() => setShowTimesheet(false)} />
+        <TimesheetView
+          shifts={allShifts}
+          today={today}
+          weekStart={weekStart}
+          onClose={() => setShowTimesheet(false)}
+          onViewTimesheet={(s) => { setShowTimesheet(false); onViewTimesheet?.(s); }}
+          onExport={() => { setShowTimesheet(false); setShowExport(true); }}
+        />
+      )}
+      {showExport && (
+        <TimesheetExport shifts={allShifts} employers={employers || []} profile={profile} onClose={() => setShowExport(false)} />
       )}
 
       <Modal

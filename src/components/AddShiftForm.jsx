@@ -13,6 +13,7 @@ import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/ma
 import { downloadShiftICS } from "../utils/calendar";
 import { Sheet, Button, Input, MoneyInput, Select, DateInput, TimeInput, Textarea, MoneyDisplay } from "./ui";
 import { calcHours, shiftEarnings, realHourlyRate } from "../lib/finance/shifts";
+import { paidHours } from "../lib/finance/timesheet";
 import { todayISO } from "../lib/finance/dates";
 import { formatAmount, formatHours } from "../lib/format";
 import {
@@ -24,8 +25,8 @@ import PostcodeLookup from "./PostcodeLookup";
 import { displayAddress } from "../lib/postcode";
 
 // Stable ids so a failed save can move focus to the first problem.
-const IDS = { date: "zc-shift-date", start: "zc-shift-start", end: "zc-shift-end", rate: "zc-shift-rate", travelCost: "zc-shift-travel", payday: "zc-shift-payday" };
-const DETAIL_ONLY = new Set(["travelCost", "payday"]);
+const IDS = { date: "zc-shift-date", start: "zc-shift-start", end: "zc-shift-end", rate: "zc-shift-rate", travelCost: "zc-shift-travel", payday: "zc-shift-payday", actualStart: "zc-shift-actual-start", actualEnd: "zc-shift-actual-end", breakMinutes: "zc-shift-break" };
+const DETAIL_ONLY = new Set(["travelCost", "payday", "actualStart", "actualEnd", "breakMinutes"]);
 
 const MODES = [
   { id: "driving", label: "Drive" },
@@ -221,7 +222,9 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
     setEstBusy(false);
   };
 
-  const hours = calcHours(form.start, form.end);
+  // Paid hours (ZC 175): actual time or scheduled time, less any break.
+  const hours = paidHours(form);
+  const scheduledHours = calcHours(form.start, form.end);
   const rateNum = parseMoney(form.rate);
   const travelNum = parseMoney(form.travelCost);
   const rate = rateNum > 0 ? rateNum : 0;
@@ -234,7 +237,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
   const err = (f) => (show(f) ? errors[f] : undefined);
   const warn = (f) => (show(f) ? warnings[f] : undefined);
   const leave = (f) => () => setBlurred((b) => (b.has(f) ? b : new Set(b).add(f)));
-  const detailErrors = ["travelCost", "payday"].filter((f) => err(f)).length + (!showRateUpFront && err("rate") ? 1 : 0);
+  const detailErrors = ["travelCost", "payday", "actualStart", "actualEnd", "breakMinutes"].filter((f) => err(f)).length + (!showRateUpFront && err("rate") ? 1 : 0);
 
   const submit = (e) => {
     e?.preventDefault();
@@ -255,6 +258,8 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
     travel > 0 && `${formatAmount(travel)} travel`,
     form.workAddress && (workplaceForAddress(workplaces, form.workAddress)?.name || "workplace set"),
     form.payday && "payday set",
+    form.actualStart && form.actualEnd && "actual times",
+    form.breakMinutes && "break",
     form.paid && "paid",
     form.notes && "notes",
   ].filter(Boolean).join(" · ");
@@ -365,8 +370,8 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
             <TimeInput id={IDS.end} label="End" value={form.end} onChange={(e) => set({ end: e.target.value })} onBlur={leave("end")} error={err("end")} warning={warn("end")} />
           </div>
           <p className="zc-field__hint zc-num" style={{ marginTop: "var(--zc-space-2)", display: "flex", alignItems: "center", gap: "var(--zc-space-1)" }}>
-            {hours > 0 && formatHours(hours)}
-            {hours > 0 && overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
+            {scheduledHours > 0 && formatHours(scheduledHours)}
+            {scheduledHours > 0 && overnight && <><span aria-hidden="true">·</span><MoonStar size={13} aria-hidden="true" /> Ends next day</>}
           </p>
         </div>
 
@@ -475,6 +480,15 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                   <span className="zc-switch__thumb" />
                 </button>
               </div>
+              {/* ZC 175: what actually happened, for the timesheet. Optional. */}
+              <fieldset className="zc-fieldset">
+                <legend className="zc-field__label">What actually happened <span className="zc-field__optional">(optional)</span></legend>
+                <div className="zc-time-row">
+                  <TimeInput id={IDS.actualStart} label="Clocked in" value={form.actualStart || ""} onChange={(e) => set({ actualStart: e.target.value })} onBlur={leave("actualStart")} error={err("actualStart")} />
+                  <TimeInput id={IDS.actualEnd} label="Clocked out" value={form.actualEnd || ""} onChange={(e) => set({ actualEnd: e.target.value })} onBlur={leave("actualEnd")} error={err("actualEnd")} />
+                </div>
+                <Input id={IDS.breakMinutes} label="Unpaid break, minutes" inputMode="numeric" value={form.breakMinutes || ""} onChange={(e) => set({ breakMinutes: e.target.value.replace(/[^0-9]/g, "").slice(0, 4) })} onBlur={leave("breakMinutes")} error={err("breakMinutes")} placeholder="0" hint="Pay is worked out on the actual time, less the break, when you add them." />
+              </fieldset>
               <Textarea label="Notes" optional value={form.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Anything to remember about this shift" rows={3} />
               <Button
                 variant="outline"

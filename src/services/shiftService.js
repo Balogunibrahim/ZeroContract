@@ -3,7 +3,7 @@
 // tested with a stand in) and returns { error } (a message for the user, or
 // null) instead of throwing, so callers can show what went wrong. Row level
 // security keeps every query to the signed in user's own shifts (ZC 110).
-import { calcHours } from "../lib/finance/shifts";
+import { paidHours, breakMinutesOf } from "../lib/finance/timesheet";
 
 const TABLE = "shifts";
 const NETWORK = "Check your connection and try again.";
@@ -25,12 +25,25 @@ export function rowToShift(s) {
     distanceKm: s.distance_km ? Number(s.distance_km) : null,
     employer: s.employer || "",
     travelMode: s.travel_mode || null,
+    // ZC 175: what actually happened (null when not recorded).
+    actualStart: s.actual_start_time ? s.actual_start_time.slice(0, 5) : null,
+    actualEnd: s.actual_end_time ? s.actual_end_time.slice(0, 5) : null,
+    breakMinutes: s.break_minutes === null || s.break_minutes === undefined ? null : Number(s.break_minutes),
   };
 }
 
 /**
+ * Whether the form carries timesheet details to save (ZC 175). Kept out of
+ * the row otherwise, so saving a shift without them sends exactly the same
+ * columns as before.
+ */
+function hasTimesheetFields(form) {
+  return !!(form.actualStart || form.actualEnd || breakMinutesOf(form.breakMinutes) || form.hadTimesheet);
+}
+
+/**
  * The shift form as a database row. Hours come from the finance engine
- * (calcHours), exactly as before; nothing is calculated here.
+ * (paidHours); nothing is calculated here.
  */
 export function shiftToRow(form, userId) {
   return {
@@ -38,7 +51,9 @@ export function shiftToRow(form, userId) {
     date: form.date,
     start_time: form.start,
     end_time: form.end,
-    hours: calcHours(form.start, form.end),
+    // Paid hours (lib/finance/timesheet.js paidHours): scheduled time as
+    // before, or actual time, less any break, when those are recorded.
+    hours: paidHours(form),
     rate: parseFloat(form.rate) || 0,
     payday: form.payday || null,
     paid: !!form.paid,
@@ -48,6 +63,13 @@ export function shiftToRow(form, userId) {
     distance_km: form.distanceKm || null,
     employer: form.employer ? form.employer.trim() : null,
     travel_mode: form.travelMode || null,
+    ...(hasTimesheetFields(form)
+      ? {
+          actual_start_time: form.actualStart && form.actualEnd ? form.actualStart : null,
+          actual_end_time: form.actualStart && form.actualEnd ? form.actualEnd : null,
+          break_minutes: breakMinutesOf(form.breakMinutes) || null,
+        }
+      : {}),
   };
 }
 

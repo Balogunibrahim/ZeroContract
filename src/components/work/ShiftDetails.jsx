@@ -2,12 +2,13 @@
 // Shows time, hours, gross, travel, real hourly rate, payday and payment
 // status. Mark paid and Edit are the obvious actions; delete asks first.
 import { useState } from "react";
-import { Check, Pencil, MoonStar } from "lucide-react";
+import { Check, Pencil, MoonStar, FileText } from "lucide-react";
 import { Sheet, Button, StatusChip, MoneyDisplay } from "../ui";
 import { formatAmount, formatHours, formatShortDate, formatLongDate } from "../../lib/format";
 import { realHourlyRate } from "../../lib/finance/shifts";
 import { isOvernight } from "../../lib/finance/home";
 import { shiftStatus } from "../../lib/finance/work";
+import { shiftTimesheet, describeDifference } from "../../lib/finance/timesheet";
 
 const MODE_LABEL = { driving: "Drive", transit: "Bus or train", walking: "Walk" };
 
@@ -33,13 +34,16 @@ function Row({ label, children }) {
  * @param {object} props.shift   enriched shift
  * @param {string} props.today
  */
-export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePaid, onDelete, busy = false }) {
+export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePaid, onDelete, onViewTimesheet, busy = false }) {
   const [confirming, setConfirming] = useState(false);
   const status = shiftStatus(shift, today);
   const completed = shift.date < today;
   const travel = Number(shift.travelCost) || 0;
   const real = shift.hours > 0 ? realHourlyRate(shift.earnings, travel, shift.hours) : null;
   const times = shift.start && shift.end ? `${shift.start}–${shift.end}` : "Not set";
+  // ZC 175: scheduled against what actually happened, when it was recorded.
+  const ts = shiftTimesheet(shift, today);
+  const worked = completed || !!ts.actual;
 
   const footer = confirming ? (
     <>
@@ -65,6 +69,9 @@ export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePa
         {shift.paid && (
           <Button variant="outline" loading={busy} onClick={() => onTogglePaid(shift)}>Mark as unpaid</Button>
         )}
+        {worked && onViewTimesheet && (
+          <Button variant="outline" iconLeft={<FileText size={18} aria-hidden="true" />} onClick={() => onViewTimesheet(shift)}>View timesheet</Button>
+        )}
         <Button variant="tertiary" className="zc-btn--danger-text" onClick={() => setConfirming(true)}>Delete shift</Button>
       </div>
     </>
@@ -82,13 +89,26 @@ export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePa
         </div>
 
         <dl className="zc-facts">
-          <Row label="Time">
+          <Row label={ts.actual ? "Scheduled" : "Time"}>
             {times}
             {isOvernight(shift) && (
               <span className="zc-facts__note"><MoonStar size={13} aria-hidden="true" /> Ends next day</span>
             )}
           </Row>
-          <Row label="Hours">{shift.hours > 0 ? formatHours(shift.hours) : "Not set"}</Row>
+          {ts.actual && (
+            <Row label="Actual">
+              {`${ts.actual.start}–${ts.actual.end}`}
+              {ts.actual.overnight && <span className="zc-facts__note"><MoonStar size={13} aria-hidden="true" /> Ends next day</span>}
+            </Row>
+          )}
+          {ts.actual && (
+            <Row label="Difference">
+              {describeDifference(ts.difference.start, "start")}
+              <span className="zc-facts__note">{describeDifference(ts.difference.end, "end")}</span>
+            </Row>
+          )}
+          {ts.breakMinutes && <Row label="Break">{formatHours(ts.breakMinutes / 60)}</Row>}
+          <Row label={ts.actual || ts.breakMinutes ? "Worked" : "Hours"}>{shift.hours > 0 ? formatHours(shift.hours) : "Not set"}</Row>
           <Row label="Hourly rate">{shift.rate > 0 ? `${formatAmount(shift.rate)}/h` : "Not set"}</Row>
           <Row label="Gross">{formatAmount(shift.earnings)}</Row>
           <Row label="Travel">

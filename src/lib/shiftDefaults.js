@@ -111,6 +111,10 @@ export function formFromShift(s) {
     travelMode: s.travelMode || "driving",
     employer: s.employer || "",
     distanceKm: s.distanceKm || null,
+    actualStart: s.actualStart || "",
+    actualEnd: s.actualEnd || "",
+    breakMinutes: s.breakMinutes ? String(s.breakMinutes) : "",
+    hadTimesheet: !!(s.actualStart || s.actualEnd || s.breakMinutes),
   };
 }
 

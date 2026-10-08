@@ -838,3 +838,25 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-tax-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--zc-space-1) var(--zc-space-3); padding: var(--zc-space-3); font-size: var(--zc-text-small); overflow-wrap: anywhere; }
 .zc-tax-history li + li { border-top: 1px solid var(--zc-color-border); }
 .zc-tax-history__date { color: var(--zc-color-text-muted); }
+
+/* ---- Timesheet (ZC 175) ------------------------------------------------------- */
+.zc-timesheet { display: flex; flex-direction: column; gap: var(--zc-space-4); }
+.zc-timesheet__summary {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zc-space-2);
+  padding: var(--zc-space-4); background: var(--zc-color-surface-tint); border: 1px solid var(--zc-color-accent-soft); border-radius: var(--zc-radius-card);
+}
+.zc-timesheet__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--zc-color-border); }
+.zc-timesheet__item { display: flex; align-items: center; justify-content: space-between; gap: var(--zc-space-3); padding: var(--zc-space-3) 0; border-bottom: 1px solid var(--zc-color-border); }
+.zc-timesheet__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zc-timesheet__title { font-weight: var(--zc-weight-semibold); overflow-wrap: anywhere; }
+.zc-timesheet__meta { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); overflow-wrap: anywhere; }
+.zc-timesheet__item .zc-btn { flex: 0 0 auto; min-height: 44px; }
+.zc-timesheet-status {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--zc-space-3); border-radius: var(--zc-radius-pill);
+  background: var(--zc-color-warning-bg); color: var(--zc-color-warning); font-size: var(--zc-text-small); font-weight: var(--zc-weight-semibold); white-space: nowrap;
+}
+.zc-timesheet-status--paid { background: var(--zc-color-success-bg); color: var(--zc-color-success); }
+@media (max-width: 359px) {
+  .zc-timesheet__summary { grid-template-columns: 1fr; }
+  .zc-timesheet__item { flex-direction: column; align-items: stretch; }
+}
