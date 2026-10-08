@@ -174,16 +174,23 @@ export async function findAddressesByPostcode(postcode) {
     geocoder.geocode({ address: postcode, componentRestrictions: { country: "GB", postalCode: postcode } }, (results, status) => done({ results, status })),
   );
   if (first?.status === "ZERO_RESULTS") throw Object.assign(new Error("No addresses for that postcode."), { code: "not_found" });
-  if (first?.status !== "OK" || !Array.isArray(first.results)) throw unavailable();
+  let geocode = first?.status === "OK" && Array.isArray(first.results) ? first.results : null;
+  const geocoderWorks = !!geocode;
+  if (!geocode) {
+    // The Geocoding API can be switched off on the key (REQUEST_DENIED) while
+    // Places still works. Find the postcode through Places instead and shape
+    // the answer like a geocoder result so the mapping stays the same.
+    geocode = await findPostcodeWithPlaces(g, postcode);
+  }
 
   // Street addresses around the postcode's centre (same Geocoding API).
-  const loc = first.results[0]?.geometry?.location;
+  const loc = geocode[0]?.geometry?.location;
   const lat = typeof loc?.lat === "function" ? loc.lat() : loc?.lat;
   const lng = typeof loc?.lng === "function" ? loc.lng() : loc?.lng;
   let reverse = [];
   let places = [];
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    reverse = await guarded((done) => geocoder.geocode({ location: { lat, lng } }, (results, status) => done(status === "OK" && Array.isArray(results) ? results : [])), 8000).catch(() => []);
+    if (geocoderWorks) reverse = await guarded((done) => geocoder.geocode({ location: { lat, lng } }, (results, status) => done(status === "OK" && Array.isArray(results) ? results : [])), 8000).catch(() => []);
     if (g.places?.PlacesService) {
       places = await guarded((done) =>
         new g.places.PlacesService(document.createElement("div")).nearbySearch({ location: { lat, lng }, radius: 150 }, (results, status) => done(status === "OK" && Array.isArray(results) ? results : [])),
@@ -191,7 +198,27 @@ export async function findAddressesByPostcode(postcode) {
       ).catch(() => []);
     }
   }
-  return { postcode, geocode: first.results, reverse, places };
+  return { postcode, geocode, reverse, places };
+}
+
+/**
+ * Places fallback for the postcode itself: findPlaceFromQuery returns
+ * { formatted_address: "Ann St, Greenock PA15 4RG, UK", types: ["postal_code"], geometry }.
+ * ZERO_RESULTS is "not_found"; anything else that fails is "unavailable".
+ */
+async function findPostcodeWithPlaces(g, postcode) {
+  if (!g.places?.PlacesService) throw unavailable();
+  const { results, status } = await guarded((done) =>
+    new g.places.PlacesService(document.createElement("div")).findPlaceFromQuery(
+      { query: postcode, fields: ["formatted_address", "geometry", "name", "place_id", "types"] },
+      (results, status) => done({ results, status }),
+    ),
+  );
+  if (status === "ZERO_RESULTS") throw Object.assign(new Error("No addresses for that postcode."), { code: "not_found" });
+  if (status !== "OK" || !Array.isArray(results)) throw unavailable();
+  return results
+    .filter((r) => r && typeof r.formatted_address === "string")
+    .map((r) => ({ formatted_address: r.formatted_address, types: Array.isArray(r.types) ? r.types : [], address_components: [], geometry: r.geometry, place_id: r.place_id }));
 }
 
 // Travel cost rule lives in lib/finance/travel.js; re-exported so existing

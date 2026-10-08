@@ -17,13 +17,16 @@ async function load() {
 }
 
 /** Stand in for google.maps. `geocode(request)` returns [results, status], or undefined to never call back. */
-function fakeGoogle({ geocode, nearby = () => [[], "ZERO_RESULTS"] } = {}) {
-  const calls = { geocode: [], nearby: [] };
+function fakeGoogle({ geocode, nearby = () => [[], "ZERO_RESULTS"], findPlace } = {}) {
+  const calls = { geocode: [], nearby: [], findPlace: [] };
   window.google = {
     maps: {
       Geocoder: class { geocode(req, cb) { calls.geocode.push(req); const r = geocode?.(req); if (r) setTimeout(() => cb(...r), 0); } },
       places: {
-        PlacesService: class { nearbySearch(req, cb) { calls.nearby.push(req); const r = nearby(req); if (r) setTimeout(() => cb(...r), 0); } },
+        PlacesService: class {
+          nearbySearch(req, cb) { calls.nearby.push(req); const r = nearby(req); if (r) setTimeout(() => cb(...r), 0); }
+          findPlaceFromQuery(req, cb) { calls.findPlace.push(req); const r = findPlace?.(req); if (r) setTimeout(() => cb(...r), 0); }
+        },
         Autocomplete: class { constructor(input) { this.input = input; } addListener() {} getPlace() { return {}; } },
       },
       event: { clearInstanceListeners: vi.fn() },
@@ -135,5 +138,44 @@ describe("Google's reply is passed through unchanged for mapping", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// Live on www.zerocontract.io (8 Oct 2026, after the referrer was allowed):
+// the Geocoder answers REQUEST_DENIED ("This API is not activated on your API
+// project") while Places works. The postcode is then found through Places.
+describe("Geocoding API switched off: Places fallback", () => {
+  const denied = () => [null, "REQUEST_DENIED"];
+  const placesPostcode = (pc) => ({ formatted_address: `Ann St, Greenock ${pc}, UK`, name: pc, types: ["postal_code"], place_id: "pc1", geometry: { location: { lat: () => 55.946, lng: () => -4.761 } } });
+
+  it("finds the postcode with findPlaceFromQuery and lists nearby premises", async () => {
+    maps = await load();
+    const pc = "KA1 1AA";
+    const calls = fakeGoogle({
+      geocode: denied,
+      findPlace: () => [[placesPostcode(pc)], "OK"],
+      nearby: () => [[placeResult("Shop", "4 King St, Kilmarnock", "p1")], "OK"],
+    });
+    const r = await maps.findAddressesByPostcode(pc);
+    expect(calls.findPlace[0]).toMatchObject({ query: pc });
+    expect(calls.geocode).toHaveLength(1); // no reverse geocode once denied
+    expect(calls.nearby[0]).toMatchObject({ location: { lat: 55.946, lng: -4.761 }, radius: 150 });
+    expect(r.geocode[0].formatted_address).toBe(`Ann St, Greenock ${pc}, UK`);
+    expect(r.reverse).toEqual([]);
+    expect(r.places[0].place_id).toBe("p1");
+    const { addressOptions } = await import("../../src/lib/postcode.js");
+    expect(addressOptions(r).map((o) => o.address)).toEqual([`Shop, 4 King St, Kilmarnock, ${pc}`, `Ann St, Greenock ${pc}`]);
+  });
+
+  it("Places has nothing: 'not_found'", async () => {
+    maps = await load();
+    fakeGoogle({ geocode: denied, findPlace: () => [null, "ZERO_RESULTS"] });
+    await expect(maps.findAddressesByPostcode("ZZ9 9ZZ")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("Places fails too: 'unavailable'", async () => {
+    maps = await load();
+    fakeGoogle({ geocode: denied, findPlace: () => [null, "REQUEST_DENIED"] });
+    await expect(maps.findAddressesByPostcode("PA15 4RG")).rejects.toMatchObject({ code: "unavailable" });
   });
 });

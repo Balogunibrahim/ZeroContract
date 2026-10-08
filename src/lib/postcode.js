@@ -109,7 +109,9 @@ export function addressOptions(result) {
     if (Array.isArray(p.types) && p.types.some((t) => AREA_TYPES.includes(t))) continue;
     const name = clean(typeof p.name === "string" ? p.name : "");
     const vicinity = stripCountry(typeof p.vicinity === "string" ? p.vicinity : "");
-    if (!name && !vicinity) continue;
+    // No street (Google gives just "United Kingdom" for some listings, such
+    // as holiday lets): not an address anyone can travel to.
+    if (!vicinity) continue;
     const street = vicinity && !vicinity.toLowerCase().startsWith(name.toLowerCase()) ? vicinity : vicinity.slice(name.length).replace(/^,\s*/, "");
     const address = withPostcode([name, street].filter(Boolean).join(", "), pc);
     const loc = p.geometry?.location;

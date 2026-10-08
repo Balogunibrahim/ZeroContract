@@ -148,4 +148,10 @@ describe("places that are areas, not workplaces", () => {
     expect(out.map((o) => o.title)).not.toContain("Main Street");
     expect(out[0].title).toBe("Tesco Express");
   });
+
+  it("listings with no street (vicinity just 'United Kingdom') are left out", () => {
+    const out = addressOptions({ ...RESULT, places: [placeResult("Lovely holiday flat", "United Kingdom", "v1"), ...RESULT.places] });
+    expect(out.map((o) => o.title)).not.toContain("Lovely holiday flat");
+    expect(out[0].title).toBe("Tesco Express");
+  });
 });
