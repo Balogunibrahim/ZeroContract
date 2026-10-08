@@ -299,13 +299,23 @@ describe("screens", () => {
 describe("database change", () => {
   const sql = readFileSync(resolve(cwd(), "supabase/migrations/20261008160000_zc175_shift_timesheet.sql"), "utf8");
   it("adds three nullable columns to shifts, with range and pairing checks, and no RLS change", () => {
-    expect(sql).toMatch(/add column if not exists actual_start_time time,/);
-    expect(sql).toMatch(/add column if not exists actual_end_time time,/);
-    expect(sql).toMatch(/add column if not exists break_minutes integer;/);
-    expect(sql).not.toMatch(/not null|default /i);
+    expect(sql).toMatch(/add column actual_start_time time,/);
+    expect(sql).toMatch(/add column actual_end_time time,/);
+    expect(sql).toMatch(/add column break_minutes integer;/);
+    const code = sql.replace(/--.*$/gm, ""); // the checks below are about statements, not comments
+    expect(code).not.toMatch(/not null|default /i);
     expect(sql).toMatch(/break_minutes >= 0 and break_minutes <= 1440/);
     expect(sql).toMatch(/\(actual_start_time is null\) = \(actual_end_time is null\)/);
-    expect(sql).not.toMatch(/policy|grant|disable row level/i);
+    expect(code).not.toMatch(/policy|grant|disable row level/i);
+  });
+  it("contains exactly the three columns and two checks, nothing else", () => {
+    const statements = sql.replace(/--.*$/gm, "").split(";").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    expect(statements).toEqual([
+      "begin",
+      "alter table public.shifts add column actual_start_time time, add column actual_end_time time, add column break_minutes integer",
+      "alter table public.shifts add constraint shifts_break_minutes_range check (break_minutes is null or (break_minutes >= 0 and break_minutes <= 1440)), add constraint shifts_actual_times_pair check ((actual_start_time is null) = (actual_end_time is null))",
+      "commit",
+    ]);
   });
   it("has a rollback", () => {
     const down = resolve(cwd(), "supabase/rollbacks/20261008160000_zc175_shift_timesheet.down.sql");
