@@ -222,7 +222,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
     setEstBusy(false);
   };
 
-  // Paid hours (ZC 180): actual time or scheduled time, less any break.
+  // Paid hours (ZC 175): actual time or scheduled time, less any break.
   const hours = paidHours(form);
   const scheduledHours = calcHours(form.start, form.end);
   const rateNum = parseMoney(form.rate);
@@ -480,7 +480,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                   <span className="zc-switch__thumb" />
                 </button>
               </div>
-              {/* ZC 180: what actually happened, for the timesheet. Optional. */}
+              {/* ZC 175: what actually happened, for the timesheet. Optional. */}
               <fieldset className="zc-fieldset">
                 <legend className="zc-field__label">What actually happened <span className="zc-field__optional">(optional)</span></legend>
                 <div className="zc-time-row">

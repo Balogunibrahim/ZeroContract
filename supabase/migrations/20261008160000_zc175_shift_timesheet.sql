@@ -1,4 +1,4 @@
--- ZC 180: timesheet details on shifts (what actually happened).
+-- ZC 175: timesheet details on shifts (what actually happened).
 --
 -- Adds three optional columns to public.shifts:
 --   actual_start_time  time      clock in, when the worker records it
@@ -12,7 +12,7 @@
 -- each user can only read and write their own timesheet details.
 -- Clock in and out are both set or both empty; a break is never negative.
 --
--- Rollback: supabase/rollbacks/20261008160000_zc180_shift_timesheet.down.sql
+-- Rollback: supabase/rollbacks/20261008160000_zc175_shift_timesheet.down.sql
 
 begin;
 
@@ -27,8 +27,8 @@ alter table public.shifts
   drop constraint if exists shifts_actual_times_pair,
   add constraint shifts_actual_times_pair check ((actual_start_time is null) = (actual_end_time is null));
 
-comment on column public.shifts.actual_start_time is 'ZC 180: actual clock in, recorded by the worker (null when not recorded)';
-comment on column public.shifts.actual_end_time is 'ZC 180: actual clock out; earlier than clock in means the next day';
-comment on column public.shifts.break_minutes is 'ZC 180: unpaid break in minutes (null when not recorded)';
+comment on column public.shifts.actual_start_time is 'ZC 175: actual clock in, recorded by the worker (null when not recorded)';
+comment on column public.shifts.actual_end_time is 'ZC 175: actual clock out; earlier than clock in means the next day';
+comment on column public.shifts.break_minutes is 'ZC 175: unpaid break in minutes (null when not recorded)';
 
 commit;

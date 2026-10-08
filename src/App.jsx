@@ -116,7 +116,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // Welcome for an account with no shifts when the app opened.
   const showOnboarding = shiftData.initialCount === 0 && !onboardingDismissed;
   const detailShift = editor.details.id == null ? null : ledger.enriched.find((s) => s.id === editor.details.id) || null;
-  const [timesheetShift, setTimesheetShift] = useState(null); // ZC 180: one shift's timesheet
+  const [timesheetShift, setTimesheetShift] = useState(null); // ZC 175: one shift's timesheet
 
   // ZC 041: loading and load errors show inside the app, with Home's own states.
   const status = !loaded ? "loading" : loadError ? "error" : "ready";

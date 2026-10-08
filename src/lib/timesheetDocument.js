@@ -1,4 +1,4 @@
-// Printable timesheet documents (ZC 180): the HTML that becomes the PDF
+// Printable timesheet documents (ZC 175): the HTML that becomes the PDF
 // through the browser's "Save as PDF". Figures come from
 // lib/finance/timesheet.js; this file only lays them out.
 //   one shift     → "SHIFT TIMESHEET" with every recorded detail

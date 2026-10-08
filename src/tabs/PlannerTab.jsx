@@ -56,7 +56,7 @@ export default function PlannerTab({ future, past, onEdit, onDelete, onTogglePai
   const [query, setQuery] = useState("");
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_STEP);
   const [weekOffset, setWeekOffset] = useState(0);
-  const [showTimesheet, setShowTimesheet] = useState(false); // ZC 180: today / week / month view
+  const [showTimesheet, setShowTimesheet] = useState(false); // ZC 175: today / week / month view
   const [showExport, setShowExport] = useState(false); // employer and period export
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(false); // ZC 131: busy until the shift is gone

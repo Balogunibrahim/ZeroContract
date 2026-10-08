@@ -1,7 +1,7 @@
--- Rollback for 20261008160000_zc180_shift_timesheet.sql.
+-- Rollback for 20261008160000_zc175_shift_timesheet.sql.
 -- Removes the timesheet columns. Any actual times and breaks recorded since
 -- are lost; shifts.hours keeps whatever was saved.
--- Deploy a frontend without ZC 180 first, or saves that include these
+-- Deploy a frontend without ZC 175 first, or saves that include these
 -- columns will fail.
 
 begin;

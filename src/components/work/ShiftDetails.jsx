@@ -41,7 +41,7 @@ export default function ShiftDetails({ shift, today, onClose, onEdit, onTogglePa
   const travel = Number(shift.travelCost) || 0;
   const real = shift.hours > 0 ? realHourlyRate(shift.earnings, travel, shift.hours) : null;
   const times = shift.start && shift.end ? `${shift.start}–${shift.end}` : "Not set";
-  // ZC 180: scheduled against what actually happened, when it was recorded.
+  // ZC 175: scheduled against what actually happened, when it was recorded.
   const ts = shiftTimesheet(shift, today);
   const worked = completed || !!ts.actual;
 

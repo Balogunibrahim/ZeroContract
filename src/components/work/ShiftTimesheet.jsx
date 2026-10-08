@@ -1,4 +1,4 @@
-// One shift's timesheet (ZC 180). Opened from the shift itself, so the shift
+// One shift's timesheet (ZC 175). Opened from the shift itself, so the shift
 // is already known: Work → shift → View timesheet → Save as PDF. Exports
 // contain ONLY this shift. Shows only details the shift really has; actual
 // clock times appear only when they were recorded.

@@ -7,7 +7,7 @@ import { todayISO } from "../lib/finance/dates";
 import { shiftsForExport, timesheetCSV, timesheetFileName } from "../lib/finance/timesheet";
 import { timesheetHTML, printHTML, downloadText } from "../lib/timesheetDocument";
 
-// Employer and period export (ZC 180: the filtering, PDF and CSV now come
+// Employer and period export (ZC 175: the filtering, PDF and CSV now come
 // from lib/finance/timesheet.js and lib/timesheetDocument.js, shared with the
 // single shift timesheet; the choices on screen are unchanged).
 const monthLabel = (today, offset) => {

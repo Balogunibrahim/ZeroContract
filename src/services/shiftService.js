@@ -25,7 +25,7 @@ export function rowToShift(s) {
     distanceKm: s.distance_km ? Number(s.distance_km) : null,
     employer: s.employer || "",
     travelMode: s.travel_mode || null,
-    // ZC 180: what actually happened (null when not recorded).
+    // ZC 175: what actually happened (null when not recorded).
     actualStart: s.actual_start_time ? s.actual_start_time.slice(0, 5) : null,
     actualEnd: s.actual_end_time ? s.actual_end_time.slice(0, 5) : null,
     breakMinutes: s.break_minutes === null || s.break_minutes === undefined ? null : Number(s.break_minutes),
@@ -33,7 +33,7 @@ export function rowToShift(s) {
 }
 
 /**
- * Whether the form carries timesheet details to save (ZC 180). Kept out of
+ * Whether the form carries timesheet details to save (ZC 175). Kept out of
  * the row otherwise, so saving a shift without them sends exactly the same
  * columns as before.
  */

@@ -56,7 +56,7 @@ export function validateShift(form) {
   const travel = parseMoney(form.travelCost);
   if (travel !== null && Number.isNaN(travel)) errors.travelCost = "Enter the travel cost as a number, like 5.60, or leave it blank.";
 
-  // ZC 180: what actually happened (optional). Both times or neither, and a
+  // ZC 175: what actually happened (optional). Both times or neither, and a
   // break shorter than the time worked.
   const aStart = form.actualStart || "";
   const aEnd = form.actualEnd || "";

@@ -839,7 +839,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-tax-history li + li { border-top: 1px solid var(--zc-color-border); }
 .zc-tax-history__date { color: var(--zc-color-text-muted); }
 
-/* ---- Timesheet (ZC 180) ------------------------------------------------------- */
+/* ---- Timesheet (ZC 175) ------------------------------------------------------- */
 .zc-timesheet { display: flex; flex-direction: column; gap: var(--zc-space-4); }
 .zc-timesheet__summary {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zc-space-2);
