@@ -66,9 +66,11 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
     return () => { cancelled = true; };
   }, []);
 
+  // Follow the conversation once it has started; before that, keep the
+  // greeting in view on short screens instead of jumping to the last chip.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && (messages.length > 1 || typing)) el.scrollTop = el.scrollHeight;
   }, [messages, typing]);
 
   const ctx = { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, today: todayISO() };
@@ -142,16 +144,21 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
   };
 
   return (
-    <div style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))", minHeight: 420 }}>
-      <div style={{ padding: "var(--zc-space-5) var(--zc-space-5) var(--zc-space-2)" }}>
-        <p className="zc-eyebrow" style={{ marginBottom: "var(--zc-space-1)" }}>Ask about your money</p>
+    // Content height, capped at the space between the app header and the
+    // bottom navigation (max-height, not height). A short conversation stays
+    // short, so the composer sits just under the suggestions; a long one fills
+    // the cap and only the messages scroll, keeping the composer in view
+    // above the navigation.
+    <div className="zc-zero" style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", maxHeight: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))" }}>
+      <div style={{ padding: "var(--zc-space-4) var(--zc-space-5) var(--zc-space-1)" }}>
+        <p className="zc-eyebrow" style={{ margin: "0 0 2px" }}>Ask about your money</p>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
           <ZAvatar size={34} radius={11} />
           <h1 className="zc-h1">Zero</h1>
         </div>
       </div>
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) var(--zc-space-2)" }}>
+      <div ref={scrollRef} className="zc-zero__messages" style={{ flex: "0 1 auto", minHeight: 120, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) 0" }}>
         {messages.map((m, i) => (
           m.from === "note" ? (
             <div key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>
@@ -200,7 +207,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
         )}
       </div>
 
-      <div style={{ padding: "var(--zc-space-2) var(--zc-space-5) var(--zc-space-3)" }}>
+      <div className="zc-zero__composer" style={{ padding: "var(--zc-space-6) var(--zc-space-5) var(--zc-space-3)" }}>
         <form className="zc-ask" onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, minWidth: 0, minHeight: 44, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
           <button type="submit" aria-label="Send" disabled={typing} style={{ width: 44, height: 44, borderRadius: "50%", border: "none", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, opacity: typing ? 0.6 : 1 }}>
