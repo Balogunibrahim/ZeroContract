@@ -10,8 +10,8 @@ const CSS = `
 .zc-landing .brand .bn{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700}
 .zc-landing .brand .bn span{color:var(--brand)}
 .zc-landing .navlinks{display:flex;gap:30px}
-.zc-landing .navlinks a{color:var(--muted);font-size:14px;font-weight:500;cursor:pointer}
-.zc-landing .navbtn{background:var(--deep);color:#fff;font-weight:600;font-size:13.5px;padding:10px 18px;border-radius:11px;border:none;cursor:pointer;font-family:'Inter',sans-serif}
+.zc-landing .navlinks a{color:var(--muted);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.zc-landing .navbtn{background:var(--deep);color:#fff;font-weight:600;font-size:13.5px;min-height:44px;padding:10px 18px;border-radius:11px;border:none;cursor:pointer;font-family:'Inter',sans-serif}
 .zc-landing .hero{background:radial-gradient(120% 90% at 10% 0%,#0F5C43,transparent 55%),radial-gradient(120% 100% at 100% 100%,#092b21,transparent 55%),#0B3D2E;color:#fff}
 .zc-landing .herogrid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:60px 40px 66px;max-width:1080px;margin:0 auto}
 .zc-landing .eyebrow{font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7FC9AC;font-weight:600;margin-bottom:18px}
@@ -27,7 +27,7 @@ const CSS = `
 .zc-landing .phone{width:280px;background:#0A140F;border-radius:40px;padding:9px;box-shadow:0 40px 80px -24px rgba(0,0,0,.6);transform:rotate(1.5deg)}
 .zc-landing .screen{background:var(--paper);border-radius:32px;overflow:hidden;padding:16px 15px 20px}
 .zc-landing .pg{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.zc-landing .pg .g1{font-size:11px;color:var(--muted)}.zc-landing .pg .g2{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700}
+.zc-landing .pg .g1{font-size:11px;color:var(--muted)}.zc-landing .pg .g2{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:var(--ink)}
 .zc-landing .pav{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#0A7B57,#0B3D2E);color:#fff;display:grid;place-items:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px}
 .zc-landing .phero{background:linear-gradient(150deg,#0B4835,#0B3D2E);border-radius:20px;padding:17px 16px;color:#fff}
 .zc-landing .phero .l{font-size:10.5px;color:#9FD0BE}
@@ -40,7 +40,7 @@ const CSS = `
 .zc-landing .pcount .ring{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:conic-gradient(var(--gold) 0 80%,#F1E2BC 80% 100%);display:grid;place-items:center}
 .zc-landing .pcount .ring b{width:32px;height:32px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;line-height:1}
 .zc-landing .pcount .ring b i{font-style:normal;font-size:15px;font-weight:700;color:#B77E17}
-.zc-landing .pcount .ring b em{font-style:normal;font-size:6.5px;font-weight:700;color:#C9A24B;text-transform:uppercase}
+.zc-landing .pcount .ring b em{font-style:normal;font-size:6.5px;font-weight:700;color:#8A6516;text-transform:uppercase}
 .zc-landing .pcount .ci .k{font-size:9.5px;color:#B08A2E;font-weight:600;text-transform:uppercase}
 .zc-landing .pcount .ci .d{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;color:#5C4611;margin-top:1px}
 .zc-landing .pcount .ci .e{font-size:10px;color:#9A7A28;margin-top:1px}
@@ -48,8 +48,8 @@ const CSS = `
 .zc-landing .prr .rg{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:conic-gradient(var(--brand) 0 78%,var(--tint) 78% 100%);display:grid;place-items:center}
 .zc-landing .prr .rg b{width:25px;height:25px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:'Space Grotesk',sans-serif;font-size:8.5px;font-weight:700;color:var(--brand)}
 .zc-landing .prr .rt .k{font-size:10px;color:var(--muted)}
-.zc-landing .prr .rt .v{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;margin-top:1px}
-.zc-landing .prr .rt .v s{color:var(--faint);font-weight:500;font-size:11px;margin-right:5px}
+.zc-landing .prr .rt .v{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;margin-top:1px;color:var(--ink)}
+.zc-landing .prr .rt .v s{color:var(--muted);font-weight:500;font-size:11px;margin-right:5px}
 .zc-landing .feat{padding:66px 40px}
 .zc-landing .kick{font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);font-weight:600;text-align:center}
 .zc-landing .feat h2{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;letter-spacing:-.02em;text-align:center;margin:12px auto 8px;max-width:600px;line-height:1.12}
@@ -69,8 +69,8 @@ const CSS = `
 .zc-landing .cta .btn-primary{background:#fff;color:#0B3D2E}
 .zc-landing .foot{border-top:1px solid var(--line);padding:30px 40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
 .zc-landing .foot .lk{display:flex;gap:22px}
-.zc-landing .foot a{color:var(--muted);font-size:13.5px;cursor:pointer}
-.zc-landing .foot .cp{font-size:12.5px;color:var(--faint)}
+.zc-landing .foot a,.zc-landing .foot .lk-btn{color:var(--muted);font-size:13.5px;cursor:pointer;background:none;border:0;padding:0;font-family:inherit;min-height:44px;min-width:44px;display:inline-flex;align-items:center}
+.zc-landing .foot .cp{font-size:12.5px;color:var(--muted)}
 @media (max-width:900px){
   .zc-landing .herogrid{grid-template-columns:1fr;gap:34px;padding:44px 24px}
   .zc-landing .navlinks{display:none}
@@ -117,16 +117,18 @@ export default function Landing({ onLogin, onSignup }) {
     <div className="zc-landing">
       <style>{CSS}</style>
 
-      <div className="wrap"><div className="nav">
+      {/* ZC 133: landmarks, and nav links that work from the keyboard (they had no href). */}
+      <header className="wrap"><div className="nav">
         <div className="brand"><Logo /><div className="bn">Zero<span>Contract</span></div></div>
-        <div className="navlinks">
-          <a onClick={() => scrollTo("features")}>Features</a>
-          <a onClick={() => scrollTo("features")}>How it works</a>
-          <a onClick={() => scrollTo("get-started")}>Get started</a>
-        </div>
+        <nav className="navlinks" aria-label="Page">
+          <a href="#features" onClick={(e) => { e.preventDefault(); scrollTo("features"); }}>Features</a>
+          <a href="#features" onClick={(e) => { e.preventDefault(); scrollTo("features"); }}>How it works</a>
+          <a href="#get-started" onClick={(e) => { e.preventDefault(); scrollTo("get-started"); }}>Get started</a>
+        </nav>
         <button className="navbtn" onClick={onLogin}>Log in</button>
-      </div></div>
+      </div></header>
 
+      <main>
       <section className="hero"><div className="herogrid">
         <div>
           <div className="eyebrow">Built for UK shift work</div>
@@ -138,7 +140,7 @@ export default function Landing({ onLogin, onSignup }) {
           </div>
           <div className="trust"><b>Free to start</b> · No ads · Your data stays yours</div>
         </div>
-        <div className="phonewrap"><div className="phone"><div className="screen">
+        <div className="phonewrap" aria-hidden="true"><div className="phone"><div className="screen">
           <div className="pg"><div><div className="g1">Wednesday evening</div><div className="g2">Evening, Baloo</div></div><div className="pav">B</div></div>
           <div className="phero"><div className="l">Earned this month</div><div className="amt"><span>£</span>1,284.50</div>
             <div className="row"><div><b>112h</b>worked</div><div><b>14</b>shifts</div><div><b>£11.40</b>real rate</div></div></div>
@@ -173,12 +175,13 @@ export default function Landing({ onLogin, onSignup }) {
           <button className="btn-ghost" onClick={onLogin}>Log in</button>
         </div>
       </div></div>
+      </main>
 
-      <div className="foot">
+      <footer className="foot">
         <div className="brand"><Logo size={26} /><div className="bn" style={{ fontSize: 15 }}>Zero<span style={{ color: "#0A7B57" }}>Contract</span></div></div>
-        <div className="lk"><a onClick={() => scrollTo("features")}>Features</a><a onClick={onLogin}>Log in</a></div>
+        <div className="lk"><a href="#features" onClick={(e) => { e.preventDefault(); scrollTo("features"); }}>Features</a><button type="button" className="lk-btn" onClick={onLogin}>Log in</button></div>
         <div className="cp">© 2026 Zero Contract</div>
-      </div>
+      </footer>
     </div>
   );
 }

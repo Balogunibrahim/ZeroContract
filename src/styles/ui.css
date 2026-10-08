@@ -34,6 +34,8 @@
 }
 
 /* ---- Focus (keyboard only) ------------------------------------------------ */
+/* ZC 133: the Zero question box draws its focus ring on the whole pill. */
+.zc-ask:focus-within { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
 .zc-btn:focus-visible, .zc-icon-btn:focus-visible, .zc-input:focus-visible,
 .zc-nav__item:focus-visible, .zc-card--interactive:focus-visible, .zc-toast__close:focus-visible, .zc-toast__action:focus-visible {
   outline: 3px solid var(--zc-color-focus);

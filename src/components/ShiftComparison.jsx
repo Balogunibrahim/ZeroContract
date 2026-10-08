@@ -1,9 +1,10 @@
-import { useState, useEffect, useEffectEvent, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useRef, useId } from "react";
 import { Plus, Trash2, X, Check } from "lucide-react";
 import { offerNet } from "../lib/finance/breakdown";
 import { calcHours, shiftEarnings } from "../lib/finance/shifts";
 import { getDistance, estimateTravelCost, attachAutocomplete } from "../utils/mapsUtils";
 import { COLORS, FONTS, formatMoney } from "../theme";
+import { useModalBehaviour } from "./ui";
 
 const fieldLabelStyle = {
   fontFamily: FONTS.body,
@@ -27,7 +28,6 @@ const inputStyle = {
   fontSize: 15,
   fontWeight: 600,
   color: COLORS.ink,
-  outline: "none",
 };
 
 const MODES = [
@@ -116,13 +116,17 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
   const best = sorted[0];
   const second = sorted[1];
   const label = (c, i) => (c.name && c.name.trim() ? c.name.trim() : `Offer ${i + 1}`);
+  // ZC 133: Escape closes, focus stays inside, returns on close.
+  const panelRef = useRef(null);
+  const titleId = useId();
+  useModalBehaviour(panelRef, { onClose });
 
   return (
     <div style={overlayStyle}>
-      <div style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", maxWidth: "var(--zc-content-narrow)", width: "100%", padding: "var(--zc-space-8)", boxShadow: "var(--zc-shadow-float)" }}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", maxWidth: "var(--zc-content-narrow)", width: "100%", padding: "var(--zc-space-8)", boxShadow: "var(--zc-shadow-float)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--zc-space-2)" }}>
-          <h2 className="zc-h2">Compare shifts</h2>
-          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: "var(--zc-radius-sm)", border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
+          <h2 id={titleId} className="zc-h2">Compare shifts</h2>
+          <button onClick={onClose} aria-label="Close" data-dialog-close style={{ width: 44, height: 44, borderRadius: "var(--zc-radius-sm)", border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
         </div>
         <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.inkSoft, margin: "0 0 var(--zc-space-5)", lineHeight: 1.55 }}>
           Enter two offers with their addresses. We work out the distance from home and show which one actually pays more per hour once tax and travel are taken off.
@@ -146,7 +150,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
               }}
             >
               {isBest && (
-                <span style={{ position: "absolute", top: -10, left: 16, fontSize: 9.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", padding: "var(--zc-space-1) var(--zc-space-3)", borderRadius: "var(--zc-radius-xs)", background: COLORS.brand, color: "#fff" }}>Better deal</span>
+                <span style={{ position: "absolute", top: -10, left: 16, fontSize: 9.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", padding: "var(--zc-space-1) var(--zc-space-3)", borderRadius: "var(--zc-radius-xs)", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)" }}>Better deal</span>
               )}
 
               <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", marginBottom: "var(--zc-space-3)" }}>
@@ -155,10 +159,10 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                   value={c.name}
                   onChange={(e) => update(c.id, { name: e.target.value })}
                   placeholder={`Offer ${i + 1}`}
-                  style={{ ...inputStyle, border: "none", padding: "2px 0", fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, borderRadius: 0 }}
+                  style={{ ...inputStyle, border: "none", minHeight: 44, padding: "2px 0", fontFamily: FONTS.display, fontSize: 16, fontWeight: 700, borderRadius: 0 }}
                 />
                 {candidates.length > 1 && (
-                  <button onClick={() => removeCandidate(c.id)} aria-label="Remove offer" style={{ border: "none", background: "none", padding: "var(--zc-space-2)", margin: "calc(-1 * var(--zc-space-2))", color: COLORS.label, cursor: "pointer", display: "flex", flexShrink: 0 }}>
+                  <button onClick={() => removeCandidate(c.id)} aria-label={`Remove ${label(c, i)}`} style={{ border: "none", background: "none", width: 44, height: 44, margin: "0 calc(-1 * var(--zc-space-2)) 0 0", color: COLORS.label, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}>
                     <Trash2 size={15} />
                   </button>
                 )}
@@ -199,8 +203,9 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                       <button
                         key={m.id}
                         type="button"
+                        aria-pressed={on}
                         onClick={() => update(c.id, { travelMode: m.id })}
-                        style={{ flex: 1, padding: "var(--zc-space-2) 0", borderRadius: "var(--zc-radius-sm)", border: on ? "1px solid transparent" : `1px solid ${COLORS.border}`, background: on ? COLORS.deep : COLORS.card, color: on ? "#fff" : COLORS.inkSoft, fontSize: 11.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}
+                        style={{ flex: 1, minHeight: 44, padding: "var(--zc-space-2) 0", borderRadius: "var(--zc-radius-sm)", border: on ? "1px solid transparent" : `1px solid ${COLORS.border}`, background: on ? COLORS.deep : COLORS.card, color: on ? "#fff" : COLORS.inkSoft, fontSize: 11.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}
                       >
                         {m.label}
                       </button>
@@ -208,7 +213,7 @@ export default function ShiftComparison({ profile, baselineEarnings, onClose }) 
                   })}
                 </div>
                 {c.estMsg && <p style={{ fontSize: 11.5, color: COLORS.brand, margin: "var(--zc-space-2) 0 0", background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)", lineHeight: 1.4 }}>{c.estMsg}</p>}
-                {c.estErr && <p style={{ fontSize: 11.5, color: COLORS.danger, margin: "var(--zc-space-2) 0 0", lineHeight: 1.4 }}>{c.estErr}</p>}
+                {c.estErr && <p role="alert" style={{ fontSize: 11.5, color: COLORS.danger, margin: "var(--zc-space-2) 0 0", lineHeight: 1.4 }}>{c.estErr}</p>}
               </div>
 
               {showResults && (

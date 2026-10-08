@@ -1,7 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useId } from "react";
 import { totalsFor } from "../lib/finance/work";
 import { X, Printer, Download } from "lucide-react";
 import { COLORS, FONTS, formatMoney } from "../theme";
+import { useModalBehaviour } from "./ui";
 
 function fmtDate(iso) {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -132,13 +133,17 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
   };
 
   const noEmployers = names.length === 0;
+  // ZC 133: Escape closes, focus stays inside, returns on close.
+  const panelRef = useRef(null);
+  const titleId = useId();
+  useModalBehaviour(panelRef, { onClose });
 
   return (
     <div style={overlay} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: 24, maxWidth: 460, width: "100%", padding: "1.5rem", boxShadow: "0 30px 60px -22px rgba(0,0,0,.5)" }}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: 24, maxWidth: 460, width: "100%", padding: "1.5rem", boxShadow: "0 30px 60px -22px rgba(0,0,0,.5)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <p style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: COLORS.ink, margin: 0 }}>Export timesheet</p>
-          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 11, border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
+          <h2 id={titleId} className="zc-h2">Export timesheet</h2>
+          <button onClick={onClose} aria-label="Close" data-dialog-close style={{ width: 44, height: 44, borderRadius: 11, border: `1px solid ${COLORS.border}`, background: COLORS.card, display: "grid", placeItems: "center", color: COLORS.inkSoft, cursor: "pointer" }}><X size={16} /></button>
         </div>
         <p style={{ fontSize: 13, color: COLORS.inkSoft, margin: "0 0 18px", lineHeight: 1.5 }}>Pick an employer and period, then save a PDF or CSV to claim your pay.</p>
 
@@ -153,14 +158,14 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
         ) : (
           <>
             <label style={flabel}>Employer</label>
-            <select aria-label="Employer" value={employer} onChange={(e) => setEmployer(e.target.value)} style={{ ...input, appearance: "none", cursor: "pointer", marginBottom: 14 }}>
+            <select aria-label="Employer" value={employer} onChange={(e) => setEmployer(e.target.value)} style={{ ...input, minHeight: 44, appearance: "none", cursor: "pointer", marginBottom: 14 }}>
               {names.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
 
             <label style={flabel}>Period</label>
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
               {[["all", "All time"], ["thisMonth", "This month"], ["lastMonth", "Last month"]].map(([id, lbl]) => (
-                <button key={id} onClick={() => setPeriod(id)} style={{ flex: 1, padding: "9px 0", borderRadius: 12, border: `1px solid ${period === id ? COLORS.brand : COLORS.border}`, background: period === id ? COLORS.tint : "#fff", color: period === id ? COLORS.deep : COLORS.inkSoft, fontSize: 12.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}>{lbl}</button>
+                <button key={id} onClick={() => setPeriod(id)} aria-pressed={period === id} style={{ flex: 1, minHeight: 44, padding: "9px 0", borderRadius: 12, border: `1px solid ${period === id ? COLORS.brand : COLORS.border}`, background: period === id ? COLORS.tint : COLORS.card, color: period === id ? "var(--zc-color-accent-text)" : COLORS.inkSoft, fontSize: 12.5, fontWeight: 600, fontFamily: FONTS.body, cursor: "pointer" }}>{lbl}</button>
               ))}
             </div>
 
@@ -198,7 +203,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
 const overlay = { position: "fixed", inset: 0, background: "rgba(11,33,25,0.55)", zIndex: 65, display: "flex", justifyContent: "center", alignItems: "flex-start", overflowY: "auto", padding: "2rem 1rem", fontFamily: FONTS.body };
 const card = { background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 16 };
 const flabel = { fontFamily: FONTS.body, fontSize: 10, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: COLORS.label, display: "block", marginBottom: 6 };
-const input = { width: "100%", padding: "11px 13px", boxSizing: "border-box", border: `1px solid ${COLORS.border}`, borderRadius: 12, background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink, outline: "none" };
+const input = { width: "100%", padding: "11px 13px", boxSizing: "border-box", border: `1px solid ${COLORS.border}`, borderRadius: 12, background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink };
 const primaryBtn = { flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 14, border: "none", cursor: "pointer", background: "linear-gradient(135deg,#0A7B57,#0B3D2E)", color: "#fff", fontFamily: FONTS.body, fontWeight: 600, fontSize: 14, boxShadow: "0 12px 24px -12px rgba(10,123,87,.55)" };
 const secondaryBtn = { flex: "0 0 auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, padding: "13px 18px", borderRadius: 14, border: `1px solid ${COLORS.border}`, background: COLORS.card, color: COLORS.ink, fontFamily: FONTS.body, fontWeight: 600, fontSize: 14, cursor: "pointer" };
 

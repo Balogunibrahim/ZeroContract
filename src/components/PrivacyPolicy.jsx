@@ -1,6 +1,12 @@
+import { useRef, useId } from "react";
 import { COLORS, FONTS } from "../theme";
+import { useModalBehaviour } from "./ui";
 
 export default function PrivacyPolicy({ onClose }) {
+  // ZC 133: Escape closes, focus stays inside, returns on close.
+  const panelRef = useRef(null);
+  const titleId = useId();
+  useModalBehaviour(panelRef, { onClose });
   return (
     <div
       style={{
@@ -16,12 +22,12 @@ export default function PrivacyPolicy({ onClose }) {
         textAlign: "left",
       }}
     >
-      <div style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", maxWidth: 580, width: "100%", padding: "var(--zc-space-8) var(--zc-space-8)", position: "relative", boxShadow: "var(--zc-shadow-float)" }}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", maxWidth: 580, width: "100%", padding: "var(--zc-space-8) var(--zc-space-8)", position: "relative", boxShadow: "var(--zc-shadow-float)" }}>
         <div style={{ borderBottom: `1px solid ${COLORS.line}`, paddingBottom: "var(--zc-space-4)", marginBottom: "var(--zc-space-6)" }}>
           <p style={{ fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: COLORS.brand, margin: "0 0 var(--zc-space-1)" }}>
             Zero Contract
           </p>
-          <h1 className="zc-h1">
+          <h1 id={titleId} className="zc-h1">
             Privacy Policy
           </h1>
           <p style={{ fontFamily: FONTS.body, color: COLORS.inkSoft, fontSize: 13, margin: "var(--zc-space-2) 0 0" }}>Last updated: October 2026</p>

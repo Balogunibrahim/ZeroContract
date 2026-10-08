@@ -9,6 +9,7 @@ export { SectionHeader, PageHeader } from "./SectionHeader";
 export { MoneyDisplay, Metric } from "./Money";
 export { formatAmount } from "./format";
 export { Modal, Sheet } from "./Overlay";
+export { useModalBehaviour } from "./useModalBehaviour";
 export { Toast, ToastRegion, ToastProvider } from "./Toast";
 export { useToast } from "./toastContext";
 export { EmptyState } from "./EmptyState";
