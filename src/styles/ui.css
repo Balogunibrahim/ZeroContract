@@ -517,26 +517,34 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-switch[aria-checked="true"] { background: var(--zc-color-accent); }
 .zc-switch[aria-checked="true"] .zc-switch__thumb { transform: translateX(20px); }
 .zc-switch:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
-.zc-shift-estimate { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--zc-space-3); margin: 0; }
+/* Amount on the left, the one calculation line beside it; on narrow phones
+   the calculation drops below the amount rather than squeezing. */
+.zc-shift-estimate { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--zc-space-1) var(--zc-space-3); margin: 0; }
 .zc-shift-estimate .zc-eyebrow { margin: 0 0 2px; }
-.zc-shift-estimate__detail { margin: 0; text-align: right; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); line-height: var(--zc-leading-snug); }
+.zc-shift-estimate__detail { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); line-height: var(--zc-leading-snug); }
 .zc-shift-estimate--empty { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); }
-/* zc-dialog--form: sticky header and footer, so the main action stays visible
-   while a long sheet scrolls (Add shift, shift details). */
-.zc-dialog--form { padding-bottom: 0; }
-.zc-dialog--form .zc-dialog__header { position: sticky; top: calc(-1 * var(--zc-space-3)); z-index: 1; background: var(--zc-color-surface); margin: 0 calc(-1 * var(--zc-space-5)) var(--zc-space-4); padding: var(--zc-space-2) var(--zc-space-5); }
+/* zc-dialog--form: header, scrolling body, footer (Add shift, shift details,
+   payslip checker). The panel is a flex column; only the body scrolls, so the
+   footer (estimate and main action) always sits below the content and can
+   never cover it. No sticky positioning or negative margins. The footer keeps
+   the iPhone home indicator clear with the bottom safe area. */
+.zc-dialog--form { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.zc-dialog--form .zc-dialog__grabber { flex: 0 0 auto; margin-top: var(--zc-space-3); }
+.zc-dialog--form .zc-dialog__header { flex: 0 0 auto; margin: 0; padding: var(--zc-space-2) var(--zc-space-5) var(--zc-space-4); }
+.zc-dialog--form .zc-dialog__body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 var(--zc-space-5) var(--zc-space-6);
+}
 .zc-dialog--form .zc-dialog__footer {
-  position: sticky; bottom: 0; z-index: 1;
-  margin: var(--zc-space-6) calc(-1 * var(--zc-space-5)) 0;
+  flex: 0 0 auto; margin: 0; gap: var(--zc-space-4);
   padding: var(--zc-space-4) var(--zc-space-5) calc(var(--zc-space-5) + env(safe-area-inset-bottom, 0px));
   background: var(--zc-color-surface); border-top: 1px solid var(--zc-color-border);
-  gap: var(--zc-space-3);
 }
 @media (min-width: 768px) {
-  .zc-dialog--form .zc-dialog__header { top: calc(-1 * var(--zc-space-6)); margin-left: calc(-1 * var(--zc-space-6)); margin-right: calc(-1 * var(--zc-space-6)); padding-left: var(--zc-space-6); padding-right: var(--zc-space-6); }
-  .zc-dialog--form .zc-dialog__footer { margin-left: calc(-1 * var(--zc-space-6)); margin-right: calc(-1 * var(--zc-space-6)); padding: var(--zc-space-4) var(--zc-space-6) var(--zc-space-6); }
+  .zc-dialog--form .zc-dialog__header { padding: var(--zc-space-6) var(--zc-space-6) var(--zc-space-4); }
+  .zc-dialog--form .zc-dialog__body { padding: 0 var(--zc-space-6) var(--zc-space-6); }
+  .zc-dialog--form .zc-dialog__footer { padding: var(--zc-space-4) var(--zc-space-6) var(--zc-space-6); }
 }
-
 /* ---- Work (ZC 060) --------------------------------------------------------------
    Shift rows: status is a chip (icon + words) plus a coloured left edge. */
 .zc-shift-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--zc-space-2); }
@@ -713,3 +721,7 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-workplace-list__name { font-weight: var(--zc-weight-semibold); color: var(--zc-color-text); }
 .zc-workplace-list__address { font-size: var(--zc-text-small); color: var(--zc-color-text-muted); overflow-wrap: anywhere; }
 .zc-workplace-field { gap: var(--zc-space-3); }
+
+/* Add shift: the chosen workplace address in full, wrapping, never cut off. */
+.zc-address-full { display: flex; align-items: flex-start; gap: var(--zc-space-1); overflow-wrap: anywhere; }
+.zc-address-full svg { flex: 0 0 auto; margin-top: 2px; }
