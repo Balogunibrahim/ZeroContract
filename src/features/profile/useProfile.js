@@ -83,9 +83,12 @@ export function useProfile(user) {
   };
 
   const employers = profile?.settings?.employers || NO_EMPLOYERS;
+  // ZC 132: throws when the save fails, so callers can say so (it used to
+  // report success either way).
   const addEmployer = async (emp) => {
     const next = [...employers, emp];
-    await save({ settingsPatch: { employers: next } });
+    const err = await save({ settingsPatch: { employers: next } });
+    if (err) throw new Error(typeof err === "string" ? err : "Couldn't save that employer.");
     return next;
   };
 

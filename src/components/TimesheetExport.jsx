@@ -15,6 +15,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
   const [employer, setEmployer] = useState(names[0] || "");
   const [period, setPeriod] = useState("all");
   const [unpaidOnly, setUnpaidOnly] = useState(false);
+  const [exportErr, setExportErr] = useState(""); // ZC 132
 
   const workerName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || "Worker";
 
@@ -94,6 +95,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
   };
 
   const printPDF = () => {
+    setExportErr("");
     // Print via a hidden iframe so the app stays put (no full-screen new tab).
     const iframe = document.createElement("iframe");
     iframe.setAttribute("aria-hidden", "true");
@@ -108,6 +110,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
         setTimeout(() => { if (document.body.contains(iframe)) cleanup(); }, 60000);
       } catch {
         cleanup();
+        setExportErr("Couldn't open the print dialog. Try again, or save a CSV instead.");
       }
     };
     iframe.srcdoc = buildHTML();
@@ -176,6 +179,7 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
             {rows.length === 0 && (
               <p role="status" style={{ fontSize: 13, color: COLORS.inkSoft, margin: "-6px 0 14px", lineHeight: 1.5 }}>No shifts match. Try another period or employer, or turn off Unpaid shifts only.</p>
             )}
+            {exportErr && <p role="alert" style={{ fontSize: 13, color: COLORS.danger, margin: "-6px 0 14px", lineHeight: 1.5 }}>{exportErr}</p>}
             <div style={{ display: "flex", gap: 10 }}>
               <button onClick={printPDF} disabled={rows.length === 0} style={{ ...primaryBtn, opacity: rows.length === 0 ? 0.5 : 1 }}>
                 <Printer size={17} /> Save as PDF

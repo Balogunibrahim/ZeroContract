@@ -4,11 +4,14 @@ import './styles/tokens.css'
 import './styles/ui.css'
 import './index.css'
 import App from './App.jsx'
+import { ErrorBoundary, AppCrashed } from './app/ErrorBoundary'
 import { createUpdateReloader } from './lib/swUpdate'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fallback={() => <AppCrashed />}>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
 
