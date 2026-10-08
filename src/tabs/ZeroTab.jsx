@@ -155,7 +155,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, employerTax = 
     // longer content (the landing dashboard, a long conversation) fills the
     // cap and scrolls inside, keeping the composer in view above the
     // navigation. No min-height or auto margins pushing the composer down.
-    <div className="zc-zero" style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", maxHeight: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))" }}>
+    <div className="zc-zero" style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", maxHeight: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - var(--zc-safe-bottom, 0px))" }}>
       {landing ? (
         <div ref={scrollRef} className="zc-zero__scroll">
           <ZeroLanding greeting={hello} snapshot={snapshot} insight={insight} onAsk={ask} onAddShift={onAddShift} />
