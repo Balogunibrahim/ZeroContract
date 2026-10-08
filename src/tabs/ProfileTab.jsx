@@ -25,11 +25,12 @@ import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
 import { useModalBehaviour } from "../components/ui";
 import EmployerTaxSettings from "../components/EmployerTaxSettings";
+import DeleteAccount from "../components/DeleteAccount";
 import { taxSettingsLine, formatTaxDate } from "../lib/employerTaxDisplay";
 import { taxProfileOn, hasTaxProfile } from "../lib/finance/employerTax";
 import { todayISO } from "../lib/finance/dates";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false, employers = [], onSaveEmployerTax }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onDeleteAccount, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false, employers = [], onSaveEmployerTax }) {
   const [taxFor, setTaxFor] = useState(null); // employer whose tax settings are open (ZC 160)
   const today = todayISO();
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -325,6 +326,9 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           </>
         }
       />
+
+      {/* ZC 113: permanently delete the account (server side). */}
+      {onDeleteAccount && <DeleteAccount onDelete={onDeleteAccount} isPlus={isPlus} />}
 
       <div style={{ textAlign: "center", marginTop: "var(--zc-space-3)" }}>
         <button onClick={onShowPrivacy} style={{ minHeight: 44, padding: "0 var(--zc-space-3)", border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontSize: 12.5, textDecoration: "underline", cursor: "pointer" }}>

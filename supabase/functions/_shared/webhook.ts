@@ -82,7 +82,15 @@ export async function applyStripeEvent(event: StripeLikeEvent, store: WebhookSto
   const write: SubscriptionWrite = { status, last_event_at: eventAt };
   if (customer) write.stripe_customer_id = customer;
   if (subscription) write.stripe_subscription_id = subscription;
-  await store.upsertSubscription(uid, write);
+  try {
+    await store.upsertSubscription(uid, write);
+  } catch (e) {
+    // ZC 113: the user deleted their account (their rows cascaded away), so
+    // a later event for them has nowhere to go. Acknowledge it rather than
+    // failing, which would make Stripe retry for days.
+    if ((e as { code?: string })?.code === "23503") return "ignored";
+    throw e;
+  }
 
   // Display mirror for the existing UI. Protected from client writes by the
   // protect_billing_settings trigger; never used for authorisation.
