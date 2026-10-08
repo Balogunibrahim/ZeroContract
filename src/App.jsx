@@ -28,7 +28,7 @@ import { Modal, Button, Toast, ToastRegion } from "./components/ui";
 import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
-import { signOutThisDevice, signOutEverywhere } from "./services/authService";
+import { signOutThisDevice, signOutEverywhere, deleteMyAccount } from "./services/authService";
 import { useAuth } from "./features/auth/useAuth";
 import { useIdleSignOut } from "./features/auth/useIdleSignOut";
 import { useShiftData } from "./features/shifts/useShiftData";
@@ -200,6 +200,12 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onShowPrivacy={onShowPrivacy}
           onLogout={() => signOutThisDevice(supabase)}
           onLogoutEverywhere={() => signOutEverywhere(supabase)}
+          onDeleteAccount={async () => {
+            const err = await deleteMyAccount(supabase);
+            // Reload to the sign in screen so no account state survives in memory.
+            if (!err) window.location.replace("/");
+            return err;
+          }}
           onUpgrade={() => billing.openPaywall("Unlock unlimited Zero and the payslip checker.")}
           onManageBilling={billing.manageBilling}
           billingBusy={billing.billingBusy}

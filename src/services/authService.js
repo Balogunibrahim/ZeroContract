@@ -62,3 +62,70 @@ export async function signOutEverywhere(supabase) {
   await clearPendingShifts();
   return null;
 }
+
+// ---- Account deletion (ZC 113) --------------------------------------------
+// The browser only asks. The delete-account Edge Function verifies the
+// session and deletes the account the token belongs to, using server only
+// credentials. No user id is sent.
+
+export const DELETE_ACCOUNT_MESSAGES = {
+  failed: "We couldn't delete your account. Nothing has been removed. Please try again.",
+  network: "Couldn't reach Zero Contract. Check your connection and try again.",
+};
+
+/** Session and user specific data this device keeps outside React state. */
+const SESSION_KEYS = ["zc_pending_profile", "zc_weather"];
+
+/**
+ * Remove everything about the signed in user from this device: the Supabase
+ * session, shifts waiting to upload, pending sign up details, cached weather
+ * and this browser's push subscription. Best effort: never throws.
+ */
+export async function clearLocalUserData(supabase, { storage = globalThis.localStorage, session = globalThis.sessionStorage, nav = globalThis.navigator } = {}) {
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    // The server session is already gone; the stored copy is removed below.
+  }
+  try {
+    for (const k of Object.keys(storage || {})) if (/^sb-.*-auth-token/.test(k)) storage.removeItem(k);
+  } catch { /* storage unavailable */ }
+  try {
+    for (const k of SESSION_KEYS) session?.removeItem(k);
+  } catch { /* storage unavailable */ }
+  try {
+    await clearPendingShifts();
+  } catch { /* nothing pending */ }
+  try {
+    if (nav?.serviceWorker && "PushManager" in globalThis) {
+      const reg = await nav.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager?.getSubscription();
+      await sub?.unsubscribe();
+    }
+  } catch { /* push not set up */ }
+}
+
+/**
+ * Permanently delete the signed in user's account, then sign this device out
+ * and clear local data. Returns null on success or a message to show.
+ */
+export async function deleteMyAccount(supabase) {
+  let result;
+  try {
+    result = await supabase.functions.invoke("delete-account", { body: { confirm: true } });
+  } catch {
+    return DELETE_ACCOUNT_MESSAGES.network;
+  }
+  const { data, error } = result || {};
+  if (error || !data?.deleted) {
+    let message = "";
+    try {
+      const body = await error?.context?.json?.();
+      if (typeof body?.message === "string" && body.message.length < 200) message = body.message;
+    } catch { /* not JSON */ }
+    if (!message && (error?.name === "FunctionsFetchError" || error?.name === "FunctionsRelayError")) return DELETE_ACCOUNT_MESSAGES.network;
+    return message || DELETE_ACCOUNT_MESSAGES.failed;
+  }
+  await clearLocalUserData(supabase);
+  return null;
+}
