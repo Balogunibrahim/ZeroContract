@@ -12,7 +12,7 @@ const withoutComments = html.replace(/<!--[\s\S]*?-->/g, ""); // what Go html/te
 
 describe("confirm signup email: Supabase variables", () => {
   it("the button links to {{ .ConfirmationURL }}, unchanged", () => {
-    const btn = withoutComments.match(/<a[^>]*href="([^"]*)"[^>]*>\s*Verify my email &rarr;\s*<\/a>/);
+    const btn = withoutComments.match(/<a[^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*Verify my email &rarr;(?:(?!<\/a>)[\s\S])*<\/a>/);
     expect(btn?.[1]).toBe("{{ .ConfirmationURL }}");
   });
 
@@ -53,10 +53,10 @@ describe("confirm signup email: email safe", () => {
     expect(imgs).toHaveLength(1);
     expect(imgs[0]).toMatch(/src="https:\/\/www\.zerocontract\.io\/icon-192\.png"/);
     expect(imgs[0]).toMatch(/alt=""/);
-    expect(imgs[0]).toMatch(/width="36"/);
+    expect(imgs[0]).toMatch(/width="40"/);
     expect(existsSync(join(ROOT, "public/icon-192.png"))).toBe(true);
     expect(html).not.toMatch(/background(-image)?\s*:\s*url\(/i);
-    expect(withoutComments).toMatch(/Zero<span style="color:#D8A84E;">Contract<\/span>/); // text wordmark
+    expect(withoutComments).toMatch(/color:#FFFFFF;">Zero<\/span><\/span><span style="color:#5FE3A9;">Contract<\/span>/); // text wordmark
   });
 
   it("stays well under Gmail's 102KB clipping limit", () => {
@@ -82,5 +82,62 @@ describe("confirm signup email: documented for the dashboard", () => {
     expect(readme).toContain("`Welcome to ZeroContract. Verify your email`");
     expect(readme).toContain("`Your shifts, earnings and real hourly rate are waiting.`");
     expect(html).toContain("<title>Welcome to ZeroContract. Verify your email</title>");
+  });
+});
+
+// ---- Dark mode (fix for Gmail iOS dark mode, 8 Oct 2026) -------------------
+
+const css = html.match(/<style>([\s\S]*?)<\/style>/g).join("\n");
+const darkBlock = css.match(/@media \(prefers-color-scheme: dark\) \{([\s\S]*?)\n {2}\}/)[1];
+
+describe("confirm signup email: designed light and dark states", () => {
+  it("declares light and dark support", () => {
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light dark">');
+  });
+
+  it("light mode: cream outer, white panel, forest header, green CTA with white text", () => {
+    expect(html).toMatch(/<body[^>]*bgcolor="#F7F5EF"/);
+    expect(html).toMatch(/class="dm-panel"[^>]*bgcolor="#FFFFFF"/);
+    expect(html).toMatch(/bgcolor="#09261F"/);
+    expect(html).toMatch(/class="dm-cta"[^>]*bgcolor="#0E342B"/);
+    expect(html).toMatch(/<h1[^>]*color:#18201D/);
+  });
+
+  it("dark mode uses the agreed palette", () => {
+    for (const [cls, rule] of [
+      ["dm-outer", "background-color: #101513"],
+      ["dm-panel", "background-color: #17211E"],
+      ["dm-h", "color: #FFFFFF"],
+      ["dm-text", "color: #C7D0CC"],
+      ["dm-muted", "color: #9AA7A2"],
+      ["dm-cta", "background-color: #19A878"],
+    ]) expect(darkBlock).toContain(`.${cls} { ${rule} !important; }`);
+  });
+
+  it("covers Outlook.com dark mode too", () => {
+    expect(css).toContain("[data-ogsb] .dm-panel { background-color: #17211E !important; }");
+    expect(css).toContain("[data-ogsc] .dm-h { color: #FFFFFF !important; }");
+    expect(css).toContain("[data-ogsb] .dm-cta { background-color: #19A878 !important; }");
+  });
+
+  it("the CTA text is always white, never recoloured by dark mode", () => {
+    const a = withoutComments.match(/<a class="zc-btn dm-cta"[^>]*>([\s\S]*?)<\/a>/);
+    expect(a[0]).toMatch(/color:#FFFFFF/);
+    expect(a[1]).toMatch(/class="gm-screen"[\s\S]*class="gm-diff"[^>]*color:#FFFFFF[^>]*>Verify my email &rarr;/);
+    expect(css).not.toMatch(/\.dm-cta \{[^}]*(?<!-)color:/); // dark mode only changes its background
+  });
+
+  it("keeps white text white in Gmail iOS dark mode (blend fix scoped to Gmail)", () => {
+    expect(html).toMatch(/<body class="body /);
+    expect(css).toContain("u + .body .gm-screen { background-color: #000000; mix-blend-mode: screen; }");
+    expect(css).toContain("u + .body .gm-diff { background-color: #000000; mix-blend-mode: difference; }");
+  });
+
+  it("header is just the logo: no tagline or VERIFY label to collide with it", () => {
+    const header = html.match(/===== HEADER[\s\S]*?Gold divider/)[0];
+    expect(header).not.toMatch(/Track your shifts, earnings/);
+    expect(withoutComments).not.toMatch(/>\s*Verify your email\s*</i);
+    expect(header).toContain("#5FE3A9"); // bright green "Contract" on the dark header
   });
 });

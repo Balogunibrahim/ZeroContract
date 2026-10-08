@@ -6,41 +6,74 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="x-apple-disable-message-reformatting">
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>Welcome to ZeroContract. Verify your email</title>
 <!--[if mso]>
 <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
-<style>table, td, div, h1, p, a, span { font-family: Arial, Helvetica, sans-serif !important; }</style>
+<style>table, td, div, h1, h2, p, a, span { font-family: Arial, Helvetica, sans-serif !important; }</style>
 <![endif]-->
 <style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
   body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
   table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
   img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
   a { text-decoration: none; }
-  .zc-link a, a.zc-link { color: #2D7664 !important; text-decoration: underline !important; }
+
+  /* Gmail iOS dark mode ignores prefers-color-scheme and recolours the email
+     itself, turning white text dark. This keeps white text white there (and
+     changes nothing anywhere else): the header wordmark and the button. */
+  u + .body .gm-screen { background-color: #000000; mix-blend-mode: screen; }
+  u + .body .gm-diff { background-color: #000000; mix-blend-mode: difference; }
+
   @media screen and (max-width: 620px) {
     .zc-pad { padding-left: 20px !important; padding-right: 20px !important; }
     .zc-hero-pad { padding-top: 32px !important; }
     .zc-col { display: block !important; width: 100% !important; max-width: 100% !important; }
-    .zc-head-tag { text-align: left !important; padding-top: 10px !important; }
     .zc-h1 { font-size: 29px !important; line-height: 35px !important; }
     .zc-statement { font-size: 18px !important; line-height: 26px !important; }
     .zc-btn-table { width: 100% !important; }
     .zc-btn { display: block !important; text-align: center !important; }
-    .zc-feature { padding-bottom: 12px !important; }
   }
+
+  /* ===== Dark mode: Apple Mail, iOS Mail, Outlook for Mac, Thunderbird ===== */
+  @media (prefers-color-scheme: dark) {
+    .dm-outer { background-color: #101513 !important; }
+    .dm-panel { background-color: #17211E !important; }
+    .dm-h { color: #FFFFFF !important; }
+    .dm-text { color: #C7D0CC !important; }
+    .dm-muted { color: #9AA7A2 !important; }
+    .dm-accent { color: #5FE3A9 !important; }
+    .dm-cta { background-color: #19A878 !important; }
+    .dm-tile { background-color: #1F2C28 !important; border-color: #2E3D38 !important; }
+    .dm-frame { background-color: #1B2723 !important; border-color: #2E3D38 !important; }
+    .dm-bar { background-color: #3C8F79 !important; }
+    .dm-pill { background-color: #2E3D38 !important; color: #FFFFFF !important; }
+    .dm-icon { background-color: #0E342B !important; }
+  }
+  /* ===== Dark mode: Outlook.com and the Outlook apps ===== */
+  [data-ogsb] .dm-outer { background-color: #101513 !important; }
+  [data-ogsb] .dm-panel { background-color: #17211E !important; }
+  [data-ogsc] .dm-h { color: #FFFFFF !important; }
+  [data-ogsc] .dm-text { color: #C7D0CC !important; }
+  [data-ogsc] .dm-muted { color: #9AA7A2 !important; }
+  [data-ogsc] .dm-accent { color: #5FE3A9 !important; }
+  [data-ogsb] .dm-cta { background-color: #19A878 !important; }
+  [data-ogsb] .dm-tile { background-color: #1F2C28 !important; }
+  [data-ogsb] .dm-frame { background-color: #1B2723 !important; }
+  [data-ogsb] .dm-pill { background-color: #2E3D38 !important; }
+  [data-ogsc] .dm-pill { color: #FFFFFF !important; }
 </style>
 </head>
-<body style="margin:0; padding:0; background-color:#09261F;" bgcolor="#09261F">
+<body class="body dm-outer" style="margin:0; padding:0; background-color:#F7F5EF;" bgcolor="#F7F5EF">
 
 <!-- Preview text, shown next to the subject in the inbox. Hidden in the email. -->
-<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#09261F; opacity:0;">
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F7F5EF; opacity:0;">
   Your shifts, earnings and real hourly rate are waiting.
   &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
 </div>
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#09261F" style="background-color:#09261F;">
+<table role="presentation" class="dm-outer" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F5EF" style="background-color:#F7F5EF;">
 <tr>
 <td align="center" style="padding:24px 12px 32px 12px;">
 
@@ -49,77 +82,64 @@
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="width:100%; max-width:600px; margin:0 auto;">
 <tr><td>
 
-  <!-- ===== HEADER ===== -->
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0E342B" style="background-color:#0E342B; border-radius:16px 16px 0 0;">
+  <!-- ===== HEADER: the same in light and dark ===== -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#09261F" style="background-color:#09261F; border-radius:16px 16px 0 0;">
   <tr>
-  <td class="zc-pad" style="padding:22px 32px; font-size:0;">
-    <!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="260" valign="middle"><![endif]-->
-    <div class="zc-col" style="display:inline-block; width:100%; max-width:260px; vertical-align:middle;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-      <tr>
-        <td valign="middle" style="padding-right:10px;">
-          <img src="https://www.zerocontract.io/icon-192.png" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border-radius:9px;">
-        </td>
-        <td valign="middle" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:22px; line-height:28px; font-weight:700; letter-spacing:-0.2px; color:#FFFFFF;">
-          Zero<span style="color:#D8A84E;">Contract</span>
-        </td>
-      </tr>
-      </table>
-    </div>
-    <!--[if mso]></td><td width="276" valign="middle" align="right"><![endif]-->
-    <div class="zc-col" style="display:inline-block; width:100%; max-width:276px; vertical-align:middle;">
-      <p class="zc-head-tag" style="margin:0; text-align:right; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:19px; color:#B9CEC6;">
-        Track your shifts, earnings &amp; real hourly rate
-      </p>
-    </div>
-    <!--[if mso]></td></tr></table><![endif]-->
+  <td class="zc-pad" style="padding:22px 32px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td valign="middle" style="padding-right:12px;">
+        <img src="https://www.zerocontract.io/icon-192.png" width="40" height="40" alt="" style="display:block; width:40px; height:40px; border-radius:10px; border:1px solid #2E5A4C;">
+      </td>
+      <td valign="middle" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:25px; line-height:30px; font-weight:800; letter-spacing:-0.3px;">
+        <span class="gm-screen" style="display:inline-block;"><span class="gm-diff" style="display:inline-block; color:#FFFFFF;">Zero</span></span><span style="color:#5FE3A9;">Contract</span>
+      </td>
+    </tr>
+    </table>
   </td>
   </tr>
   <!-- Gold divider -->
   <tr><td height="3" bgcolor="#D8A84E" style="height:3px; line-height:3px; font-size:3px; background-color:#D8A84E;">&nbsp;</td></tr>
   </table>
 
-  <!-- ===== CREAM PANEL ===== -->
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F5EF" style="background-color:#F7F5EF; border-radius:0 0 16px 16px;">
+  <!-- ===== CONTENT PANEL ===== -->
+  <table role="presentation" class="dm-panel" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border-radius:0 0 16px 16px;">
 
   <!-- Hero -->
   <tr>
-  <td class="zc-pad zc-hero-pad" style="padding:44px 32px 8px 32px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-    <p style="margin:0 0 14px 0; font-size:12px; line-height:16px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; color:#8A6516;">
-      Verify your email
-    </p>
-    <h1 class="zc-h1" style="margin:0 0 20px 0; font-size:32px; line-height:38px; font-weight:800; letter-spacing:-0.6px; color:#18201D;">
+  <td class="zc-pad zc-hero-pad" style="padding:40px 32px 8px 32px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+    <h1 class="zc-h1 dm-h" style="margin:0 0 20px 0; font-size:32px; line-height:38px; font-weight:800; letter-spacing:-0.6px; color:#18201D;">
       {{ if .Data.first_name }}Welcome to ZeroContract, {{ .Data.first_name }}{{ else }}Welcome to ZeroContract{{ end }}
     </h1>
-    <p class="zc-statement" style="margin:0 0 20px 0; font-size:20px; line-height:28px; font-weight:700; color:#0E342B;">
+    <p class="zc-statement dm-h" style="margin:0 0 20px 0; font-size:20px; line-height:28px; font-weight:700; color:#18201D;">
       Know your shifts.<br>
       Know your money.<br>
-      <span style="color:#2D7664;">Know your worth.</span>
+      <span class="dm-accent" style="color:#2D7664;">Know your worth.</span>
     </p>
-    <p style="margin:0 0 28px 0; font-size:16px; line-height:25px; color:#68736F;">
+    <p class="dm-text" style="margin:0 0 28px 0; font-size:16px; line-height:25px; color:#68736F;">
       Your account is almost ready. Verify your email address to start tracking your work, earnings and real hourly rate.
     </p>
 
-    <!-- CTA: works without images; VML for Outlook on Windows -->
+    <!-- CTA: white text always; works without images -->
     <table role="presentation" class="zc-btn-table" cellpadding="0" cellspacing="0" border="0">
     <tr>
-    <td align="center" bgcolor="#0E342B" style="border-radius:12px; background-color:#0E342B; mso-padding-alt:17px 34px;">
+    <td class="dm-cta" align="center" bgcolor="#0E342B" style="border-radius:12px; background-color:#0E342B; mso-padding-alt:17px 34px;">
       <!--[if mso]>
-      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ .ConfirmationURL }}" style="height:56px; v-text-anchor:middle; width:260px;" arcsize="22%" stroke="f" fillcolor="#0E342B">
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ .ConfirmationURL }}" style="height:58px; v-text-anchor:middle; width:270px;" arcsize="22%" stroke="f" fillcolor="#0E342B">
         <w:anchorlock/>
-        <center style="color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold;">Verify my email &rarr;</center>
+        <center style="color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:19px; font-weight:bold;">Verify my email &rarr;</center>
       </v:roundrect>
       <![endif]-->
       <!--[if !mso]><!-->
-      <a class="zc-btn" href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block; padding:17px 34px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:17px; line-height:22px; font-weight:700; color:#FFFFFF; text-decoration:none; border-radius:12px; background-color:#0E342B;">Verify my email &rarr;</a>
+      <a class="zc-btn dm-cta" href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block; padding:17px 34px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:19px; line-height:24px; font-weight:700; color:#FFFFFF; text-decoration:none; border-radius:12px; background-color:#0E342B;"><span class="gm-screen" style="display:inline-block;"><span class="gm-diff" style="display:inline-block; color:#FFFFFF;">Verify my email &rarr;</span></span></a>
       <!--<![endif]-->
     </td>
     </tr>
     </table>
 
-    <p style="margin:16px 0 0 0; font-size:13px; line-height:20px; color:#68736F;">
+    <p class="dm-muted" style="margin:16px 0 0 0; font-size:13px; line-height:20px; color:#68736F;">
       Button not working? Copy and paste this link into your browser:<br>
-      <a class="zc-link" href="{{ .ConfirmationURL }}" target="_blank" style="color:#2D7664; text-decoration:underline; word-break:break-all;">{{ .ConfirmationURL }}</a>
+      <a class="dm-accent" href="{{ .ConfirmationURL }}" target="_blank" style="color:#2D7664; text-decoration:underline; word-break:break-all;">{{ .ConfirmationURL }}</a>
     </p>
   </td>
   </tr>
@@ -127,146 +147,132 @@
   <!-- Product visual: an illustration of the app built in HTML, no figures -->
   <tr>
   <td class="zc-pad" style="padding:32px 32px 8px 32px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0E342B" style="background-color:#0E342B; border-radius:18px;">
+    <table role="presentation" class="dm-frame" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F6F3" style="background-color:#F2F6F3; border:1px solid #E1E9E4; border-radius:18px;">
     <tr>
     <td style="padding:18px 18px 6px 18px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-      <p style="margin:0 0 4px 6px; font-size:12px; line-height:16px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#D8A84E;">Inside ZeroContract</p>
+      <p class="dm-accent" style="margin:0 0 4px 6px; font-size:12px; line-height:16px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#2D7664;">Inside ZeroContract</p>
     </td>
     </tr>
     <tr>
     <td style="padding:0 12px; font-size:0;">
-      <!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="50%" valign="top"><![endif]-->
       <div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#174A3D" style="background-color:#174A3D; border-radius:12px;">
+          <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #E1E9E4; border-radius:12px;">
           <tr><td style="padding:14px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <p style="margin:0 0 10px 0; font-size:13px; line-height:18px; font-weight:700; color:#FFFFFF;">Weekly earnings</p>
+            <p class="dm-h" style="margin:0 0 10px 0; font-size:13px; line-height:18px; font-weight:700; color:#18201D;">Weekly earnings</p>
             <!-- Mini bar chart (illustrative shape only) -->
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" height="40" style="height:40px;">
             <tr valign="bottom">
-              <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:16px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
-              <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:26px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
-              <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:12px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
-              <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:34px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
-              <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:22px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom" style="padding-right:5px;"><div class="dm-bar" style="width:14px; height:16px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom" style="padding-right:5px;"><div class="dm-bar" style="width:14px; height:26px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom" style="padding-right:5px;"><div class="dm-bar" style="width:14px; height:12px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom" style="padding-right:5px;"><div class="dm-bar" style="width:14px; height:34px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom" style="padding-right:5px;"><div class="dm-bar" style="width:14px; height:22px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
               <td valign="bottom" style="padding-right:5px;"><div style="width:14px; height:40px; background-color:#D8A84E; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
-              <td valign="bottom"><div style="width:14px; height:8px; background-color:#2D7664; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
+              <td valign="bottom"><div class="dm-bar" style="width:14px; height:8px; background-color:#9CC3B6; border-radius:3px; font-size:0; line-height:0;">&nbsp;</div></td>
             </tr>
             </table>
-            <p style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#B9CEC6;">Every shift, day by day</p>
+            <p class="dm-muted" style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#68736F;">Every shift, day by day</p>
           </td></tr>
           </table>
         </td></tr></table>
-      </div>
-      <!--[if mso]></td><td width="50%" valign="top"><![endif]-->
-      <div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
+      </div><div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#174A3D" style="background-color:#174A3D; border-radius:12px;">
+          <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #E1E9E4; border-radius:12px;">
           <tr><td style="padding:14px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <p style="margin:0 0 10px 0; font-size:13px; line-height:18px; font-weight:700; color:#FFFFFF;">Real hourly rate</p>
-            <p style="margin:0; font-size:28px; line-height:40px; font-weight:800; color:#D8A84E;">&pound;<span style="font-size:16px; color:#B9CEC6; font-weight:700;">&nbsp;/ hour</span></p>
-            <p style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#B9CEC6;">After tax and travel</p>
+            <p class="dm-h" style="margin:0 0 10px 0; font-size:13px; line-height:18px; font-weight:700; color:#18201D;">Real hourly rate</p>
+            <p style="margin:0; font-size:28px; line-height:40px; font-weight:800; color:#B8862F;">&pound;<span class="dm-muted" style="font-size:16px; color:#68736F; font-weight:700;">&nbsp;/ hour</span></p>
+            <p class="dm-muted" style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#68736F;">After tax and travel</p>
           </td></tr>
           </table>
         </td></tr></table>
-      </div>
-      <!--[if mso]></td></tr><tr><td width="50%" valign="top"><![endif]-->
-      <div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
+      </div><div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#174A3D" style="background-color:#174A3D; border-radius:12px;">
+          <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #E1E9E4; border-radius:12px;">
           <tr><td style="padding:14px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <p style="margin:0 0 6px 0; font-size:13px; line-height:18px; font-weight:700; color:#FFFFFF;">Payday countdown</p>
-            <p style="margin:0; font-size:14px; line-height:20px; color:#FFFFFF;"><span style="display:inline-block; padding:3px 9px; border-radius:20px; background-color:#2D7664; font-size:12px; font-weight:700; color:#FFFFFF;">Next payday</span></p>
-            <p style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#B9CEC6;">Know when your money lands</p>
+            <p class="dm-h" style="margin:0 0 6px 0; font-size:13px; line-height:18px; font-weight:700; color:#18201D;">Payday countdown</p>
+            <p style="margin:0; font-size:14px; line-height:20px;"><span class="dm-pill" style="display:inline-block; padding:3px 9px; border-radius:20px; background-color:#E3EFE9; font-size:12px; font-weight:700; color:#0E342B;">Next payday</span></p>
+            <p class="dm-muted" style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#68736F;">Know when your money lands</p>
           </td></tr>
           </table>
         </td></tr></table>
-      </div>
-      <!--[if mso]></td><td width="50%" valign="top"><![endif]-->
-      <div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
+      </div><div class="zc-col" style="display:inline-block; width:100%; max-width:256px; vertical-align:top;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#174A3D" style="background-color:#174A3D; border-radius:12px;">
+          <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #E1E9E4; border-radius:12px;">
           <tr><td style="padding:14px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <p style="margin:0 0 6px 0; font-size:13px; line-height:18px; font-weight:700; color:#FFFFFF;">Payslip checker</p>
-            <p style="margin:0; font-size:14px; line-height:20px; color:#FFFFFF;"><span style="display:inline-block; padding:3px 9px; border-radius:20px; background-color:#D8A84E; font-size:12px; font-weight:700; color:#0E342B;">&#10003;&nbsp;Checked</span></p>
-            <p style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#B9CEC6;">Compare payslips with your shifts</p>
+            <p class="dm-h" style="margin:0 0 6px 0; font-size:13px; line-height:18px; font-weight:700; color:#18201D;">Payslip checker</p>
+            <p style="margin:0; font-size:14px; line-height:20px;"><span style="display:inline-block; padding:3px 9px; border-radius:20px; background-color:#D8A84E; font-size:12px; font-weight:700; color:#18201D;">&#10003;&nbsp;Checked</span></p>
+            <p class="dm-muted" style="margin:8px 0 0 0; font-size:12px; line-height:17px; color:#68736F;">Compare payslips with your shifts</p>
           </td></tr>
           </table>
         </td></tr></table>
       </div>
-      <!--[if mso]></td></tr></table><![endif]-->
     </td>
     </tr>
     <tr>
     <td style="padding:6px 18px 18px 18px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr><td align="center" style="border:1px dashed #4F7F71; border-radius:12px; padding:12px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:20px; font-weight:700; color:#FFFFFF;">
-        <span style="color:#D8A84E;">+</span>&nbsp; Add shift
+      <tr><td class="dm-h" align="center" style="border:1px dashed #9CC3B6; border-radius:12px; padding:12px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:20px; font-weight:700; color:#0E342B;">
+        <span class="dm-accent" style="color:#2D7664;">+</span>&nbsp; Add shift
       </td></tr>
       </table>
     </td>
     </tr>
     </table>
-    <p style="margin:8px 0 0 0; text-align:center; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:17px; color:#8C958F;">An illustration of the ZeroContract app.</p>
+    <p class="dm-muted" style="margin:8px 0 0 0; text-align:center; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:17px; color:#68736F;">An illustration of the ZeroContract app.</p>
   </td>
   </tr>
 
   <!-- Features -->
   <tr>
   <td class="zc-pad" style="padding:32px 32px 4px 32px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-    <h2 style="margin:0 0 16px 0; font-size:22px; line-height:28px; font-weight:800; letter-spacing:-0.3px; color:#18201D;">What you can do with ZeroContract</h2>
+    <h2 class="dm-h" style="margin:0 0 16px 0; font-size:22px; line-height:28px; font-weight:800; letter-spacing:-0.3px; color:#18201D;">What you can do with ZeroContract</h2>
   </td>
   </tr>
   <tr>
   <td class="zc-pad" style="padding:0 26px 8px 26px; font-size:0;">
-    <!--[if mso]><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="33%" valign="top"><![endif]-->
-    <div class="zc-col zc-feature" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
+    <div class="zc-col" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E6EFEA" style="background-color:#E6EFEA; border-radius:14px;">
+        <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F6F3" style="background-color:#F2F6F3; border:1px solid #E1E9E4; border-radius:14px;">
         <tr><td style="padding:18px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:18px; line-height:36px; font-weight:800; color:#D8A84E;">&pound;</td></tr></table>
-          <p style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Know your real pay</p>
-          <p style="margin:0; font-size:14px; line-height:20px; color:#68736F;">See what your shifts actually earn after tax and travel.</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="dm-icon" width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:18px; line-height:36px; font-weight:800; color:#D8A84E;">&pound;</td></tr></table>
+          <p class="dm-h" style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Know your real pay</p>
+          <p class="dm-text" style="margin:0; font-size:14px; line-height:20px; color:#68736F;">See what your shifts actually earn after tax and travel.</p>
+        </td></tr>
+        </table>
+      </td></tr></table>
+    </div><div class="zc-col" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
+        <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F6F3" style="background-color:#F2F6F3; border:1px solid #E1E9E4; border-radius:14px;">
+        <tr><td style="padding:18px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="dm-icon" width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:19px; line-height:36px; color:#D8A84E;">&#9719;</td></tr></table>
+          <p class="dm-h" style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Track every shift</p>
+          <p class="dm-text" style="margin:0; font-size:14px; line-height:20px; color:#68736F;">Keep your work and earnings organised.</p>
+        </td></tr>
+        </table>
+      </td></tr></table>
+    </div><div class="zc-col" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
+        <table role="presentation" class="dm-tile" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F6F3" style="background-color:#F2F6F3; border:1px solid #E1E9E4; border-radius:14px;">
+        <tr><td style="padding:18px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="dm-icon" width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:17px; line-height:36px; font-weight:800; color:#D8A84E;">&#10003;</td></tr></table>
+          <p class="dm-h" style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Check your payslip</p>
+          <p class="dm-text" style="margin:0; font-size:14px; line-height:20px; color:#68736F;">Spot potential pay mistakes.</p>
         </td></tr>
         </table>
       </td></tr></table>
     </div>
-    <!--[if mso]></td><td width="33%" valign="top"><![endif]-->
-    <div class="zc-col zc-feature" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E6EFEA" style="background-color:#E6EFEA; border-radius:14px;">
-        <tr><td style="padding:18px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:19px; line-height:36px; color:#D8A84E;">&#9719;</td></tr></table>
-          <p style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Track every shift</p>
-          <p style="margin:0; font-size:14px; line-height:20px; color:#68736F;">Keep your work and earnings organised.</p>
-        </td></tr>
-        </table>
-      </td></tr></table>
-    </div>
-    <!--[if mso]></td><td width="33%" valign="top"><![endif]-->
-    <div class="zc-col zc-feature" style="display:inline-block; width:100%; max-width:182px; vertical-align:top;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:6px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E6EFEA" style="background-color:#E6EFEA; border-radius:14px;">
-        <tr><td style="padding:18px 16px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" height="36" align="center" valign="middle" bgcolor="#0E342B" style="width:36px; height:36px; border-radius:18px; background-color:#0E342B; font-size:17px; line-height:36px; font-weight:800; color:#D8A84E;">&#10003;</td></tr></table>
-          <p style="margin:12px 0 4px 0; font-size:16px; line-height:21px; font-weight:700; color:#18201D;">Check your payslip</p>
-          <p style="margin:0; font-size:14px; line-height:20px; color:#68736F;">Spot potential pay mistakes.</p>
-        </td></tr>
-        </table>
-      </td></tr></table>
-    </div>
-    <!--[if mso]></td></tr></table><![endif]-->
   </td>
   </tr>
 
   <!-- Security notice -->
   <tr>
   <td class="zc-pad" style="padding:24px 32px 40px 32px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #E3DFD4; border-radius:12px;">
+    <table role="presentation" class="dm-frame" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F5EF" style="background-color:#F7F5EF; border:1px solid #E3DFD4; border-radius:12px;">
     <tr>
     <td style="padding:16px 18px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-      <p style="margin:0 0 4px 0; font-size:14px; line-height:20px; font-weight:700; color:#18201D;">Didn&rsquo;t create a ZeroContract account?</p>
-      <p style="margin:0; font-size:14px; line-height:20px; color:#68736F;">You can safely ignore this email.</p>
+      <p class="dm-h" style="margin:0 0 4px 0; font-size:14px; line-height:20px; font-weight:700; color:#18201D;">Didn&rsquo;t create a ZeroContract account?</p>
+      <p class="dm-text" style="margin:0; font-size:14px; line-height:20px; color:#68736F;">You can safely ignore this email.</p>
     </td>
     </tr>
     </table>
@@ -278,13 +284,13 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
   <td align="center" class="zc-pad" style="padding:32px 32px 8px 32px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-    <p style="margin:0 0 6px 0; font-size:18px; line-height:24px; font-weight:700; color:#FFFFFF;">Zero<span style="color:#D8A84E;">Contract</span></p>
-    <p style="margin:0 0 18px 0; font-size:14px; line-height:20px; color:#B9CEC6;">Track your shifts. Know your money.</p>
-    <p style="margin:0 0 8px 0; font-size:12px; line-height:18px; color:#8FA89F;">
+    <p class="dm-h" style="margin:0 0 6px 0; font-size:18px; line-height:24px; font-weight:800; color:#18201D;">Zero<span class="dm-accent" style="color:#2D7664;">Contract</span></p>
+    <p class="dm-text" style="margin:0 0 18px 0; font-size:14px; line-height:20px; color:#68736F;">Track your shifts. Know your money.</p>
+    <p class="dm-muted" style="margin:0 0 8px 0; font-size:12px; line-height:18px; color:#68736F;">
       This email was sent to you because you created a ZeroContract account.<br>
       If you did not create an account, you can safely ignore this email.
     </p>
-    <p style="margin:0; font-size:12px; line-height:18px; color:#8FA89F;">&copy; 2026 ZeroContract. All rights reserved.</p>
+    <p class="dm-muted" style="margin:0; font-size:12px; line-height:18px; color:#68736F;">&copy; 2026 ZeroContract. All rights reserved.</p>
   </td>
   </tr>
   </table>
