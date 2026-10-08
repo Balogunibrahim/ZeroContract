@@ -85,7 +85,7 @@ export default function PrivacyPolicy({ onClose }) {
         </Section>
 
         <Section title="How long we keep your data">
-          We retain your data for as long as your account is active. If you delete your account, all associated personal data (profile, shifts, and consent records) will be permanently deleted within 30 days. You can request deletion at any time.
+          We retain your data for as long as your account is active. You can delete your account at any time in Profile, under Delete account. Your account and all associated personal data (profile, settings, shifts, consent records, reminders and notification settings) are deleted straight away, and any Zero+ subscription is cancelled. Records Stripe must keep for payments are held by Stripe under its own policy.
         </Section>
 
         <Section title="Your rights under UK GDPR">

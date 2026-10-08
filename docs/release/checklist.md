@@ -74,6 +74,7 @@ The deployed source must match the repo. Deploy only with the release owner's go
 | `parse-payslip` | on | user JWT; Zero+ checked on the server | `tests/functions/payslip.test.js` |
 | `create-checkout` | on | user JWT | `tests/functions/stripe-webhook.test.js` |
 | `billing-portal` | on | user JWT | `tests/functions/stripe-webhook.test.js` |
+| `delete-account` | on | user JWT; deletes only the caller's account, cancels a live Zero+ subscription first | `tests/functions/deleteAccount.test.js`, `tests/db/accountDeletion.test.js` |
 | `stripe-webhook` | off | Stripe signature | `tests/functions/stripe-webhook.test.js` |
 | `send-reminders` | off | `x-cron-secret` header (`docs/release/reminders-rollout.md`) | `tests/functions/reminders.test.js` |
 
@@ -94,7 +95,7 @@ The deployed source must match the repo. Deploy only with the release owner's go
 | Secret | Used by |
 | :--- | :--- |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | all (injected by Supabase) |
-| `STRIPE_SECRET_KEY` | `create-checkout`, `billing-portal`, `stripe-webhook` |
+| `STRIPE_SECRET_KEY` | `create-checkout`, `billing-portal`, `stripe-webhook`, `delete-account` |
 | `STRIPE_WEBHOOK_SECRET` | `stripe-webhook` |
 | `STRIPE_PRICE_ZEROPLUS` | `create-checkout` |
 | `APP_URL` | `create-checkout`, `billing-portal` (return URLs) |
