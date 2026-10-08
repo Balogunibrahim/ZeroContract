@@ -29,6 +29,9 @@ export function postcodeError(input) {
 const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const stripCountry = (s) => clean(s).replace(/,?\s*(UK|United Kingdom)$/i, "");
 
+/** An address as people read it: Google's trailing ", UK" removed, nothing else. */
+export const displayAddress = stripCountry;
+
 /** Make sure an address ends with its postcode, without repeating it. */
 export function withPostcode(address, postcode) {
   const a = stripCountry(address);

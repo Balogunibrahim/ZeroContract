@@ -42,7 +42,9 @@ function Dialog({ open, onClose, title, description, children, footer, dismissib
             </IconButton>
           )}
         </div>
-        {children}
+        {/* Body is its own element so a form sheet (zc-dialog--form) can scroll
+            it between a fixed header and footer, without sticky positioning. */}
+        <div className="zc-dialog__body">{children}</div>
         {footer && <div className="zc-dialog__footer">{footer}</div>}
       </div>
     </div>

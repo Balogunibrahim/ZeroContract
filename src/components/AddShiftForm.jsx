@@ -21,6 +21,7 @@ import {
 import { validateShift, parseMoney, firstInvalid, normaliseForSave } from "../lib/shiftValidation";
 import { applyWorkplace, workplaceForAddress, travelForAddress } from "../lib/workplaces";
 import PostcodeLookup from "./PostcodeLookup";
+import { displayAddress } from "../lib/postcode";
 
 // Stable ids so a failed save can move focus to the first problem.
 const IDS = { date: "zc-shift-date", start: "zc-shift-start", end: "zc-shift-end", rate: "zc-shift-rate", travelCost: "zc-shift-travel", payday: "zc-shift-payday" };
@@ -340,7 +341,7 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
             {form.workAddress && (
               <p className="zc-field__hint" style={{ display: "flex", alignItems: "flex-start", gap: "var(--zc-space-1)" }}>
                 <MapPin size={13} aria-hidden="true" style={{ marginTop: 2, flex: "0 0 auto" }} />
-                <span>{form.workAddress}</span>
+                <span>{displayAddress(form.workAddress)}</span>
               </p>
             )}
           </fieldset>
@@ -427,6 +428,14 @@ export default function AddShiftForm({ editingShift, homeAddress, lastWorkAddres
                   placeholder="Where is the shift?"
                   hint={currentWorkplace ? `Saved as ${currentWorkplace.name}` : undefined}
                 />
+                {/* The box is one line (it carries Google's address suggestions),
+                    so the full address is also shown here, wrapping. */}
+                {form.workAddress.trim() && (
+                  <p className="zc-field__hint zc-address-full" data-testid="work-address-full">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{displayAddress(form.workAddress)}</span>
+                  </p>
+                )}
                 {canSaveWorkplace && !wpForm && (
                   <Button variant="tertiary" onClick={() => setWpForm({ name: picked && picked.address === form.workAddress.trim() && picked.name ? picked.name : form.employer || "", error: "", busy: false })} iconLeft={<Plus size={18} aria-hidden="true" />}>
                     Save as workplace
