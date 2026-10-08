@@ -48,6 +48,19 @@ decision.
   works without them: the 600px width comes from a `width="600"` attribute and
   the button padding from `mso-padding-alt`. In Outlook for Windows the cards
   stack in one column.
+* **Light and dark are both designed.** Light: cream outer `#F7F5EF`, white
+  panel, forest header `#09261F`, CTA `#0E342B`. Dark: outer `#101513`, panel
+  `#17211E`, white headings, body `#C7D0CC`, muted `#9AA7A2`, CTA `#19A878`.
+  The header and white CTA text are the same in both.
+  * Apple Mail, iOS Mail, Outlook for Mac: `@media (prefers-color-scheme: dark)`.
+  * Outlook.com and the Outlook apps: `[data-ogsc]` / `[data-ogsb]` rules.
+  * Gmail iOS ignores both and recolours the email itself. The light design is
+    built to invert cleanly (white panel, light cards, no cream), and the white
+    text on dark (header "Zero", the button) is locked with Gmail's blend mode
+    fix (`u + .body .gm-screen/.gm-diff`), which changes nothing elsewhere.
+    Gmail's recolouring can't be reproduced off device: check it on an iPhone.
+  * White on `#19A878` is 3.0:1, which passes for the button's large bold
+    text only (19px bold).
 * The only image is the app icon (`https://www.zerocontract.io/icon-192.png`,
   from `public/`). With images off, the text wordmark and the button still show.
 * The product visual is HTML, with no figures, so nobody mistakes it for their
