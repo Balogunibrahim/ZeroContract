@@ -2,7 +2,7 @@
 // pick a match. The address box next to it stays as the manual fallback, so
 // a failed lookup never blocks the user. Uses the existing Google Maps
 // integration through findAddressesByPostcode (injectable for tests).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle, Search } from "lucide-react";
 import { Button, Input } from "./ui";
 import { findAddressesByPostcode } from "../utils/mapsUtils";
@@ -21,13 +21,21 @@ export default function PostcodeLookup({ onSelect, onManual, lookup, label = "Po
   const [state, setState] = useState(() => ({ status: initial?.status || "idle", options: initial?.options || [], message: initial?.message || "" }));
   const [fieldError, setFieldError] = useState(initial?.fieldError || "");
 
+  // One lookup at a time: a ref, so repeated taps before the next render
+  // can't start a second request.
+  const inFlight = useRef(false);
   const search = async () => {
-    if (state.status === "searching") return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setState({ status: "searching", options: [], message: "" });
-    const r = await searchPostcode(postcode, lookup || findAddressesByPostcode);
-    setPostcode(r.postcode);
-    setFieldError(r.fieldError);
-    setState({ status: r.status === "invalid" ? "idle" : r.status, options: r.options, message: r.message });
+    try {
+      const r = await searchPostcode(postcode, lookup || findAddressesByPostcode);
+      setPostcode(r.postcode);
+      setFieldError(r.fieldError);
+      setState({ status: r.status === "invalid" ? "idle" : r.status, options: r.options, message: r.message });
+    } finally {
+      inFlight.current = false;
+    }
   };
 
   const choose = (o) => {
@@ -53,8 +61,8 @@ export default function PostcodeLookup({ onSelect, onManual, lookup, label = "Po
           aria-describedby={fieldError ? `${idPrefix}-error` : undefined}
           className="zc-postcode__input"
         />
-        <Button variant="secondary" onClick={search} loading={state.status === "searching"} iconLeft={<Search size={18} aria-hidden="true" />} className="zc-postcode__find">
-          Find address
+        <Button variant="secondary" onClick={search} loading={state.status === "searching"} disabled={state.status === "searching"} iconLeft={<Search size={18} aria-hidden="true" />} className="zc-postcode__find">
+          {state.status === "searching" ? "Finding…" : "Find address"}
         </Button>
       </div>
       {fieldError && (

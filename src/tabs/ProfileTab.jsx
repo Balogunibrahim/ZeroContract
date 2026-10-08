@@ -551,7 +551,7 @@ function ProfileEditor({ initial, onClose, onSubmit, lookup }) {
   );
 }
 
-function WorkplaceEditor({ onClose, onSubmit, lookup }) {
+export function WorkplaceEditor({ onClose, onSubmit, lookup }) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [picked, setPicked] = useState(null);
@@ -574,7 +574,7 @@ function WorkplaceEditor({ onClose, onSubmit, lookup }) {
           onManual={() => addrRef.current?.focus()}
         />
       </div>
-      <Field label="Address"><input ref={addrRef} placeholder="Start typing the address..." value={address} onChange={(e) => setAddress(e.target.value)} style={input} /></Field>
+      <Field label="Address"><input ref={addrRef} placeholder="Select an address" value={address} onChange={(e) => setAddress(e.target.value)} style={input} /></Field>
       <Field label="Name"><input placeholder="e.g. Tesco Glasgow" value={name} onChange={(e) => setName(e.target.value)} style={input} maxLength={60} /></Field>
     </Modal>
   );
