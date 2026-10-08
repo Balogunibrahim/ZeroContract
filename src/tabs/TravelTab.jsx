@@ -11,7 +11,7 @@ import {
 import { ScreenLabel, DisplayHeader } from "../components/brand";
 import { Page, Card, EmptyState, Button } from "../components/ui";
 
-const GOLD_TEXT = "#B77E17";
+const GOLD_TEXT = "var(--zc-color-gold-text)"; // ZC 133: #B77E17 was 3.5:1 on white
 
 const MODES = {
   driving: { label: "Driving", tag: "Drive", Icon: Car, bg: COLORS.tint, color: COLORS.brand, bar: COLORS.brand },
@@ -88,7 +88,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
       {sharePct != null && totalTravelCost > 0 && (
         <div style={{ ...cardStyle, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-4) var(--zc-space-5)", marginTop: "var(--zc-space-3)", display: "flex", alignItems: "center", gap: "var(--zc-space-4)" }}>
           <span style={{ width: 60, height: 60, flex: "0 0 60px", borderRadius: "50%", background: `conic-gradient(${COLORS.gold} 0 ${Math.max(sharePct, 3)}%, ${COLORS.goldTint} ${Math.max(sharePct, 3)}% 100%)`, display: "grid", placeItems: "center" }}>
-            <span style={{ width: 46, height: 46, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontFamily: FONTS.display, fontSize: 13, fontWeight: 700, color: GOLD_TEXT }}>{sharePct}%</span>
+            <span style={{ width: 46, height: 46, borderRadius: "50%", background: COLORS.card, display: "grid", placeItems: "center", fontFamily: FONTS.display, fontSize: 13, fontWeight: 700, color: GOLD_TEXT }}>{sharePct}%</span>
           </span>
           <div>
             <p style={{ fontSize: 12.5, color: COLORS.inkSoft, margin: 0 }}>Share of what you earned</p>
@@ -156,7 +156,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
                   <div style={{ fontWeight: 600, fontSize: 14, color: COLORS.ink, display: "flex", alignItems: "center", gap: "var(--zc-space-2)", minWidth: 0 }}>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
                     {cfg && (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--zc-space-1)", fontSize: 10, fontWeight: 600, color: COLORS.inkSoft, background: "var(--zc-subtle)", padding: "2px var(--zc-space-2)", borderRadius: "var(--zc-radius-xs)", flexShrink: 0 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--zc-space-1)", fontSize: 11, fontWeight: 600, color: "var(--zc-color-text)", background: "var(--zc-subtle)", padding: "2px var(--zc-space-2)", borderRadius: "var(--zc-radius-xs)", flexShrink: 0 }}>
                         {TagIcon && <TagIcon size={11} strokeWidth={2} />}{cfg.tag}
                       </span>
                     )}
@@ -173,7 +173,7 @@ export default function TravelTab({ shiftsWithTravel, totalTravelCost, totalEarn
       </>
 
       <div style={{ background: COLORS.tint, borderRadius: "var(--zc-radius-control)", padding: "var(--zc-space-4) var(--zc-space-4)", marginTop: "var(--zc-space-4)" }}>
-        <p style={{ fontSize: 12.5, color: "#2C5E4C", lineHeight: 1.5, margin: 0 }}>
+        <p style={{ fontSize: 12.5, color: "var(--zc-color-text)", lineHeight: 1.5, margin: 0 }}>
           Tip: add a workplace address when logging a shift and tap <b style={{ color: COLORS.brand }}>Estimate travel</b> to fill the cost automatically.
         </p>
       </div>

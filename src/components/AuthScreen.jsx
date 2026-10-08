@@ -47,6 +47,9 @@ const primaryBtn = {
 };
 
 const linkBtn = {
+  minHeight: 44, // ZC 133
+  display: "inline-flex",
+  alignItems: "center",
   border: "none",
   background: "none",
   color: COLORS.brand,
@@ -110,14 +113,14 @@ function SocialRow() {
         <SocialBtn label="Continue with Google" onClick={() => go("google")}><GoogleIcon /></SocialBtn>
         <SocialBtn label="Continue with Apple" onClick={() => go("apple")}><AppleIcon /></SocialBtn>
       </div>
-      {err && <p style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12, margin: "var(--zc-space-2) 0 0", lineHeight: 1.45 }}>{err}</p>}
+      {err && <p role="alert" style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12, margin: "var(--zc-space-2) 0 0", lineHeight: 1.45 }}>{err}</p>}
     </div>
   );
 }
 
 function ErrorMsg({ msg }) {
   if (!msg) return null;
-  return <p style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{msg}</p>;
+  return <p role="alert" style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{msg}</p>;
 }
 function InfoMsg({ msg }) {
   if (!msg) return null;
@@ -127,7 +130,7 @@ function InfoMsg({ msg }) {
 // Card with the branded green header on top and a scrollable body below.
 function AuthShell({ title, subtitle, children }) {
   return (
-    <div style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--zc-space-6) var(--zc-space-4)", fontFamily: FONTS.body, textAlign: "left" }}>
+    <main style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--zc-space-6) var(--zc-space-4)", fontFamily: FONTS.body, textAlign: "left" }}>
       <style>{STYLE}</style>
       <div style={{ width: "100%", maxWidth: 420, background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", overflow: "hidden", boxShadow: "var(--zc-shadow-float)", display: "flex", flexDirection: "column", maxHeight: "94vh" }}>
         <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 75%,#092b21)", padding: "var(--zc-space-8) var(--zc-space-6) var(--zc-space-6)", color: "#fff", position: "relative", overflow: "hidden", flexShrink: 0 }}>
@@ -135,14 +138,14 @@ function AuthShell({ title, subtitle, children }) {
           <div style={{ position: "relative" }}>
             <LogoLockup size={28} dark />
           </div>
-          <h2 className="zc-h2" style={{ color: "inherit", margin: "var(--zc-space-4) 0 var(--zc-space-1)", position: "relative" }}>{title}</h2>
+          <h1 className="zc-h2" style={{ color: "inherit", margin: "var(--zc-space-4) 0 var(--zc-space-1)", position: "relative" }}>{title}</h1>
           <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>{subtitle}</p>
         </div>
         <div className="zc-scroll" style={{ overflowY: "auto", padding: "var(--zc-space-5) var(--zc-space-6) var(--zc-space-6)" }}>
           {children}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

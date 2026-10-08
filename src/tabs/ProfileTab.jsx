@@ -22,6 +22,7 @@ import PostcodeLookup from "../components/PostcodeLookup";
 import { Modal as Dialog, Button, Page } from "../components/ui";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
+import { useModalBehaviour } from "../components/ui";
 
 export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false }) {
   const isPlus = !!profile?.settings?.zeroPlus;
@@ -211,10 +212,10 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           title="Shift reminders"
           subtitle={iosNotInstalled ? "Add to home screen to enable" : "1 hour before each shift"}
           first
-          right={<Switch on={shiftRemindersOn} onClick={toggleShiftReminders} disabled={iosNotInstalled || pushStatus === "checking" || pushStatus === "denied"} />}
+          right={<Switch label="Shift reminders" on={shiftRemindersOn} onClick={toggleShiftReminders} disabled={iosNotInstalled || pushStatus === "checking" || pushStatus === "denied"} />}
         />
-        <Row icon={CreditCard} title="Weekly earnings summary" subtitle="Sundays at 6pm" right={<Switch on={weeklyOn} onClick={() => toggleSetting({ weeklySummary: !weeklyOn })} />} />
-        <Row icon={MapPin} title="Travel & maps" subtitle="Auto estimate journey cost" right={<Switch on={travelOn} onClick={() => toggleSetting({ travelAuto: !travelOn })} />} />
+        <Row icon={CreditCard} title="Weekly earnings summary" subtitle="Sundays at 6pm" right={<Switch label="Weekly earnings summary" on={weeklyOn} onClick={() => toggleSetting({ weeklySummary: !weeklyOn })} />} />
+        <Row icon={MapPin} title="Travel & maps" subtitle="Auto estimate journey cost" right={<Switch label="Travel & maps" on={travelOn} onClick={() => toggleSetting({ travelAuto: !travelOn })} />} />
       </Section>
       {pushErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{pushErr}</p>}
       {settingErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{settingErr}</p>}
@@ -295,7 +296,7 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
       />
 
       <div style={{ textAlign: "center", marginTop: "var(--zc-space-3)" }}>
-        <button onClick={onShowPrivacy} style={{ border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontSize: 12.5, textDecoration: "underline", cursor: "pointer" }}>
+        <button onClick={onShowPrivacy} style={{ minHeight: 44, padding: "0 var(--zc-space-3)", border: "none", background: "none", color: COLORS.inkSoft, fontFamily: FONTS.body, fontSize: 12.5, textDecoration: "underline", cursor: "pointer" }}>
           Privacy Policy
         </button>
       </div>
@@ -431,28 +432,45 @@ function Row({ icon: Icon, title, subtitle, onClick, right, first }) {
   );
 }
 
-function Switch({ on, onClick, disabled }) {
+// ZC 133: a real switch for assistive tech (role, state and name), a 44px
+// tap area around the 28px track, and an off track with 3:1 contrast.
+function Switch({ on, onClick, disabled, label }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      aria-pressed={on}
       style={{
-        width: 48,
-        height: 28,
-        borderRadius: "var(--zc-radius-control)",
+        minWidth: 48,
+        minHeight: 44,
+        padding: 0,
         border: "none",
-        background: on ? COLORS.brand : "#cfccc4",
-        padding: 3,
+        background: "transparent",
         display: "inline-flex",
         alignItems: "center",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.5 : 1,
-        transition: "background 150ms",
         flexShrink: 0,
       }}
     >
-      <span style={{ width: 22, height: 22, borderRadius: "50%", background: COLORS.card, transform: on ? "translateX(20px)" : "translateX(0)", transition: "transform 150ms", boxShadow: "var(--zc-shadow-knob)" }} />
+      <span
+        aria-hidden="true"
+        style={{
+          width: 48,
+          height: 28,
+          borderRadius: "var(--zc-radius-control)",
+          background: on ? COLORS.brand : "var(--zc-color-border-strong)",
+          padding: 3,
+          display: "inline-flex",
+          alignItems: "center",
+          transition: "background 150ms",
+        }}
+      >
+        <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", transform: on ? "translateX(20px)" : "translateX(0)", transition: "transform 150ms", boxShadow: "var(--zc-shadow-knob)" }} />
+      </span>
     </button>
   );
 }
@@ -460,6 +478,10 @@ function Switch({ on, onClick, disabled }) {
 // ---------- modal shell ----------
 
 function Modal({ title, onClose, children, onSubmit }) {
+  // ZC 133: Escape closes, focus stays inside, returns on close.
+  const panelRef = useRef(null);
+  const titleId = useId();
+  useModalBehaviour(panelRef, { onClose });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const submit = async () => {
@@ -472,10 +494,10 @@ function Modal({ title, onClose, children, onSubmit }) {
   };
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(11,61,46,.35)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet) var(--zc-radius-sheet) 0 0", width: "100%", maxWidth: "var(--zc-content-narrow)", maxHeight: "92svh", overflowY: "auto", padding: "var(--zc-space-6) var(--zc-space-5) calc(var(--zc-space-6) + env(safe-area-inset-bottom,0px))", boxShadow: "var(--zc-shadow-sheet)" }}>
-        <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-4)" }}>{title}</h2>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ background: COLORS.bg, borderRadius: "var(--zc-radius-sheet) var(--zc-radius-sheet) 0 0", width: "100%", maxWidth: "var(--zc-content-narrow)", maxHeight: "92svh", overflowY: "auto", padding: "var(--zc-space-6) var(--zc-space-5) calc(var(--zc-space-6) + env(safe-area-inset-bottom,0px))", boxShadow: "var(--zc-shadow-sheet)" }}>
+        <h2 id={titleId} className="zc-h2" style={{ marginBottom: "var(--zc-space-4)" }}>{title}</h2>
         {children}
-        {err && <p style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "var(--zc-space-3) 0 0" }}>{err}</p>}
+        {err && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 13, color: COLORS.danger, margin: "var(--zc-space-3) 0 0" }}>{err}</p>}
         <div style={{ display: "flex", gap: "var(--zc-space-2)", marginTop: "var(--zc-space-4)" }}>
           <button onClick={submit} disabled={saving} style={{ flex: 1, padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-control)", border: "none", background: COLORS.deep, color: "#fff", fontFamily: FONTS.body, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
             {saving ? "Saving..." : "Save"}
@@ -490,7 +512,7 @@ function Modal({ title, onClose, children, onSubmit }) {
 }
 
 const fieldLabel = { fontFamily: FONTS.body, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: COLORS.label, display: "block", marginBottom: "var(--zc-space-1)" };
-const input = { width: "100%", boxSizing: "border-box", padding: "var(--zc-space-3) var(--zc-space-4)", border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-md)", background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink, outline: "none" };
+const input = { width: "100%", boxSizing: "border-box", padding: "var(--zc-space-3) var(--zc-space-4)", border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-md)", background: COLORS.card, fontFamily: FONTS.body, fontSize: 15, color: COLORS.ink };
 
 function Field({ label, children }) {
   const id = useId();

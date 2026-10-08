@@ -80,7 +80,7 @@ export default function NotificationToggle({ userId }) {
           Notifications are blocked for this site. You'll need to allow them in your phone or browser settings.
         </p>
       )}
-      {error && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: "var(--zc-space-2)", lineHeight: 1.5 }}>{error}</p>}
+      {error && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, marginTop: "var(--zc-space-2)", lineHeight: 1.5 }}>{error}</p>}
 
       <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.inkSoft, marginTop: "var(--zc-space-3)", lineHeight: 1.5 }}>
         We'll nudge you the day before payday, before a shift, and if a shift ends up unpaid.

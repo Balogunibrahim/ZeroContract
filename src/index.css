@@ -85,7 +85,6 @@ button {
 :focus-visible {
   outline: 2px solid var(--zc-color-focus);
   outline-offset: 2px;
-  border-radius: var(--zc-radius-xs);
 }
 :focus:not(:focus-visible) {
   outline: none;

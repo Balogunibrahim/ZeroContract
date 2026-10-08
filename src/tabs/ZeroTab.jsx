@@ -162,7 +162,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
             </div>
           ) : m.from === "user" ? (
             <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--zc-space-3)" }}>
-              <div style={{ maxWidth: "80%", background: COLORS.brand, color: "#fff", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
+              <div style={{ maxWidth: "80%", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
             </div>
           ) : (
             <div key={i} style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "flex-end", marginBottom: "var(--zc-space-3)" }}>
@@ -201,10 +201,10 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       </div>
 
       <div style={{ padding: "var(--zc-space-2) var(--zc-space-5) var(--zc-space-3)" }}>
-        <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
-          <button type="submit" aria-label="Send" disabled={typing} style={{ width: 36, height: 36, borderRadius: "50%", border: "none", background: COLORS.brand, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, opacity: typing ? 0.6 : 1 }}>
-            <ArrowUp size={18} color="#fff" />
+        <form className="zc-ask" onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Zero…" aria-label="Ask Zero" style={{ flex: 1, minWidth: 0, minHeight: 44, border: "none", outline: "none", background: "transparent", fontFamily: FONTS.body, fontSize: 14, color: COLORS.ink }} />
+          <button type="submit" aria-label="Send" disabled={typing} style={{ width: 44, height: 44, borderRadius: "50%", border: "none", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, opacity: typing ? 0.6 : 1 }}>
+            <ArrowUp size={18} color="currentColor" />
           </button>
         </form>
         <div style={{ textAlign: "center", fontSize: 10.5, color: COLORS.label, marginTop: "var(--zc-space-2)" }}>

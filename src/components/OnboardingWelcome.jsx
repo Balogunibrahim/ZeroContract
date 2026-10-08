@@ -1,6 +1,8 @@
+import { useRef, useId } from "react";
 import { PoundSterling, Clock, Scale } from "lucide-react";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
+import { useModalBehaviour } from "./ui";
 
 const FEATURES = [
   {
@@ -27,8 +29,14 @@ const FEATURES = [
 ];
 
 export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) {
+  // ZC 133: a full screen dialog; Escape is the same as "I'll explore first".
+  const panelRef = useRef(null);
+  const titleId = useId();
+  useModalBehaviour(panelRef, { onClose: onDismiss });
   return (
     <div
+      ref={panelRef}
+      role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
       style={{
         position: "fixed",
         inset: 0,
@@ -46,7 +54,7 @@ export default function OnboardingWelcome({ firstName, onAddShift, onDismiss }) 
           <LogoLockup size={32} />
         </div>
 
-        <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-2)" }}>
+        <h2 id={titleId} className="zc-h2" style={{ marginBottom: "var(--zc-space-2)" }}>
           Welcome{firstName ? `, ${firstName}` : ""}
         </h2>
         <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: "0 0 var(--zc-space-5)" }}>

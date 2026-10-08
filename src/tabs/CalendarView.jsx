@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, Trash2 } from "lucide-react";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { todayISO } from "../lib/finance/dates";
 import { totalsFor } from "../lib/finance/work";
+import { formatWholeAmount, formatLongDate } from "../lib/format";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -123,7 +124,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                   padding: "var(--zc-space-2) 0 0 var(--zc-space-2)",
                   fontFamily: FONTS.body,
                   fontSize: 14.5,
-                  color: "#C4CDC7",
+                  color: "var(--zc-color-text-muted)", // ZC 133: was 1.5:1
                 }}
               >
                 {c.day}
@@ -144,7 +145,7 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
           let numColor = COLORS.ink;
           let amtColor = COLORS.brand;
           if (isPayday) { bg = COLORS.goldTint; numColor = GOLD_TEXT; amtColor = GOLD_TEXT; }
-          else if (workedTotal > 0) { bg = COLORS.tint; numColor = COLORS.deep; amtColor = COLORS.brand; }
+          else if (workedTotal > 0) { bg = COLORS.tint; numColor = COLORS.ink; amtColor = COLORS.brand; } // ZC 133: deep green vanished in dark mode
 
           const border = ringed
             ? `2px solid ${COLORS.brand}`
@@ -156,6 +157,9 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
             <button
               key={i}
               onClick={() => { setSelectedDate(c.dateStr); setPayoutOpen(false); }}
+              aria-pressed={isSelected}
+              aria-current={isToday ? "date" : undefined}
+              aria-label={`${formatLongDate(c.dateStr)}${amount != null ? `, ${formatMoney(amount)} ${isPayday ? "payday" : "worked"}` : ""}`}
               style={{
                 position: "relative",
                 aspectRatio: "1",
@@ -183,12 +187,14 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
                     right: 0,
                     textAlign: "center",
                     fontFamily: FONTS.body,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: 700,
                     color: amtColor,
                   }}
+                  aria-hidden="true"
                 >
-                  {formatMoney(amount)}
+                  {/* ZC 133: whole pounds so it fits the cell (it was cut off); the exact amount is in the label and the day's details below */}
+                  {formatWholeAmount(amount)}
                 </span>
               )}
             </button>
@@ -356,8 +362,8 @@ export default function CalendarView({ shifts, onEdit, onDelete, weekStart = "Mo
 }
 
 const arrowStyle = {
-  width: 42,
-  height: 42,
+  width: 44,
+  height: 44,
   borderRadius: "var(--zc-radius-control)",
   border: `1px solid ${COLORS.border}`,
   background: COLORS.card,

@@ -220,6 +220,10 @@
 :root[data-theme="dark"] {
   --zc-brand: #33c48e;
   --zc-navy: #33c48e;
+  /* ZC 133: the light tints stayed light in dark mode, so brand and gold
+     text on them dropped to about 2:1. */
+  --zc-tint: var(--zc-color-accent-soft);
+  --zc-goldTint: var(--zc-color-gold-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

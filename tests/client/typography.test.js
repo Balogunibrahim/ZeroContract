@@ -57,8 +57,8 @@ describe("headings use the type roles", () => {
   });
 
   it("dialog titles are zc-h2", () => {
-    expect(read("src/components/ShiftComparison.jsx")).toMatch(/<h2 className="zc-h2">Compare shifts<\/h2>/);
-    expect(read("src/tabs/ProfileTab.jsx")).toMatch(/<h2 className="zc-h2"[^>]*>\{title\}<\/h2>/);
+    expect(read("src/components/ShiftComparison.jsx")).toMatch(/<h2 id=\{titleId\} className="zc-h2">Compare shifts<\/h2>/);
+    expect(read("src/tabs/ProfileTab.jsx")).toMatch(/<h2 id=\{titleId\} className="zc-h2"[^>]*>\{title\}<\/h2>/);
     expect(read("src/components/ui/Overlay.jsx")).toMatch(/<h2 className="zc-h2"/);
   });
 });
