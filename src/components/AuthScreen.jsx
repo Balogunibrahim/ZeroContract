@@ -3,6 +3,7 @@ import { Mail } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { createProfile, profileFieldsFromUser } from "../services/profileService";
 import { signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset } from "../services/authService";
+import { AUTH_MESSAGES, signupErrorMessage, loginErrorMessage } from "../lib/authErrors";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
 
@@ -175,9 +176,14 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const { error } = await signInWithEmail(supabase, email, password);
+    let error;
+    try {
+      ({ error } = await signInWithEmail(supabase, email, password));
+    } catch (err) {
+      error = err;
+    }
     if (error) {
-      const m = error.message.toLowerCase();
+      const m = String(error?.message ?? "").toLowerCase();
       if (m.includes("invalid login") || m.includes("invalid credentials")) {
         // Supabase returns the same error for "no account" and "wrong password".
         // Check whether the email is registered: if it is, it's a wrong password
@@ -201,7 +207,7 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
       } else if (m.includes("email not confirmed")) {
         setError("You haven't confirmed your email yet. Check your inbox for a confirmation link.");
       } else {
-        setError(error.message);
+        setError(loginErrorMessage(error));
       }
     }
     setBusy(false);
@@ -256,17 +262,18 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
       return;
     }
     if (password !== confirm) { setError("Passwords don't match."); return; }
-    if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
+    if (password.length < 8) { setError(AUTH_MESSAGES.weakPassword); return; }
     if (!consent) { setError("You need to accept the privacy policy to create an account."); return; }
     setBusy(true);
-    const { data, error: signUpError } = await signUpWithEmail(supabase, email, password);
-    if (signUpError) {
-      const m = signUpError.message.toLowerCase();
-      if (m.includes("already registered") || m.includes("already exists")) {
-        setError("An account with that email already exists. Try logging in instead.");
-      } else {
-        setError(signUpError.message);
-      }
+    let data, signUpError;
+    try {
+      ({ data, error: signUpError } = await signUpWithEmail(supabase, email, password));
+    } catch (err) {
+      signUpError = err ?? new Error("");
+    }
+    // Never show the raw error: a 5xx from Supabase Auth arrives as "{}".
+    if (signUpError || !data) {
+      setError(signupErrorMessage(signUpError));
       setBusy(false);
       return;
     }
@@ -281,9 +288,13 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
     if (data.session && data.user) {
       // If this fails, the app creates the profile on first load from the
       // pending sign up details saved above, so the user isn't blocked.
-      await createProfile(supabase, data.user.id, profileFieldsFromUser(data.user, {
-        first_name: firstName, last_name: lastName, profession, tax_region: taxRegion,
-      }));
+      try {
+        await createProfile(supabase, data.user.id, profileFieldsFromUser(data.user, {
+          first_name: firstName, last_name: lastName, profession, tax_region: taxRegion,
+        }));
+      } catch {
+        // Non blocking, as before: the account exists and the profile is retried on load.
+      }
     } else {
       onSwitch("confirm");
     }
@@ -402,6 +413,9 @@ function ConfirmScreen({ onSwitch }) {
             <Mail size={36} strokeWidth={1.8} />
           </div>
           <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-2)" }}>Check your email</h2>
+          <p role="status" style={{ fontSize: 13.5, color: COLORS.ink, fontWeight: 600, lineHeight: 1.6, margin: "0 0 var(--zc-space-2)" }}>
+            {AUTH_MESSAGES.confirmEmail}
+          </p>
           <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: 0 }}>
             We've sent a confirmation link to your inbox. Tap it to activate your account, then come back and log in.
           </p>
