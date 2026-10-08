@@ -4,13 +4,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import PostcodeLookup from "../../src/components/PostcodeLookup.jsx";
 import AddShiftForm from "../../src/components/AddShiftForm.jsx";
 import { addressOptions } from "../../src/lib/postcode.js";
+import { geocoderResult, placeResult } from "./fixtures/google.js";
 
 const noop = () => {};
 const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const OPTIONS = addressOptions({
   postcode: "G1 1XX",
-  area: { address: "Buchanan St, Glasgow G1 1XX, UK", lat: 55.86, lng: -4.25 },
-  places: [{ placeId: "p1", name: "Tesco Express", vicinity: "12 Buchanan St, Glasgow" }],
+  geocode: [geocoderResult({ formatted: "Buchanan St, Glasgow G1 1XX, UK", types: ["postal_code"], parts: [["G1 1XX", "postal_code"]] })],
+  places: [placeResult("Tesco Express", "12 Buchanan St, Glasgow", "p1")],
 });
 
 describe("PostcodeLookup", () => {
@@ -41,9 +42,9 @@ describe("PostcodeLookup", () => {
   });
 
   it("no results offers manual entry instead of a dead end", () => {
-    const html = renderToStaticMarkup(<PostcodeLookup onSelect={noop} onManual={noop} initial={{ postcode: "G1 1XX", status: "empty", message: "No addresses found for G1 1XX. Check the postcode, or enter the address manually." }} />);
+    const html = renderToStaticMarkup(<PostcodeLookup onSelect={noop} onManual={noop} initial={{ postcode: "G1 1XX", status: "empty", message: "We couldn't find an address for that postcode." }} />);
     const t = text(html);
-    expect(t).toContain("No addresses found for G1 1XX");
+    expect(t).toContain("We couldn't find an address for that postcode.");
     expect((t.match(/Enter address manually/g) || []).length).toBe(1);
   });
 });
