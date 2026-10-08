@@ -9,9 +9,11 @@ import { summariseShifts, employerRates } from "./finance/shifts";
 import { weekSummary, unpaidSummary } from "./finance/home";
 import { monthRange, moneySummary, shiftsInPeriod } from "./finance/money";
 import { shiftStatus } from "./finance/work";
+import { employerTaxContext } from "./finance/employerTax";
 
 export const ZERO_CONTEXT_VERSION = 1;
 const LIMITS = { upcoming: 5, recent: 5, employers: 4 };
+const s10 = (v) => (v ? String(v).slice(0, 10) : null);
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const REGION = { rest_of_uk: "England, Wales and Northern Ireland", scotland: "Scotland" };
 
@@ -35,7 +37,11 @@ const REGION = { rest_of_uk: "England, Wales and Northern Ireland", scotland: "S
  *   unpaidMoney: { total: number, shifts: number, overdueTotal: number, overdueShifts: number, oldestDate: string|null,
  *     byEmployer: { employer: string, amount: number, shifts: number }[], nextPayday: string|null },
  *   travelSummary: { thisMonth: number, shareOfEarnedPercent: number|null, employers: { employer: string, realHourlyRate: number, shifts: number }[] },
- *   payslipIssues: ZeroPayslipIssue[]
+ *   payslipIssues: ZeroPayslipIssue[],
+ *   employerTax: { employer: string, hasTaxSettings: boolean, taxCode: string|null, region: string|null,
+ *     payFrequency: string|null, niCategory: string|null, studentLoanPlan: string|null, postgraduateLoan: boolean|null,
+ *     estimate: { gross: number, incomeTax: number|null, nationalInsurance: number|null, studentLoan: number|null,
+ *       postgraduateLoan: number|null, takeHome: number|null, basis: string } }[]
  * }} ZeroContext
  */
 
@@ -59,11 +65,12 @@ function shiftFor(s, today) {
  * @param {Array} args.shifts        enriched shifts
  * @param {object} [args.profile]
  * @param {object|null} [args.taxEstimate]  taxEstimateForShifts result
+ * @param {object|null} [args.employerTax]  estimateByEmployer result for this tax year (ZC 160)
  * @param {string} args.today
  * @param {object|null} [args.lastPayslipCheck]  { check, periodLabel, checkedOn } from this session
  * @returns {ZeroContext}
  */
-export function buildZeroContext({ shifts = [], profile = null, taxEstimate = null, today, lastPayslipCheck = null }) {
+export function buildZeroContext({ shifts = [], profile = null, taxEstimate = null, employerTax = null, today, lastPayslipCheck = null }) {
   const settings = profile?.settings || {};
   const weekStart = settings.weekStart === "Sun" ? "Sun" : "Mon";
   const all = summariseShifts(shifts, today);
@@ -142,5 +149,31 @@ export function buildZeroContext({ shifts = [], profile = null, taxEstimate = nu
       employers: employerRates(shifts).slice(0, LIMITS.employers).map((e) => ({ employer: e.name, realHourlyRate: round2(e.realRate), shifts: e.shifts })),
     },
     payslipIssues: issue,
+    // ZC 160: each employer's own tax settings and this tax year's basic
+    // estimate, so Zero never mixes up two employers' codes.
+    employerTax: employerTax
+      ? employerTaxContext(employerTax)
+          .filter((e) => e.hasTaxSettings || e.estimate.gross > 0)
+          .slice(0, LIMITS.employers)
+          .map((e) => ({
+            employer: String(e.employer).slice(0, 60),
+            hasTaxSettings: e.hasTaxSettings,
+            taxCode: s10(e.taxCode),
+            region: e.region,
+            payFrequency: e.payFrequency,
+            niCategory: e.niCategory,
+            studentLoanPlan: e.studentLoanPlan,
+            postgraduateLoan: e.postgraduateLoan,
+            estimate: {
+              gross: round2(e.estimate.gross),
+              incomeTax: e.hasTaxSettings ? round2(e.estimate.incomeTax) : null,
+              nationalInsurance: e.hasTaxSettings ? round2(e.estimate.nationalInsurance) : null,
+              studentLoan: e.hasTaxSettings ? round2(e.estimate.studentLoan) : null,
+              postgraduateLoan: e.hasTaxSettings ? round2(e.estimate.postgraduateLoan) : null,
+              takeHome: e.hasTaxSettings ? round2(e.estimate.takeHome) : null,
+              basis: e.estimate.basis,
+            },
+          }))
+      : [],
   };
 }

@@ -54,13 +54,29 @@ export function parseTaxCode(input) {
   return { ...base, kind: "allowance", allowanceNumber: Number(num) };
 }
 
-/** A plain message for a rejected code, for the UI. */
+export const TAX_CODE_HINT = "Enter the tax code shown on your payslip.";
+export const TAX_CODE_INVALID = "Enter a valid UK tax code, like S1257L.";
+
+/** A plain message for a rejected code, for the UI (null when valid or empty). */
 export function taxCodeError(input) {
   const p = parseTaxCode(input);
-  if (p.valid) return null;
-  if (p.error === "empty") return null; // optional field
-  if (p.error === "unknown_d_code") return "That D code isn't one HMRC uses. Check your payslip.";
-  return "That doesn't look like a tax code. Enter the tax code shown on your payslip, like S1257L.";
+  if (p.valid || p.error === "empty") return null; // empty: the form decides if it's required
+  return TAX_CODE_INVALID;
+}
+
+/**
+ * A warning when a valid code's prefix disagrees with the chosen region.
+ * Never changes either value; the user decides. null when they agree.
+ * region: "SCOTLAND" | "ENGLAND" | "WALES" | "NORTHERN_IRELAND"
+ */
+export function taxCodeRegionWarning(input, region) {
+  const p = parseTaxCode(input);
+  if (!p.valid || p.kind === "NT" || !region) return null;
+  if (p.region === "SCOTLAND" && region !== "SCOTLAND") return "This tax code is marked as Scottish. Check your tax region.";
+  if (p.region === "WALES" && region !== "WALES") return "This tax code is marked as Welsh. Check your tax region.";
+  if (!p.region && region === "SCOTLAND") return "Scottish tax codes start with S. Check your tax code or tax region.";
+  if (!p.region && region === "WALES") return "Welsh tax codes start with C. Check your tax code or tax region.";
+  return null;
 }
 
 /** The standard code for a region when the user hasn't entered one, e.g. S1257L. */

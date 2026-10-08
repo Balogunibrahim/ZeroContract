@@ -148,6 +148,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           firstName={profile?.first_name || ""}
           shifts={ledger.enriched}
           taxEstimate={ledger.taxEstimate}
+          employerTax={ledger.employerTax}
           totalEarned={ledger.totalEarned}
           totalUnpaid={ledger.totalUnpaid}
           nextPayday={ledger.nextPayday}
@@ -190,6 +191,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
           session={session}
           onSave={me.save}
           workplaces={me.workplaces}
+          employers={ledger.employerOptions}
+          onSaveEmployerTax={me.saveEmployerTax}
           onSaveWorkplace={me.saveWorkplace}
           onDeleteWorkplace={me.deleteWorkplace}
           onShowPrivacy={onShowPrivacy}
@@ -243,6 +246,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
           employers={ledger.employerOptions}
           onAddEmployer={me.addEmployer}
           workplaces={me.workplaces}
+          employers={ledger.employerOptions}
+          onSaveEmployerTax={me.saveEmployerTax}
           onSaveWorkplace={me.saveWorkplace}
           autoTravel={profile?.settings?.travelAuto ?? true}
           onSave={editor.save}

@@ -23,7 +23,7 @@ const ctx = buildZeroContext({ shifts, profile, taxEstimate, today });
 
 describe("shape", () => {
   it("has exactly the spec's sections, plus version and today", () => {
-    expect(Object.keys(ctx)).toEqual(["version", "today", "profile", "upcomingShifts", "recentShifts", "earningsSummary", "unpaidMoney", "travelSummary", "payslipIssues"]);
+    expect(Object.keys(ctx)).toEqual(["version", "today", "profile", "upcomingShifts", "recentShifts", "earningsSummary", "unpaidMoney", "travelSummary", "payslipIssues", "employerTax"]);
     expect(ctx.version).toBe(ZERO_CONTEXT_VERSION);
   });
   it("shift lists are short and typed", () => {

@@ -17,6 +17,11 @@ const oneOf = <T extends string>(v: unknown, options: readonly T[]): T | null =>
 
 const STATUSES = ["paid", "today", "upcoming", "overdue", "unpaid"] as const;
 const RESULTS = ["matched", "partial", "difference", "unverifiable"] as const;
+const REGIONS = ["SCOTLAND", "ENGLAND", "WALES", "NORTHERN_IRELAND"] as const;
+const FREQUENCIES = ["WEEKLY", "FORTNIGHTLY", "FOUR_WEEKLY", "MONTHLY", "ANNUAL"] as const;
+const PLANS = ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5"] as const;
+const BASES = ["basic", "payslip_based", "no_tax_settings"] as const;
+const TAX_CODE = /^[A-Z0-9]{1,10}$/;
 
 function shift(v: unknown) {
   const s = obj(v);
@@ -75,6 +80,23 @@ export function sanitizeZeroContext(input: unknown) {
       shareOfEarnedPercent: num(tr.shareOfEarnedPercent),
       employers: list(tr.employers, 4).map((x) => ({ employer: str(obj(x).employer), realHourlyRate: num(obj(x).realHourlyRate), shifts: num(obj(x).shifts) })),
     },
+    // ZC 160: per employer tax settings and basic estimate (src/lib/zeroContext.js).
+    employerTax: list(c.employerTax, 4).map((x) => {
+      const e = obj(x);
+      const est = obj(e.estimate);
+      const code = typeof e.taxCode === "string" && TAX_CODE.test(e.taxCode) ? e.taxCode : null;
+      const ni = typeof e.niCategory === "string" && /^[A-Z]$/.test(e.niCategory) ? e.niCategory : null;
+      return {
+        employer: str(e.employer), hasTaxSettings: bool(e.hasTaxSettings), taxCode: code,
+        region: oneOf(e.region, REGIONS), payFrequency: oneOf(e.payFrequency, FREQUENCIES), niCategory: ni,
+        studentLoanPlan: oneOf(e.studentLoanPlan, PLANS), postgraduateLoan: e.postgraduateLoan === true ? true : e.postgraduateLoan === false ? false : null,
+        estimate: {
+          gross: num(est.gross), incomeTax: num(est.incomeTax), nationalInsurance: num(est.nationalInsurance),
+          studentLoan: num(est.studentLoan), postgraduateLoan: num(est.postgraduateLoan), takeHome: num(est.takeHome),
+          basis: oneOf(est.basis, BASES),
+        },
+      };
+    }),
     payslipIssues: list(c.payslipIssues, 1).map((x) => {
       const i = obj(x);
       return {

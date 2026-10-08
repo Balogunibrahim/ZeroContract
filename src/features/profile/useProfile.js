@@ -10,6 +10,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { saveProfileUpdates, getProfile, createProfile, profileFieldsFromUser } from "../../services/profileService";
 import { workplacesFrom, addWorkplace, removeWorkplace } from "../../lib/workplaces";
+import { saveEmployerTaxSettings } from "../../lib/finance/employerTax";
 
 // Stable empty list, so memoised values that depend on employers don't
 // recompute on every render when there are none.
@@ -92,6 +93,16 @@ export function useProfile(user) {
     return next;
   };
 
+  // Employer tax settings (ZC 160): dated versions on the employer in
+  // profiles.settings.employers. Returns { errors } or { error } or {}.
+  const saveEmployerTax = async (employer, input, effectiveFrom) => {
+    const r = saveEmployerTaxSettings(employers, employer, input, effectiveFrom);
+    if (Object.keys(r.errors).length) return { errors: r.errors };
+    const err = await save({ settingsPatch: { employers: r.employers } });
+    if (err) return { error: "Couldn't save your tax settings. Check your connection and try again." };
+    return {};
+  };
+
   // Saved workplaces (ZC 150): profiles.settings.workplaces.
   const workplaces = useMemo(() => workplacesFrom(profile?.settings), [profile]);
   const saveWorkplace = async (input) => {
@@ -103,5 +114,5 @@ export function useProfile(user) {
   };
   const deleteWorkplace = (id) => save({ settingsPatch: { workplaces: removeWorkplace(workplaces, id) } });
 
-  return { profile, loaded, error, retry, refresh, save, employers, addEmployer, workplaces, saveWorkplace, deleteWorkplace };
+  return { profile, loaded, error, retry, refresh, save, employers, addEmployer, saveEmployerTax, workplaces, saveWorkplace, deleteWorkplace };
 }

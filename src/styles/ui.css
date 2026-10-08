@@ -821,3 +821,11 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-zero-snapshot { padding: var(--zc-space-6); }
   .zc-zero-action { font-size: var(--zc-text-small); min-height: 96px; }
 }
+
+/* ---- Employer tax settings (ZC 160) ------------------------------------------ */
+.zc-tax-form { display: flex; flex-direction: column; gap: var(--zc-space-4); }
+.zc-tax-form .zc-disclosure__body { display: flex; flex-direction: column; gap: var(--zc-space-4); padding-bottom: var(--zc-space-2); }
+.zc-tax-history ul { list-style: none; margin: var(--zc-space-1) 0 var(--zc-space-2); padding: 0; border: 1px solid var(--zc-color-border); border-radius: var(--zc-radius-md); }
+.zc-tax-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--zc-space-1) var(--zc-space-3); padding: var(--zc-space-3); font-size: var(--zc-text-small); overflow-wrap: anywhere; }
+.zc-tax-history li + li { border-top: 1px solid var(--zc-color-border); }
+.zc-tax-history__date { color: var(--zc-color-text-muted); }

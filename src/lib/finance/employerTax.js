@@ -74,10 +74,14 @@ export function normaliseTaxProfile(input = {}) {
   };
 }
 
-/** Field errors for a normalised profile ({} when valid). */
-export function validateTaxProfile(p) {
+/**
+ * Field errors for a normalised profile ({} when valid).
+ * requireTaxCode: the settings form needs the code from the payslip; we never invent one.
+ */
+export function validateTaxProfile(p, { requireTaxCode = false } = {}) {
   const errors = {};
-  if (p.taxCode && !parseTaxCode(p.taxCode).valid) errors.taxCode = "invalid";
+  if (requireTaxCode && !p.taxCode) errors.taxCode = "required";
+  else if (p.taxCode && !parseTaxCode(p.taxCode).valid) errors.taxCode = "invalid";
   if (!REGIONS[p.region]) errors.region = "invalid";
   if (!PAY_FREQUENCIES[p.payFrequency]) errors.payFrequency = "invalid";
   if (!NI_CATEGORIES.includes(p.niCategory)) errors.niCategory = "invalid";
@@ -110,13 +114,34 @@ export function taxProfileOn(employer, isoDate) {
  * from the start). A version with the same date is replaced; others are kept.
  * @returns {{ employer, errors }} employer unchanged when there are errors
  */
-export function setTaxProfile(employer, input, effectiveFrom = null) {
+export function setTaxProfile(employer, input, effectiveFrom = null, { requireTaxCode = false } = {}) {
   const version = normaliseTaxProfile({ ...input, effectiveFrom });
-  const errors = validateTaxProfile(version);
+  const errors = validateTaxProfile(version, { requireTaxCode });
   if (Object.keys(errors).length) return { employer, errors };
   const others = sortedVersions(employer).filter((v) => (v.effectiveFrom || null) !== version.effectiveFrom);
   const versions = [...others, version].sort((a, b) => ((a.effectiveFrom || "") < (b.effectiveFrom || "") ? -1 : 1));
   return { employer: { ...employer, tax: { ...(employer.tax || {}), versions } }, errors: {} };
+}
+
+/**
+ * Save tax settings for one employer in the saved employers list, by name.
+ * An employer only known from shifts is added (with its rate) so it can hold
+ * settings. Other employers are returned untouched (same objects).
+ * @returns {{ employers, errors }}
+ */
+export function saveEmployerTaxSettings(employers, employer, input, effectiveFrom) {
+  const list = Array.isArray(employers) ? employers : [];
+  const i = list.findIndex((e) => sameName(e.name, employer.name));
+  const current = i >= 0 ? list[i] : { name: String(employer.name).trim(), rate: employer.rate ?? null };
+  const r = setTaxProfile(current, input, effectiveFrom || null, { requireTaxCode: true });
+  if (Object.keys(r.errors).length) return { employers: list, errors: r.errors };
+  const next = i >= 0 ? list.map((e, j) => (j === i ? r.employer : e)) : [...list, r.employer];
+  return { employers: next, errors: {} };
+}
+
+/** All versions, oldest first, for showing the history. */
+export function taxProfileHistory(employer) {
+  return sortedVersions(employer);
 }
 
 // ---- Estimates from shifts ----------------------------------------------------

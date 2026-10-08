@@ -35,9 +35,9 @@ import { taxYearFor, daysBetween } from "./dates.js";
 export const PAY_FREQUENCIES = {
   WEEKLY: { id: "WEEKLY", label: "Weekly", periods: 52, days: 7 },
   FORTNIGHTLY: { id: "FORTNIGHTLY", label: "Fortnightly", periods: 26, days: 14 },
-  FOUR_WEEKLY: { id: "FOUR_WEEKLY", label: "Every 4 weeks", periods: 13, days: 28 },
+  FOUR_WEEKLY: { id: "FOUR_WEEKLY", label: "Four weekly", periods: 13, days: 28 },
   MONTHLY: { id: "MONTHLY", label: "Monthly", periods: 12 },
-  ANNUAL: { id: "ANNUAL", label: "Yearly", periods: 1 },
+  ANNUAL: { id: "ANNUAL", label: "Annual", periods: 1 },
 };
 
 export const STUDENT_LOAN_PLANS = ["NONE", "PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5"];
