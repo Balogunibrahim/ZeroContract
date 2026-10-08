@@ -5,12 +5,21 @@ import { useMemo } from "react";
 import { enrichShifts, summariseShifts } from "../../lib/finance/shifts";
 import { todayISO } from "../../lib/finance/dates";
 import { taxEstimateForShifts, taxYearGross } from "../../lib/finance/tax";
+import { taxYearFor } from "../../lib/finance/dates";
+import { estimateByEmployer } from "../../lib/finance/employerTax";
 
 export function useLedger({ shifts, profile, employers }) {
   const today = todayISO();
   const enriched = useMemo(() => enrichShifts(shifts), [shifts]);
   const summary = summariseShifts(enriched, today);
   const taxEstimate = taxEstimateForShifts(enriched, profile, today); // current UK tax year only
+  // ZC 160: per employer, per pay period estimates for this tax year, each
+  // employer with its own dated tax settings. Employers without settings
+  // are listed with gross only; the annual estimate above is unchanged.
+  const employerTax = useMemo(() => {
+    const ty = taxYearFor(today);
+    return estimateByEmployer({ shifts: enriched, employers, from: ty.start, to: ty.end });
+  }, [enriched, employers, today]);
   const shiftsWithTravel = enriched.filter((s) => s.travelCost > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
 
   // Employers for the picker: saved list + any employer ever used on a shift
@@ -33,6 +42,7 @@ export function useLedger({ shifts, profile, employers }) {
     enriched,
     ...summary,
     taxEstimate,
+    employerTax,
     taxYearGross: taxYearGross(enriched, today),
     shiftsWithTravel,
     employerOptions,

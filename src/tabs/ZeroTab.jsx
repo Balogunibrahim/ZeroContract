@@ -34,7 +34,7 @@ function Bars({ bars }) {
   );
 }
 
-export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, onAddShift, lastPayslipCheck = null }) {
+export default function ZeroTab({ firstName, shifts, taxEstimate, employerTax = null, totalEarned, totalUnpaid, nextPayday, profile, onUpgrade, onAddShift, lastPayslipCheck = null }) {
   // ZC 130: greet for the time of day (it always said "Evening"), and with no
   // shifts yet, say what Zero needs before suggesting questions it can't answer.
   const hasShifts = (shifts?.length || 0) > 0;
@@ -82,7 +82,7 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
   const insight = landing ? zeroInsight({ shifts: shifts || [], taxEstimate, today }) : null;
 
   // Small, typed summary for the AI (ZC 091): lib/zeroContext.js.
-  const buildContext = () => buildZeroContext({ shifts, profile, taxEstimate, today: todayISO(), lastPayslipCheck });
+  const buildContext = () => buildZeroContext({ shifts, profile, taxEstimate, employerTax, today: todayISO(), lastPayslipCheck });
 
   const ask = async (text) => {
     const q = (text || "").trim();

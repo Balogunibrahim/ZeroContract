@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Building2,
   Plus,
+  Landmark,
 } from "lucide-react";
 import {
   getCurrentSubscriptionStatus,
@@ -23,8 +24,14 @@ import { Modal as Dialog, Button, Page } from "../components/ui";
 import { COLORS, FONTS, cardStyle, formatMoney } from "../theme";
 import { ScreenLabel, LogoMark } from "../components/brand";
 import { useModalBehaviour } from "../components/ui";
+import EmployerTaxSettings from "../components/EmployerTaxSettings";
+import { taxSettingsLine, formatTaxDate } from "../lib/employerTaxDisplay";
+import { taxProfileOn, hasTaxProfile } from "../lib/finance/employerTax";
+import { todayISO } from "../lib/finance/dates";
 
-export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false }) {
+export default function ProfileTab({ profile, session, onSave, onShowPrivacy, onLogout, onLogoutEverywhere, onUpgrade, onManageBilling, workplaces = [], onSaveWorkplace, onDeleteWorkplace, lookupPostcode, pendingCount = 0, billingBusy = false, employers = [], onSaveEmployerTax }) {
+  const [taxFor, setTaxFor] = useState(null); // employer whose tax settings are open (ZC 160)
+  const today = todayISO();
   const isPlus = !!profile?.settings?.zeroPlus;
   const email = session?.user?.email || "—";
   const firstName = profile?.first_name || "";
@@ -168,6 +175,30 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
         <Row icon={PoundSterling} title="Pay rates" subtitle={paySub} onClick={() => setModal("pay")} right={<ChevronRight size={18} color={COLORS.label} />} first />
         <Row icon={Clock} title="Overtime rules" subtitle={otSub} onClick={() => setModal("overtime")} right={<ChevronRight size={18} color={COLORS.label} />} />
       </Section>
+
+      {/* EMPLOYERS: tax settings per employer (ZC 160). Free for everyone. */}
+      {onSaveEmployerTax && employers.length > 0 && (
+        <Section title="Employers and tax">
+          {employers.map((e, i) => {
+            const current = taxProfileOn(e, today);
+            const upcoming = !current && hasTaxProfile(e);
+            const subtitle = current
+              ? `${taxSettingsLine(current)}${current.effectiveFrom ? ` · from ${formatTaxDate(current.effectiveFrom)}` : ""}`
+              : upcoming ? "Tax settings start later" : "Set up tax settings";
+            return (
+              <Row
+                key={e.name}
+                icon={Landmark}
+                title={e.name}
+                subtitle={subtitle}
+                onClick={() => setTaxFor(e)}
+                right={<ChevronRight size={18} color={COLORS.label} />}
+                first={i === 0}
+              />
+            );
+          })}
+        </Section>
+      )}
 
       {/* WORKPLACES (ZC 150) */}
       {onSaveWorkplace && (
@@ -329,6 +360,14 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
             const res = await onSaveWorkplace(v);
             return res?.error || null;
           }}
+        />
+      )}
+      {taxFor && (
+        <EmployerTaxSettings
+          employer={taxFor}
+          today={today}
+          onClose={() => setTaxFor(null)}
+          onSave={(input, effectiveFrom) => onSaveEmployerTax(taxFor, input, effectiveFrom)}
         />
       )}
       {modal === "pay" && (

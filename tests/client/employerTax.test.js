@@ -185,8 +185,8 @@ describe("14 to 16: tax code input", () => {
       expect(parseTaxCode(bad).valid, bad).toBe(false);
     }
     expect(week(525, { taxCode: "XYZ" }).error).toBe("invalid_tax_code");
-    expect(taxCodeError("XYZ")).toMatch(/Enter the tax code shown on your payslip/);
-    expect(taxCodeError("D2")).toMatch(/D code/);
+    expect(taxCodeError("XYZ")).toBe("Enter a valid UK tax code, like S1257L.");
+    expect(taxCodeError("D2")).toBe("Enter a valid UK tax code, like S1257L.");
     expect(validateTaxProfile(profile({ taxCode: "nonsense" })).taxCode).toBe("invalid");
   });
 
