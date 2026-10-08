@@ -54,6 +54,27 @@ export const TAX_YEARS = {
       upperEarningsLimit: 50270,
       mainRate: 0.08,
       upperRate: 0.02,
+      // Employee Class 1 rates by NI category letter (between the primary
+      // threshold and UEL, then above the UEL). Used by the pay period
+      // estimator (lib/finance/paye.js); the annual estimator above uses
+      // mainRate/upperRate only. Freeport (F, I, L, S) and veterans (V)
+      // letters take the employee rates of A, B, J and C.
+      // Source: gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027
+      categories: {
+        A: { main: 0.08, upper: 0.02, label: 'Standard' },
+        B: { main: 0.0185, upper: 0.02, label: 'Married woman or widow, reduced rate' },
+        C: { main: 0, upper: 0, label: 'Over State Pension age' },
+        H: { main: 0.08, upper: 0.02, label: 'Apprentice under 25' },
+        J: { main: 0.02, upper: 0.02, label: 'Deferred' },
+        M: { main: 0.08, upper: 0.02, label: 'Under 21' },
+        Z: { main: 0.02, upper: 0.02, label: 'Under 21, deferred' },
+        X: { main: 0, upper: 0, label: 'No NI to pay' },
+        F: { main: 0.08, upper: 0.02, label: 'Freeport' },
+        I: { main: 0.0185, upper: 0.02, label: 'Freeport, married woman or widow' },
+        L: { main: 0.02, upper: 0.02, label: 'Freeport, deferred' },
+        S: { main: 0, upper: 0, label: 'Freeport, over State Pension age' },
+        V: { main: 0.08, upper: 0.02, label: 'Veteran, first civilian job' },
+      },
     },
     // Class 4 self employed NI (same thresholds as Class 1)
     class4: { mainRate: 0.06, upperRate: 0.02 },
