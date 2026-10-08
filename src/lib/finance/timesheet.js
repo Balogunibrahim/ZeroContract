@@ -11,8 +11,17 @@
 // A shift with no actual times and no break keeps exactly the hours it had
 // before, so no existing figure changes.
 //
-// Dates are ISO strings compared as text, never turned into UTC Date
-// objects, so a 20:00 to 01:15 shift stays on the day it starts.
+// Actual times (database: shifts.actual_start_time and actual_end_time,
+// PostgreSQL TIME, plus break_minutes INTEGER) are never subtracted as bare
+// times. actualInterval() joins each time to the shift's date to make a
+// UK (Europe/London) date and time: clock in on the shift date, clock out
+// on the same date, or the next day when it is at or before the clock in
+// (overnight; 00:00 means midnight at the end of the shift date). The
+// duration is the real time between those two moments, so a night when the
+// clocks change counts the hour gained or lost.
+//
+// Shift dates stay ISO strings compared as text, so a 20:00 to 01:15 shift
+// stays on the day it starts.
 
 import { calcHours, realHourlyRate } from "./shifts";
 import { totalsFor } from "./work";
@@ -35,13 +44,64 @@ export function hasActualTimes(s) {
   return validClock(s?.actualStart) && validClock(s?.actualEnd);
 }
 
+// ---- Dates and times (Europe/London) ---------------------------------------------
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** ISO date plus whole days, by calendar (no time zone involved). */
+export function addDays(iso, days) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+const londonParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+/** London's offset from UTC, in minutes, at an instant (0 in winter, 60 in summer). */
+function londonOffsetAt(ms) {
+  const p = Object.fromEntries(londonParts.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+  return Math.round((asUtc - Math.floor(ms / 60000) * 60000) / 60000);
+}
+
+/**
+ * The instant (ms since 1970) of a UK wall clock date and time.
+ * In the hour skipped when the clocks go forward, the time is read as the
+ * moment after the change; in the hour repeated when they go back, the first one.
+ */
+export function londonInstant(date, time) {
+  const [y, m, d] = date.split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d, Number(time.slice(0, 2)), Number(time.slice(3, 5)));
+  const first = wall - londonOffsetAt(wall - 3600000) * 60000; // offset just before, so a repeated hour reads as the first
+  const offset = londonOffsetAt(first);
+  return wall - offset * 60000;
+}
+
+/**
+ * Actual clock in and out as UK dates and times, and the minutes between.
+ * null when clock in or out isn't recorded or there's no shift date.
+ *   { start: "2026-10-03T20:07", end: "2026-10-04T01:22", minutes: 315, overnight: true }
+ */
+export function actualInterval(s) {
+  if (!hasActualTimes(s) || !ISO_DATE.test(String(s?.date || ""))) return null;
+  const overnight = toMin(s.actualEnd) <= toMin(s.actualStart);
+  const endDate = overnight ? addDays(s.date, 1) : s.date;
+  const minutes = Math.round((londonInstant(endDate, s.actualEnd) - londonInstant(s.date, s.actualStart)) / 60000);
+  return { start: `${s.date}T${s.actualStart}`, end: `${endDate}T${s.actualEnd}`, minutes, overnight };
+}
+
 /**
  * Paid hours for a shift or the shift form, rounded to 2 decimal places.
  * See the rule at the top. Never negative.
+ *   actual recorded: actualInterval minutes less the break
+ *   otherwise:       scheduled hours (calcHours, unchanged) less the break
  */
 export function paidHours(s) {
-  const span = hasActualTimes(s) ? calcHours(s.actualStart, s.actualEnd) : calcHours(s.start, s.end);
-  return Math.max(0, round2(span - breakMinutesOf(s.breakMinutes) / 60));
+  const actual = actualInterval(s);
+  const breakHours = breakMinutesOf(s.breakMinutes) / 60;
+  const span = actual ? actual.minutes / 60 : calcHours(s.start, s.end);
+  return Math.max(0, round2(span - breakHours));
 }
 
 /**
@@ -72,11 +132,12 @@ export function describeDifference(minutes, kind) {
  * really has are set; actual times are null when not recorded (never guessed).
  */
 export function shiftTimesheet(s, today) {
-  const actual = hasActualTimes(s);
+  const interval = actualInterval(s);
+  const actual = !!interval;
   const travel = Number(s.travelCost) || 0;
   const breakMinutes = breakMinutesOf(s.breakMinutes);
   const scheduledHours = calcHours(s.start, s.end);
-  const actualHours = actual ? calcHours(s.actualStart, s.actualEnd) : null;
+  const actualHours = actual ? round2(interval.minutes / 60) : null;
   const worked = Number(s.hours) || 0; // the saved paid hours (paidHours at save time)
   const gross = Number(s.earnings) || 0;
   return {
@@ -84,7 +145,7 @@ export function shiftTimesheet(s, today) {
     date: s.date,
     employer: s.employer || null,
     scheduled: { start: s.start || null, end: s.end || null, hours: scheduledHours, overnight: !!(s.start && s.end && s.end < s.start) },
-    actual: actual ? { start: s.actualStart, end: s.actualEnd, hours: actualHours, overnight: s.actualEnd < s.actualStart } : null,
+    actual: actual ? { start: s.actualStart, end: s.actualEnd, startAt: interval.start, endAt: interval.end, hours: actualHours, overnight: interval.overnight } : null,
     difference: actual
       ? { start: clockDifference(s.start, s.actualStart), end: clockDifference(s.end, s.actualEnd), hours: round2(actualHours - scheduledHours) }
       : null,

@@ -14,7 +14,7 @@ vi.mock("../../src/lib/timesheetDocument.js", async (importOriginal) => {
   return { ...real, printHTML: (html) => printed.push(html), downloadText: (text, name) => downloaded.push({ text, name }), canShareFiles: () => false };
 });
 
-const { paidHours, clockDifference, describeDifference, shiftTimesheet, shiftsForExport, timesheetPeriod, timesheetCSV, csvField, CSV_COLUMNS, timesheetFileName } = await import("../../src/lib/finance/timesheet.js");
+const { actualInterval, addDays, paidHours, clockDifference, describeDifference, shiftTimesheet, shiftsForExport, timesheetPeriod, timesheetCSV, csvField, CSV_COLUMNS, timesheetFileName } = await import("../../src/lib/finance/timesheet.js");
 const { timesheetHTML } = await import("../../src/lib/timesheetDocument.js");
 const { enrichShifts } = await import("../../src/lib/finance/shifts.js");
 const { shiftToRow, rowToShift } = await import("../../src/services/shiftService.js");
@@ -47,7 +47,7 @@ const get = (id) => all.find((s) => s.id === id);
 
 describe("paid hours, breaks and scheduled against actual", () => {
   it("actual hours calculation: actual time less break (09:07 to 17:32, 30m break = 7h 55m, £91.04)", () => {
-    expect(paidHours({ start: "09:00", end: "17:00", actualStart: "09:07", actualEnd: "17:32", breakMinutes: 30 })).toBe(7.92);
+    expect(paidHours({ date: "2026-10-06", start: "09:00", end: "17:00", actualStart: "09:07", actualEnd: "17:32", breakMinutes: 30 })).toBe(7.92);
     expect(get("t1").earnings).toBe(91.08); // 7.92 x £11.50 from the existing shiftEarnings (hours stored to 2dp)
   });
 
@@ -102,6 +102,58 @@ describe("paid hours, breaks and scheduled against actual", () => {
   it("paid and unpaid status", () => {
     expect(shiftTimesheet(get("t2"), TODAY).status).toBe("Paid");
     expect(shiftTimesheet(get("r1"), TODAY).status).toBe("Unpaid");
+  });
+});
+
+describe("actual times are joined to the shift date (never TIME minus TIME)", () => {
+  const at = (date, actualStart, actualEnd, breakMinutes) => ({ date, start: "09:00", end: "17:00", actualStart, actualEnd, breakMinutes });
+
+  it("same day: 09:00 to 17:00 on Tue 6 Oct is 8h, both on 6 Oct", () => {
+    expect(actualInterval(at("2026-10-06", "09:00", "17:00"))).toEqual({ start: "2026-10-06T09:00", end: "2026-10-06T17:00", minutes: 480, overnight: false });
+    expect(paidHours(at("2026-10-06", "09:00", "17:00"))).toBe(8);
+  });
+
+  it("overnight: 20:07 on Sat 3 Oct to 01:22 is clock out on Sun 4 Oct, 5h 15m", () => {
+    expect(actualInterval(at("2026-10-03", "20:07", "01:22"))).toEqual({ start: "2026-10-03T20:07", end: "2026-10-04T01:22", minutes: 315, overnight: true });
+    expect(paidHours(at("2026-10-03", "20:07", "01:22"))).toBe(5.25);
+  });
+
+  it("midnight: clock out at 00:00 is midnight at the end of the shift date; clock in at 00:00 is the start of it", () => {
+    expect(actualInterval(at("2026-10-06", "16:00", "00:00"))).toMatchObject({ end: "2026-10-07T00:00", minutes: 480, overnight: true });
+    expect(actualInterval(at("2026-10-06", "00:00", "08:00"))).toMatchObject({ start: "2026-10-06T00:00", end: "2026-10-06T08:00", minutes: 480, overnight: false });
+    expect(actualInterval(at("2026-10-31", "22:00", "00:00"))).toMatchObject({ end: "2026-11-01T00:00", minutes: 120 }); // month end
+    expect(actualInterval(at("2026-12-31", "20:00", "02:00"))).toMatchObject({ end: "2027-01-01T02:00", minutes: 360 }); // year end
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+  });
+
+  it("zero break: none, 0, blank or null leaves the actual time as it is", () => {
+    for (const b of [undefined, null, "", 0, "0"]) expect(paidHours(at("2026-10-03", "20:07", "01:22", b)), String(b)).toBe(5.25);
+  });
+
+  it("break duration comes off the actual time (30m, 45m, 1h 30m) and never makes it negative", () => {
+    expect(paidHours(at("2026-10-06", "09:07", "17:32", 30))).toBe(7.92); // 8h 25m less 30m = 7h 55m
+    expect(paidHours(at("2026-10-03", "20:07", "01:22", 45))).toBe(4.5);
+    expect(paidHours(at("2026-10-03", "20:07", "01:22", "90"))).toBe(3.75);
+    expect(paidHours(at("2026-10-06", "09:00", "09:20", 30))).toBe(0);
+  });
+
+  it("the date matters: the nights the clocks change count the real time worked", () => {
+    // Clocks go back at 02:00 BST on Sun 25 Oct 2026: 22:00 to 06:00 is 9 hours.
+    expect(actualInterval(at("2026-10-24", "22:00", "06:00")).minutes).toBe(540);
+    // Clocks go forward at 01:00 GMT on Sun 29 Mar 2026: 22:00 to 06:00 is 7 hours.
+    expect(actualInterval(at("2026-03-28", "22:00", "06:00")).minutes).toBe(420);
+    // The same times on an ordinary night: 8 hours.
+    expect(actualInterval(at("2026-10-17", "22:00", "06:00")).minutes).toBe(480);
+  });
+
+  it("no actual times, or no date: nothing is guessed (scheduled hours are used for pay)", () => {
+    expect(actualInterval({ date: "2026-10-06", actualStart: "09:00" })).toBeNull();
+    expect(actualInterval({ actualStart: "09:00", actualEnd: "17:00" })).toBeNull();
+    expect(paidHours({ date: "2026-10-06", start: "20:00", end: "01:15", breakMinutes: 15 })).toBe(5);
+  });
+
+  it("the shift timesheet carries the joined date and times", () => {
+    expect(shiftTimesheet(get("r2"), TODAY).actual).toMatchObject({ startAt: "2026-10-03T20:07", endAt: "2026-10-04T01:22", hours: 5.25, overnight: true });
   });
 });
 
