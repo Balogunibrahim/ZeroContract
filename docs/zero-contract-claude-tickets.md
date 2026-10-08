@@ -394,6 +394,29 @@ Matching addresses are listed and one tap fills the address; manual entry always
 Workplaces can be saved and picked when adding a shift, reusing travel for that address.
 No database, RLS, finance engine, payslip, Zero AI or privacy policy changes.
 
+ZC 160 — Employer specific tax estimation
+Priority: P1
+Objective: Estimate tax, NI, student loan, postgraduate loan and take home per employer and per pay period, using each employer's own tax code, region, pay frequency and NI category. Basic estimate free; Zero+ adds a payslip based (cumulative) estimate.
+Delivery:
+PR 1: pay period tax module (lib/finance/taxCode.js, taxRegions.js, paye.js, employerTax.js) and tests. No UI, no schema change; the annual estimator is unchanged.
+PR 2: employer tax settings in the employer flow (defaults Scotland, weekly) and per employer plus combined figures in Money.
+PR 3: Zero context with employer tax settings.
+PR 4: payslip extraction of year to date figures, NI category and postgraduate loan; Zero+ cumulative estimate (needs edge function deploy).
+Acceptance:
+One employer's settings never affect another's shifts.
+Employer settings are dated; past periods keep the settings in effect for them.
+Employers without tax settings keep today's behaviour.
+Estimates are labelled "Estimated take home" with "Estimate only. Your actual payslip may differ."
+
+ZC 161 — Correct the annual tax estimator's handling of Scottish special codes
+Priority: P1
+Objective: utils/taxUtils.js estimateTax ignores the S prefix and does not recognise SBR, SD0 to SD3 or Welsh C codes: SBR and SD codes are treated as the standard allowance (e.g. £1,446 tax on £20,000 for SBR instead of £4,000), D0 and D1 always use England/NI rates, and malformed codes are silently treated as 1257L.
+Scope: fix the annual estimator only, reusing lib/finance/taxCode.js for parsing. This changes figures existing users see, so release notes must say so.
+Acceptance:
+Regression tests for S1257L, SBR, SD0, SD1, SD2, SD3, C1257L, BR, D0, D1, 0T, K codes and a malformed code, with hand worked expected figures.
+The current figures for codes without a regional special form (1257L, S1257L, BR, 0T, K) are unchanged.
+Explain every changed figure before merging.
+
 EPIC 15 — RELEASE
 
 ZC 140 — Production readiness audit
