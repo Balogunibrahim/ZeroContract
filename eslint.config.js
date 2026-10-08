@@ -19,6 +19,11 @@ export default defineConfig([
     },
   },
   {
+    // ZC 141: release scripts run in Node.
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // ZC 003: push-sw.js runs inside the service worker (imported by the
     // generated sw.js), so it has service worker globals such as `clients`.
     files: ['public/push-sw.js'],
