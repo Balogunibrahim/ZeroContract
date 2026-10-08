@@ -1,13 +1,16 @@
 import { useState, useRef, useEffect } from "react";
-import { ArrowUp, Plus } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { readFunctionError } from "../lib/functionErrors";
-import { localAnswer, ZERO_STARTERS } from "../lib/zeroLocal";
+import { localAnswer } from "../lib/zeroLocal";
 import { buildZeroContext } from "../lib/zeroContext";
 import { todayISO } from "../lib/finance/dates";
 import { londonClock, greetingFor } from "../lib/finance/home";
 import { Button } from "../components/ui";
 import { COLORS, FONTS } from "../theme";
+import { ZAvatar } from "../components/zero/ZAvatar";
+import ZeroLanding from "../components/zero/ZeroLanding";
+import { zeroSnapshot, zeroInsight } from "../lib/zeroLanding";
 
 
 // The free allowance (10 a month) is counted and enforced by the zero Edge
@@ -16,10 +19,6 @@ const UPGRADE_TEXT = "You've used your 10 free questions this month. Go Zero+ fo
 
 // Offline answers and starters live in lib/zeroLocal.js (ZC 090).
 
-
-function ZAvatar({ size = 26, radius = 8 }) {
-  return <span style={{ width: size, height: size, flex: `0 0 ${size}px`, borderRadius: radius, background: COLORS.deep, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONTS.display, fontWeight: 700, fontSize: size * 0.5, color: "#7FC9AC" }}>Z</span>;
-}
 
 function Bars({ bars }) {
   return (
@@ -74,6 +73,13 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
   }, [messages, typing]);
 
   const ctx = { shifts, taxEstimate, totalEarned, totalUnpaid, nextPayday, today: todayISO() };
+
+  // ZC 170: before the first question Zero shows its landing dashboard; the
+  // conversation below takes over once something is asked.
+  const landing = messages.length <= 1 && !typing;
+  const today = ctx.today;
+  const snapshot = landing ? zeroSnapshot({ shifts: shifts || [], taxEstimate, profile, today }) : null;
+  const insight = landing ? zeroInsight({ shifts: shifts || [], taxEstimate, today }) : null;
 
   // Small, typed summary for the AI (ZC 091): lib/zeroContext.js.
   const buildContext = () => buildZeroContext({ shifts, profile, taxEstimate, today: todayISO(), lastPayslipCheck });
@@ -145,67 +151,62 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
 
   return (
     // Content height, capped at the space between the app header and the
-    // bottom navigation (max-height, not height). A short conversation stays
-    // short, so the composer sits just under the suggestions; a long one fills
-    // the cap and only the messages scroll, keeping the composer in view
-    // above the navigation.
+    // bottom navigation (max-height, not height). Short content stays short;
+    // longer content (the landing dashboard, a long conversation) fills the
+    // cap and scrolls inside, keeping the composer in view above the
+    // navigation. No min-height or auto margins pushing the composer down.
     <div className="zc-zero" style={{ maxWidth: "var(--zc-content-narrow)", margin: "0 auto", display: "flex", flexDirection: "column", maxHeight: "calc(100dvh - var(--zc-shell-chrome, 150px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))" }}>
-      <div style={{ padding: "var(--zc-space-4) var(--zc-space-5) var(--zc-space-1)" }}>
-        <p className="zc-eyebrow" style={{ margin: "0 0 2px" }}>Ask about your money</p>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
-          <ZAvatar size={34} radius={11} />
-          <h1 className="zc-h1">Zero</h1>
+      {landing ? (
+        <div ref={scrollRef} className="zc-zero__scroll">
+          <ZeroLanding greeting={hello} snapshot={snapshot} insight={insight} onAsk={ask} onAddShift={onAddShift} />
         </div>
-      </div>
-
-      <div ref={scrollRef} className="zc-zero__messages" style={{ flex: "0 1 auto", minHeight: 120, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) 0" }}>
-        {messages.map((m, i) => (
-          m.from === "note" ? (
-            <div key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>
-              <p style={{ margin: 0 }}>{m.text}</p>
-              {m.retry && i === messages.length - 2 && !typing && (
-                <Button variant="tertiary" size="sm" onClick={() => ask(m.retry)}>Ask Zero again</Button>
-              )}
-            </div>
-          ) : m.from === "user" ? (
-            <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--zc-space-3)" }}>
-              <div style={{ maxWidth: "80%", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
-            </div>
-          ) : (
-            <div key={i} style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "flex-end", marginBottom: "var(--zc-space-3)" }}>
-              <ZAvatar />
-              <div style={{ maxWidth: "86%", background: m.upgrade ? COLORS.goldTint : COLORS.card, border: `1px solid ${m.upgrade ? "#EFDCAF" : COLORS.border}`, borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, color: COLORS.ink, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                {m.text}
-                {m.bars && <Bars bars={m.bars} />}
-                {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: "var(--zc-space-1)" }}>{m.caption}</div>}
-                {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: "var(--zc-space-3)", background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-sm)", cursor: "pointer" }}>Go Zero+</div>}
-              </div>
-            </div>
-          )
-        ))}
-
-        {typing && (
-          <div style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "center", marginBottom: "var(--zc-space-3)" }}>
-            <ZAvatar />
-            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-4)", display: "flex", gap: "var(--zc-space-1)" }}>
-              <Dot /><Dot delay={0.15} /><Dot delay={0.3} />
+      ) : (
+        <>
+          <div style={{ padding: "var(--zc-space-4) var(--zc-space-5) var(--zc-space-1)" }}>
+            <p className="zc-eyebrow" style={{ margin: "0 0 2px" }}>Ask about your money</p>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)" }}>
+              <ZAvatar size={34} radius={11} />
+              <h1 className="zc-h1">Zero</h1>
             </div>
           </div>
-        )}
 
-        {messages.length <= 1 && !typing && !hasShifts && onAddShift && (
-          <div style={{ margin: "2px 0 0 var(--zc-space-8)" }}>
-            <Button onClick={onAddShift} iconLeft={<Plus size={18} aria-hidden="true" />}>Add your first shift</Button>
-          </div>
-        )}
-        {messages.length <= 1 && !typing && hasShifts && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--zc-space-2)", margin: "2px 0 0 var(--zc-space-8)" }}>
-            {ZERO_STARTERS.map((sug) => (
-              <button key={sug} type="button" className="zc-chip" onClick={() => ask(sug)}>{sug}</button>
+          <div ref={scrollRef} className="zc-zero__messages" style={{ flex: "0 1 auto", minHeight: 120, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) 0" }}>
+            {messages.map((m, i) => (
+              m.from === "note" ? (
+                <div key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>
+                  <p style={{ margin: 0 }}>{m.text}</p>
+                  {m.retry && i === messages.length - 2 && !typing && (
+                    <Button variant="tertiary" size="sm" onClick={() => ask(m.retry)}>Ask Zero again</Button>
+                  )}
+                </div>
+              ) : m.from === "user" ? (
+                <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--zc-space-3)" }}>
+                  <div style={{ maxWidth: "80%", background: "var(--zc-color-accent)", color: "var(--zc-color-on-accent)", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>
+                </div>
+              ) : (
+                <div key={i} style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "flex-end", marginBottom: "var(--zc-space-3)" }}>
+                  <ZAvatar />
+                  <div style={{ maxWidth: "86%", background: m.upgrade ? COLORS.goldTint : COLORS.card, border: `1px solid ${m.upgrade ? "#EFDCAF" : COLORS.border}`, borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, color: COLORS.ink, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+                    {m.text}
+                    {m.bars && <Bars bars={m.bars} />}
+                    {m.caption && <div style={{ fontSize: 11, color: COLORS.label, marginTop: "var(--zc-space-1)" }}>{m.caption}</div>}
+                    {m.upgrade && <div onClick={() => onUpgrade && onUpgrade()} style={{ marginTop: "var(--zc-space-3)", background: COLORS.gold, color: COLORS.deep, textAlign: "center", fontWeight: 700, fontSize: 13, padding: "var(--zc-space-3)", borderRadius: "var(--zc-radius-sm)", cursor: "pointer" }}>Go Zero+</div>}
+                  </div>
+                </div>
+              )
             ))}
+
+            {typing && (
+              <div style={{ display: "flex", gap: "var(--zc-space-2)", alignItems: "center", marginBottom: "var(--zc-space-3)" }}>
+                <ZAvatar />
+                <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-4)", display: "flex", gap: "var(--zc-space-1)" }}>
+                  <Dot /><Dot delay={0.15} /><Dot delay={0.3} />
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <div className="zc-zero__composer" style={{ padding: "var(--zc-space-6) var(--zc-space-5) var(--zc-space-3)" }}>
         <form className="zc-ask" onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: "flex", alignItems: "center", gap: "var(--zc-space-2)", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: "var(--zc-radius-card)", padding: "var(--zc-space-1) var(--zc-space-2) var(--zc-space-1) var(--zc-space-4)" }}>
