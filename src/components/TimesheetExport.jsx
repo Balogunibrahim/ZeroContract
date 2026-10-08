@@ -3,13 +3,17 @@ import { totalsFor } from "../lib/finance/work";
 import { X, Printer, Download } from "lucide-react";
 import { COLORS, FONTS, formatMoney } from "../theme";
 import { useModalBehaviour } from "./ui";
+import { todayISO } from "../lib/finance/dates";
+import { shiftsForExport, timesheetCSV, timesheetFileName } from "../lib/finance/timesheet";
+import { timesheetHTML, printHTML, downloadText } from "../lib/timesheetDocument";
 
-function fmtDate(iso) {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-}
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
+// Employer and period export (ZC 180: the filtering, PDF and CSV now come
+// from lib/finance/timesheet.js and lib/timesheetDocument.js, shared with the
+// single shift timesheet; the choices on screen are unchanged).
+const monthLabel = (today, offset) => {
+  const [y, m] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + offset, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+};
 
 export default function TimesheetExport({ shifts, employers, profile, onClose }) {
   const names = (employers || []).map((e) => e.name);
@@ -17,120 +21,25 @@ export default function TimesheetExport({ shifts, employers, profile, onClose })
   const [period, setPeriod] = useState("all");
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [exportErr, setExportErr] = useState(""); // ZC 132
+  const today = todayISO();
 
   const workerName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || "Worker";
 
-  const periodLabel = useMemo(() => {
-    const now = new Date();
-    if (period === "thisMonth") return now.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    if (period === "lastMonth") return new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    return "All shifts";
-  }, [period]);
+  const periodLabel = period === "thisMonth" ? monthLabel(today, 0) : period === "lastMonth" ? monthLabel(today, -1) : "All shifts";
 
-  const rows = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    return shifts
-      .filter((s) => {
-        if (employer && s.employer !== employer) return false;
-        if (unpaidOnly && s.paid) return false;
-        if (period !== "all") {
-          const d = new Date(s.date + "T00:00:00");
-          if (period === "thisMonth" && !(d.getFullYear() === y && d.getMonth() === m)) return false;
-          if (period === "lastMonth") {
-            const lm = new Date(y, m - 1, 1);
-            if (!(d.getFullYear() === lm.getFullYear() && d.getMonth() === lm.getMonth())) return false;
-          }
-        }
-        return true;
-      })
-      .sort((a, b) => (a.date < b.date ? -1 : 1));
-  }, [shifts, employer, period, unpaidOnly]);
+  const rows = useMemo(() => shiftsForExport(shifts, { employer, period, unpaidOnly, today }), [shifts, employer, period, unpaidOnly, today]);
 
   const { hours: totalHours, gross: totalAmount } = totalsFor(rows);
 
-  const buildHTML = () => {
-    const body = rows
-      .map(
-        (s) => `<tr>
-      <td>${escapeHtml(fmtDate(s.date))}</td>
-      <td>${escapeHtml(s.start || "")}–${escapeHtml(s.end || "")}</td>
-      <td class="num">${s.hours.toFixed(2)}</td>
-      <td class="num">£${Number(s.rate).toFixed(2)}</td>
-      <td class="num">${s.paid ? "Paid" : "Unpaid"}</td>
-      <td class="num">£${s.earnings.toFixed(2)}</td>
-    </tr>`
-      )
-      .join("");
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Timesheet — ${escapeHtml(employer)}</title>
-    <style>
-      *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;color:#16211C;margin:0;padding:32px}
-      .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0A7B57;padding-bottom:16px;margin-bottom:20px}
-      .brand{font-size:20px;font-weight:700;color:#0B3D2E} .brand span{color:#0A7B57}
-      h1{font-size:22px;margin:2px 0 0} .meta{font-size:13px;color:#5E6B63;line-height:1.7;margin-bottom:18px}
-      .meta b{color:#16211C}
-      table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;color:#5E6B63;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #E5EAE6;padding:8px 6px}
-      td{padding:9px 6px;border-bottom:1px solid #EEF2EF} .num{text-align:right}
-      tfoot td{font-weight:700;border-top:2px solid #16211C;border-bottom:none;padding-top:12px}
-      .total{color:#0A7B57;font-size:16px}
-      .note{margin-top:22px;font-size:11.5px;color:#93A099;line-height:1.5}
-      @media print{body{padding:0}}
-    </style></head><body>
-      <div class="head">
-        <div><div class="brand">Zero<span>Contract</span></div><h1>Timesheet</h1></div>
-        <div style="text-align:right;font-size:12px;color:#5E6B63">Generated ${escapeHtml(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}</div>
-      </div>
-      <div class="meta">
-        <div><b>Worker:</b> ${escapeHtml(workerName)}</div>
-        <div><b>Employer:</b> ${escapeHtml(employer || "—")}</div>
-        <div><b>Period:</b> ${escapeHtml(periodLabel)}${unpaidOnly ? " · unpaid only" : ""}</div>
-      </div>
-      <table>
-        <thead><tr><th>Date</th><th>Time</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Status</th><th class="num">Amount</th></tr></thead>
-        <tbody>${body || '<tr><td colspan="6" style="color:#93A099;padding:16px 6px">No shifts match this selection.</td></tr>'}</tbody>
-        <tfoot><tr><td colspan="2">Total</td><td class="num">${totalHours.toFixed(2)}</td><td></td><td></td><td class="num total">£${totalAmount.toFixed(2)}</td></tr></tfoot>
-      </table>
-      <p class="note">${rows.length} shift${rows.length === 1 ? "" : "s"}. Amounts are gross (before tax). Generated with ZeroContract.</p>
-    </body></html>`;
-  };
-
   const printPDF = () => {
     setExportErr("");
-    // Print via a hidden iframe so the app stays put (no full-screen new tab).
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
-    const cleanup = () => { if (document.body.contains(iframe)) document.body.removeChild(iframe); };
-    iframe.onload = () => {
-      try {
-        const win = iframe.contentWindow;
-        win.focus();
-        win.onafterprint = () => setTimeout(cleanup, 200);
-        win.print();
-        setTimeout(() => { if (document.body.contains(iframe)) cleanup(); }, 60000);
-      } catch {
-        cleanup();
-        setExportErr("Couldn't open the print dialog. Try again, or save a CSV instead.");
-      }
-    };
-    iframe.srcdoc = buildHTML();
-    document.body.appendChild(iframe);
+    printHTML(
+      timesheetHTML({ shifts: rows, today, workerName, employer, periodLabel: `${periodLabel}${unpaidOnly ? " · unpaid only" : ""}` }),
+      () => setExportErr("Couldn't open the print dialog. Try again, or save a CSV instead."),
+    );
   };
 
-  const downloadCSV = () => {
-    const header = ["Date", "Start", "End", "Hours", "Rate", "Status", "Amount"];
-    const lines = rows.map((s) => [s.date, s.start || "", s.end || "", s.hours.toFixed(2), Number(s.rate).toFixed(2), s.paid ? "Paid" : "Unpaid", s.earnings.toFixed(2)].join(","));
-    lines.push(["", "", "", totalHours.toFixed(2), "", "Total", totalAmount.toFixed(2)].join(","));
-    const csv = [header.join(","), ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `timesheet-${(employer || "shifts").replace(/\s+/g, "-").toLowerCase()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const downloadCSV = () => downloadText(timesheetCSV(rows, today), timesheetFileName({ employer, ext: "csv" }));
 
   const noEmployers = names.length === 0;
   // ZC 133: Escape closes, focus stays inside, returns on close.

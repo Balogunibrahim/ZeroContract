@@ -32,6 +32,7 @@ describe("mapping", () => {
     expect(rowToShift(ROW)).toEqual({
       id: "s1", date: "2026-10-01", start: "09:00", end: "17:30", hours: 8.5, rate: 12.5, payday: "2026-10-31", paid: false,
       notes: "", travelCost: 5.6, workAddress: "Tesco Glasgow", distanceKm: 10, employer: "Tesco", travelMode: "driving",
+      actualStart: null, actualEnd: null, breakMinutes: null, // ZC 180: not recorded
     });
   });
 

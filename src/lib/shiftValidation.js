@@ -56,6 +56,25 @@ export function validateShift(form) {
   const travel = parseMoney(form.travelCost);
   if (travel !== null && Number.isNaN(travel)) errors.travelCost = "Enter the travel cost as a number, like 5.60, or leave it blank.";
 
+  // ZC 180: what actually happened (optional). Both times or neither, and a
+  // break shorter than the time worked.
+  const aStart = form.actualStart || "";
+  const aEnd = form.actualEnd || "";
+  if (aStart && !CLOCK.test(aStart)) errors.actualStart = "Enter the time you clocked in, like 09:05.";
+  if (aEnd && !CLOCK.test(aEnd)) errors.actualEnd = "Enter the time you clocked out, like 17:10.";
+  if (aStart && !aEnd && !errors.actualStart) errors.actualEnd = "Add the time you clocked out too, or clear the clock in time.";
+  if (aEnd && !aStart && !errors.actualEnd) errors.actualStart = "Add the time you clocked in too, or clear the clock out time.";
+  if (aStart && aEnd && !errors.actualStart && !errors.actualEnd && aStart === aEnd) errors.actualEnd = "Clock out can't be the same as clock in.";
+  const brk = String(form.breakMinutes ?? "").trim();
+  if (brk) {
+    const n = Number(brk);
+    if (!/^\d+$/.test(brk)) errors.breakMinutes = "Enter the break in whole minutes, like 30.";
+    else {
+      const span = aStart && aEnd && !errors.actualStart && !errors.actualEnd ? calcHours(aStart, aEnd) : calcHours(form.start, form.end);
+      if (span > 0 && n >= span * 60) errors.breakMinutes = "The break must be shorter than the time worked.";
+    }
+  }
+
   if (form.payday) {
     if (!validDate(form.payday)) errors.payday = "That payday isn't a valid date.";
     else if (form.date && validDate(form.date) && form.payday < form.date) warnings.payday = "Payday is before the shift date. Check it's right.";
@@ -65,11 +84,11 @@ export function validateShift(form) {
 }
 
 /** Fields that live under "More details", in the order they appear. */
-export const DETAIL_FIELDS = ["rate", "workAddress", "travelCost", "payday", "notes"];
+export const DETAIL_FIELDS = ["rate", "workAddress", "travelCost", "payday", "actualStart", "actualEnd", "breakMinutes", "notes"];
 
 /** First field with an error, in form order, for focusing. */
 export function firstInvalid(errors) {
-  return ["employer", "date", "start", "end", "rate", "travelCost", "payday"].find((f) => errors[f]) || null;
+  return ["employer", "date", "start", "end", "rate", "travelCost", "payday", "actualStart", "actualEnd", "breakMinutes"].find((f) => errors[f]) || null;
 }
 
 /** Clean numbers before saving so "£12.50" or "12,50" isn't stored as 0. */

@@ -16,6 +16,7 @@ import { useOnlineStatus } from "./app/useOnlineStatus";
 import { useNotice } from "./app/useNotice";
 import AddShiftForm from "./components/AddShiftForm";
 import ShiftDetails from "./components/work/ShiftDetails";
+import ShiftTimesheet from "./components/work/ShiftTimesheet";
 import HomeTab from "./tabs/HomeTab";
 import PlannerTab from "./tabs/PlannerTab";
 import MoneyTab from "./tabs/MoneyTab";
@@ -115,6 +116,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   // Welcome for an account with no shifts when the app opened.
   const showOnboarding = shiftData.initialCount === 0 && !onboardingDismissed;
   const detailShift = editor.details.id == null ? null : ledger.enriched.find((s) => s.id === editor.details.id) || null;
+  const [timesheetShift, setTimesheetShift] = useState(null); // ZC 180: one shift's timesheet
 
   // ZC 041: loading and load errors show inside the app, with Home's own states.
   const status = !loaded ? "loading" : loadError ? "error" : "ready";
@@ -141,7 +143,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
       )}
       {activeTab !== "home" && status !== "ready" && <ScreenStatus status={status} offline={offline} retrying={shiftData.loading} onRetry={retryLoad} />}
       {status === "ready" && activeTab === "work" && (
-        <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} pending={shiftData.pending} offline={offline} />
+        <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} onViewTimesheet={setTimesheetShift} pending={shiftData.pending} offline={offline} />
       )}
       {status === "ready" && activeTab === "zero" && (
         <ZeroTab
@@ -234,6 +236,16 @@ function MainApp({ session, onShowPrivacy, offline }) {
           onEdit={editor.openEdit}
           onTogglePaid={editor.details.togglePaid}
           onDelete={editor.details.remove}
+          onViewTimesheet={(s) => { editor.details.close(); setTimesheetShift(s); }}
+        />
+      )}
+
+      {timesheetShift && (
+        <ShiftTimesheet
+          shift={ledger.enriched.find((s) => s.id === timesheetShift.id) || timesheetShift}
+          today={ledger.today}
+          workerName={[profile?.first_name, profile?.last_name].filter(Boolean).join(" ")}
+          onClose={() => setTimesheetShift(null)}
         />
       )}
 
@@ -246,8 +258,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
           employers={ledger.employerOptions}
           onAddEmployer={me.addEmployer}
           workplaces={me.workplaces}
-          employers={ledger.employerOptions}
-          onSaveEmployerTax={me.saveEmployerTax}
           onSaveWorkplace={me.saveWorkplace}
           autoTravel={profile?.settings?.travelAuto ?? true}
           onSave={editor.save}
