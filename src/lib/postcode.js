@@ -108,7 +108,9 @@ export function addressOptions(result) {
     // Areas (the town, the street, the postcode itself) aren't workplaces.
     if (Array.isArray(p.types) && p.types.some((t) => AREA_TYPES.includes(t))) continue;
     const name = clean(typeof p.name === "string" ? p.name : "");
-    const vicinity = stripCountry(typeof p.vicinity === "string" ? p.vicinity : "");
+    // Google's full address when the reply has one (formatted_address), else
+    // the nearby search's street address (vicinity). Only ", UK" is removed.
+    const vicinity = stripCountry(typeof p.formatted_address === "string" && p.formatted_address.trim() ? p.formatted_address : typeof p.vicinity === "string" ? p.vicinity : "");
     // No street (Google gives just "United Kingdom" for some listings, such
     // as holiday lets): not an address anyone can travel to.
     if (!vicinity) continue;

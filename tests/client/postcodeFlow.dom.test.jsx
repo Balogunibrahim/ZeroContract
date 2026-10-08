@@ -6,6 +6,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cwd } from "node:process";
 import { postcodeResult, streetResult, placeResult, geocoderResult } from "./fixtures/google.js";
 
 vi.mock("../../src/utils/mapsUtils", () => ({ attachAutocomplete: vi.fn(), findAddressesByPostcode: vi.fn() }));
@@ -184,5 +187,48 @@ describe("Add a workplace: postcode search", () => {
     await click(button("Save"));
     await flush();
     expect(f.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: "Tesco Glasgow", address: "Unit 4, Port Glasgow Road, Greenock", postcode: undefined }));
+  });
+
+  it("each result shows the place name AND its complete address underneath (regression)", async () => {
+    const pc = "PA15 4RG";
+    const f = open(async () => ({
+      postcode: pc,
+      geocode: [postcodeResult(pc, "Greenock")],
+      reverse: [],
+      places: [
+        placeResult("The Salvation Army", "57 Regent Street, Greenock", "p1"),
+        placeResult("Well Pharmacy", "34 Roxburgh Street, Greenock", "p2"),
+        { ...placeResult("Douglas Rae", "", "p3"), formatted_address: "55 Regent St, Greenock PA15 4RG, UK" },
+      ],
+    }));
+    await typeInto(f.postcode, pc);
+    await click(button("Find address"));
+    await flush();
+    const rows = [...document.querySelectorAll(".zc-address-option")].map((b) => [
+      b.querySelector(".zc-address-option__title")?.textContent,
+      b.querySelector(".zc-address-option__detail")?.textContent,
+    ]);
+    expect(rows.slice(0, 3)).toEqual([
+      ["The Salvation Army", "57 Regent Street, Greenock, PA15 4RG"],
+      ["Well Pharmacy", "34 Roxburgh Street, Greenock, PA15 4RG"],
+      ["Douglas Rae", "55 Regent St, Greenock PA15 4RG"], // formatted_address used, only ", UK" removed
+    ]);
+    expect(document.body.textContent).not.toMatch(/…|, UK\b/);
+    // Choosing stores the full address, not just the name.
+    await click(document.querySelectorAll(".zc-address-option")[0]);
+    expect(f.address.value).toBe("The Salvation Army, 57 Regent Street, Greenock, PA15 4RG");
+  });
+});
+
+
+// The address line must wrap, never be cut off with an ellipsis.
+describe("address result styles", () => {
+  it("title and address wrap and are never truncated", () => {
+    const css = readFileSync(resolve(cwd(), "src/styles/ui.css"), "utf8");
+    for (const cls of ["zc-address-option__title", "zc-address-option__detail"]) {
+      const rule = css.match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] || "";
+      expect(rule, cls).toMatch(/overflow-wrap:\s*anywhere/);
+      expect(rule, cls).not.toMatch(/text-overflow|white-space:\s*nowrap|-webkit-line-clamp/);
+    }
   });
 });
