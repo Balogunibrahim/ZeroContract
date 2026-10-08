@@ -141,7 +141,12 @@
   --zc-content-narrow: 560px;
   --zc-content: 720px;
   --zc-content-wide: 1040px;
-  --zc-nav-height: 64px;
+  --zc-nav-height: 60px; /* bottom navigation item row (mobile): 56px targets + 2px each side */
+  /* The device's bottom inset (iPhone home indicator: 34px portrait, 21px
+     landscape). Capped so a browser reporting a larger inset (for example
+     its own toolbar area) can't stretch the navigation; the nav and the
+     space reserved for it both use this one value. */
+  --zc-safe-bottom: min(env(safe-area-inset-bottom, 0px), 34px);
 
   --zc-z-nav: 40;
   --zc-z-sheet: 60;
