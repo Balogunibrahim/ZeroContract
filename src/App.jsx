@@ -11,6 +11,7 @@ import ResetPassword from "./components/ResetPassword";
 import AppShell from "./components/layout/AppShell";
 import { resolveScreen, documentTitle } from "./app/navigation";
 import { Spinner, ScreenStatus, OfflineBanner } from "./app/StatusViews";
+import { ErrorBoundary, ScreenCrashed } from "./app/ErrorBoundary";
 import { useOnlineStatus } from "./app/useOnlineStatus";
 import { useNotice } from "./app/useNotice";
 import AddShiftForm from "./components/AddShiftForm";
@@ -120,6 +121,8 @@ function MainApp({ session, onShowPrivacy, offline }) {
 
   return (
     <AppShell screen={activeTab} onNavigate={go} banner={offline && <OfflineBanner />}>
+      {/* ZC 132: a crash in one screen shows a way out instead of a blank page. */}
+      <ErrorBoundary key={activeTab} fallback={({ reset }) => <ScreenCrashed onRetry={reset} onHome={activeTab !== "home" ? () => go("home") : null} />}>
       {activeTab === "home" && (
         <HomeTab
           firstName={profile?.first_name || ""}
@@ -198,6 +201,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           pendingCount={shiftData.pending.items.length}
         />
       )}
+      </ErrorBoundary>
 
       {showOnboarding && (
         <OnboardingWelcome
@@ -214,7 +218,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
 
       {notice.notice && (
         <ToastRegion>
-          <Toast tone={notice.tone} onClose={notice.clear}>{notice.notice}</Toast>
+          <Toast tone={notice.tone} onClose={notice.clear} action={notice.action && { label: notice.action.label, run: notice.runAction }}>{notice.notice}</Toast>
         </ToastRegion>
       )}
 

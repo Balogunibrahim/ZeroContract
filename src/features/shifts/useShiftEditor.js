@@ -2,6 +2,7 @@
 // the add/edit form and the details sheet; changes go through useShiftData.
 import { useState } from "react";
 import { newId } from "../../lib/ids";
+import { ERROR_MS } from "../../app/useNotice";
 
 // A change went through but the list couldn't reload (ZC 014).
 export const REFRESH_ERROR = "Couldn't refresh your shifts. Your change was saved; check your connection.";
@@ -46,7 +47,7 @@ export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
         : await shiftData.create(form);
       if (error) throw new Error(error);
       if (queued) notify(QUEUED);
-      else if (refreshError) notify(REFRESH_ERROR);
+      else if (refreshError) notify(REFRESH_ERROR, ERROR_MS, refreshAction);
 
       // Always remember the employer so it can be reused next time.
       const empName = row.employer;
@@ -63,17 +64,19 @@ export function useShiftEditor({ shiftData, employers, addEmployer, notify }) {
 
   // Resolves once the shift is gone from the list (ZC 131: callers keep their
   // confirm button busy until then). Returns the error message, or null.
+  // ZC 132: failures offer a retry in the toast.
+  const refreshAction = { label: "Refresh", run: () => shiftData.refresh() };
   const remove = async (id) => {
     const { error, refreshError } = await shiftData.remove(id);
-    if (error) notify(error);
-    else if (refreshError) notify(REFRESH_ERROR);
+    if (error) notify(error, ERROR_MS, { label: "Try again", run: () => remove(id) });
+    else if (refreshError) notify(REFRESH_ERROR, ERROR_MS, refreshAction);
     return error || null;
   };
 
   const togglePaid = async (s) => {
     const { error, refreshError } = await shiftData.setPaid(s.id, !s.paid);
-    if (error) notify(error);
-    else if (refreshError) notify(REFRESH_ERROR);
+    if (error) notify(error, ERROR_MS, { label: "Try again", run: () => togglePaid(s) });
+    else if (refreshError) notify(REFRESH_ERROR, ERROR_MS, refreshAction);
   };
 
   // ZC 082: mark the shifts a matching payslip covers as paid, in one update.

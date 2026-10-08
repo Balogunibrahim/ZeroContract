@@ -123,9 +123,21 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       throw new Error("empty");
     } catch {
       // Offline / not-configured fallback: answer from data locally.
+      // ZC 132: say so, and offer to ask again when we're online.
       const a = localAnswer(q, ctx);
+      const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
       setTyping(false);
-      setMessages((m) => [...m, { from: "zero", ...a }]);
+      setMessages((m) => [
+        ...m,
+        {
+          from: "note",
+          text: offlineNow
+            ? "You're offline, so this answer comes from the shifts on this device."
+            : "Couldn't reach Zero just now, so this answer comes from the shifts on this device.",
+          retry: offlineNow ? null : q,
+        },
+        { from: "zero", ...a },
+      ]);
     }
   };
 
@@ -142,7 +154,12 @@ export default function ZeroTab({ firstName, shifts, taxEstimate, totalEarned, t
       <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--zc-space-3) var(--zc-space-5) var(--zc-space-2)" }}>
         {messages.map((m, i) => (
           m.from === "note" ? (
-            <p key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>{m.text}</p>
+            <div key={i} role="status" style={{ margin: "0 0 var(--zc-space-3)", fontSize: 12, color: COLORS.inkSoft, textAlign: "center" }}>
+              <p style={{ margin: 0 }}>{m.text}</p>
+              {m.retry && i === messages.length - 2 && !typing && (
+                <Button variant="tertiary" size="sm" onClick={() => ask(m.retry)}>Ask Zero again</Button>
+              )}
+            </div>
           ) : m.from === "user" ? (
             <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--zc-space-3)" }}>
               <div style={{ maxWidth: "80%", background: COLORS.brand, color: "#fff", borderRadius: "var(--zc-radius-control) var(--zc-radius-control) var(--zc-radius-xs) var(--zc-radius-control)", padding: "var(--zc-space-3) var(--zc-space-3)", fontSize: 14, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.text}</div>

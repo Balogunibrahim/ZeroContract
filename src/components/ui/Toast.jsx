@@ -6,12 +6,17 @@ import { ToastContext } from "./toastContext";
 const ICONS = { default: Info, success: CheckCircle2, danger: AlertCircle };
 
 /** One toast. Presentational: use it directly or through ToastProvider. */
-export function Toast({ tone = "default", onClose, children }) {
+export function Toast({ tone = "default", onClose, action = null, children }) {
   const Icon = ICONS[tone] || Info;
   return (
     <div className={cx("zc-toast", tone !== "default" && `zc-toast--${tone}`)}>
       <span className="zc-toast__icon" aria-hidden="true"><Icon size={18} /></span>
-      <div className="zc-toast__body">{children}</div>
+      <div className="zc-toast__body">
+        {children}
+        {action && (
+          <div><button type="button" className="zc-toast__action" onClick={action.run}>{action.label}</button></div>
+        )}
+      </div>
       {onClose && (
         <button type="button" className="zc-toast__close" onClick={onClose} aria-label="Dismiss">
           <X size={16} aria-hidden="true" />

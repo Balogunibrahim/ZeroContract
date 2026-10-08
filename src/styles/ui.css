@@ -35,7 +35,7 @@
 
 /* ---- Focus (keyboard only) ------------------------------------------------ */
 .zc-btn:focus-visible, .zc-icon-btn:focus-visible, .zc-input:focus-visible,
-.zc-nav__item:focus-visible, .zc-card--interactive:focus-visible, .zc-toast__close:focus-visible {
+.zc-nav__item:focus-visible, .zc-card--interactive:focus-visible, .zc-toast__close:focus-visible, .zc-toast__action:focus-visible {
   outline: 3px solid var(--zc-color-focus);
   outline-offset: 2px;
 }
@@ -284,6 +284,11 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
 .zc-toast__icon { flex: 0 0 auto; display: grid; place-items: center; color: var(--zc-color-gold); }
 .zc-toast--danger .zc-toast__icon { color: #f6b0ad; }
 .zc-toast__body { flex: 1; min-width: 0; }
+.zc-toast__action {
+  min-height: var(--zc-touch); margin-top: var(--zc-space-2); padding: 0 var(--zc-space-4);
+  border: 1px solid currentColor; border-radius: var(--zc-radius-sm); background: transparent;
+  color: inherit; font: inherit; font-weight: var(--zc-weight-semibold); cursor: pointer;
+}
 .zc-toast__close {
   flex: 0 0 auto; display: grid; place-items: center;
   width: var(--zc-touch); height: var(--zc-touch); margin: calc(-1 * var(--zc-space-2)) 0;

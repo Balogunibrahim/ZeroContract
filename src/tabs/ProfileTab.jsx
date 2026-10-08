@@ -81,9 +81,20 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
   }, []);
 
   // --- persistence helpers ---
+  // ZC 132: optimistic, but a failed save is put back and explained instead
+  // of leaving a switch showing a setting that wasn't saved.
+  const [settingErr, setSettingErr] = useState("");
   const persistSettings = async (patch) => {
+    setSettingErr("");
+    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, local[k]]));
     setLocal((prev) => ({ ...prev, ...patch })); // optimistic
-    return onSave({ settingsPatch: patch }); // only the changed keys
+    const err = await onSave({ settingsPatch: patch }); // only the changed keys
+    if (err) setLocal((prev) => ({ ...prev, ...before }));
+    return err; // dialogs show it themselves
+  };
+  const toggleSetting = async (patch) => {
+    const err = await persistSettings(patch);
+    if (err) setSettingErr("Couldn't save that setting. Check your connection and try again.");
   };
 
   const shiftRemindersOn = pushStatus === "subscribed";
@@ -202,10 +213,11 @@ export default function ProfileTab({ profile, session, onSave, onShowPrivacy, on
           first
           right={<Switch on={shiftRemindersOn} onClick={toggleShiftReminders} disabled={iosNotInstalled || pushStatus === "checking" || pushStatus === "denied"} />}
         />
-        <Row icon={CreditCard} title="Weekly earnings summary" subtitle="Sundays at 6pm" right={<Switch on={weeklyOn} onClick={() => persistSettings({ weeklySummary: !weeklyOn })} />} />
-        <Row icon={MapPin} title="Travel & maps" subtitle="Auto estimate journey cost" right={<Switch on={travelOn} onClick={() => persistSettings({ travelAuto: !travelOn })} />} />
+        <Row icon={CreditCard} title="Weekly earnings summary" subtitle="Sundays at 6pm" right={<Switch on={weeklyOn} onClick={() => toggleSetting({ weeklySummary: !weeklyOn })} />} />
+        <Row icon={MapPin} title="Travel & maps" subtitle="Auto estimate journey cost" right={<Switch on={travelOn} onClick={() => toggleSetting({ travelAuto: !travelOn })} />} />
       </Section>
-      {pushErr && <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{pushErr}</p>}
+      {pushErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{pushErr}</p>}
+      {settingErr && <p role="alert" style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.danger, margin: "calc(-1 * var(--zc-space-3)) 2px var(--zc-space-5)" }}>{settingErr}</p>}
 
       {/* ACCOUNT */}
       <Section title="Account">
