@@ -57,6 +57,8 @@ Housekeeping: PR #21 ("ZC 092: Zero actions") is still open. It duplicates #20, 
 * **How it runs:** `cron.job` "send-shift-reminders" calls it every 15 minutes with a Bearer token.
 * **It isn't in the repo:** it's live only, so it isn't reviewed or tested. `docs/dependencies.md` already notes this.
 
+**Status:** fixed in the repo (PR "Blocker B1"), not yet deployed. Rollout steps are in `docs/release/reminders-rollout.md`.
+
 **Recommended fix (needs a deploy):**
 * Add the function to the repo.
 * Require a shared secret header from the cron job (or check that the token is the service role).
