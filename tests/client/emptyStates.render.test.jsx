@@ -37,7 +37,7 @@ describe("first time: every primary screen explains and offers a next action", (
     "Work calendar": ["No shifts yet. Add one and it appears on its day", "Add shift"],
     Money: ["Your money starts with your first shift", "Add a shift"],
     Travel: ["No travel costs yet", "Add a shift"],
-    Zero: ["I answer from the shifts you log, and there aren't any yet", "Add your first shift"],
+    Zero: ["Add a few shifts and I'll start building your money picture.", "Add a shift"],
   };
   for (const [name, render] of Object.entries(screens)) {
     it(name, () => {
