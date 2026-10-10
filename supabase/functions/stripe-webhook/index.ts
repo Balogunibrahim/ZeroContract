@@ -11,12 +11,13 @@
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 import { handleStripeWebhook, type StripeLikeEvent, type WebhookStore } from "../_shared/webhook.ts";
 import { admin } from "../_shared/supabase.ts";
+import { STRIPE_API_VERSION } from "../_shared/stripeConfig.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY");
 const WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET");
 
 const stripe = STRIPE_SECRET_KEY
-  ? new Stripe(STRIPE_SECRET_KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() })
+  ? new Stripe(STRIPE_SECRET_KEY, { apiVersion: STRIPE_API_VERSION, httpClient: Stripe.createFetchHttpClient() })
   : null;
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 

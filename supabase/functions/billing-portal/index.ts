@@ -7,21 +7,17 @@
 // Required secrets: STRIPE_SECRET_KEY, APP_URL
 
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { serveBrowser } from "../_shared/serve.ts";
+import { STRIPE_API_VERSION } from "../_shared/stripeConfig.ts";
 import { getStripeCustomerId, getUser } from "../_shared/supabase.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY");
 const APP_URL = Deno.env.get("APP_URL") || "https://zerocontract.io";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 const json = (b: unknown, s = 200) =>
-  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+serveBrowser(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   try {
@@ -34,7 +30,7 @@ Deno.serve(async (req) => {
     if (!customer) return json({ error: "no_customer", message: "No subscription found." });
 
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
-      apiVersion: "2024-06-20",
+      apiVersion: STRIPE_API_VERSION,
       httpClient: Stripe.createFetchHttpClient(),
     });
     const portal = await stripe.billingPortal.sessions.create({

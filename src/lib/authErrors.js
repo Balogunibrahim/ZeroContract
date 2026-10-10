@@ -19,6 +19,11 @@ export const AUTH_MESSAGES = {
   signupFailed: "Something went wrong creating your account. Please try again.",
   loginNetwork: "Couldn't log you in. Check your connection and try again.",
   loginFailed: "Something went wrong logging you in. Please try again.",
+  // S2: one message whether or not the email has an account (no enumeration).
+  loginInvalid: "Email or password is incorrect. Try again, or reset your password below.",
+  // S1: used once leaked password protection is on (Supabase rejects breached passwords).
+  pwnedPassword: "This password has appeared in a data breach. Please choose a different one.",
+  passwordUpdateFailed: "Couldn't update your password. Please try again, or request a new reset link.",
 };
 
 const USELESS = /^\s*(\{\s*\}|\[\s*\]|\[object \w+\]|undefined|null|nan|error|true|false)?\s*$/i;
@@ -51,6 +56,12 @@ function isNetwork(err, text) {
   return /failed to fetch|networkerror|network request failed|load failed|fetch failed|err_internet|offline/i.test(text);
 }
 
+/** Supabase rejected the password because it is in a known breach (leaked password protection). */
+function isPwned(err, lower) {
+  const reasons = err && typeof err === "object" ? err.reasons || err?.error?.reasons || err?.weak_password?.reasons : null;
+  return (Array.isArray(reasons) && reasons.includes("pwned")) || /pwned|data breach|been leaked|known to be weak/.test(lower);
+}
+
 /**
  * A message for a failed sign up. `err` can be anything: a Supabase
  * AuthError, an Error, a string, a plain object or nothing at all.
@@ -65,6 +76,7 @@ export function signupErrorMessage(err) {
   if (code === "user_already_exists" || code === "email_exists" || /already registered|already exists|already been registered/.test(lower)) return AUTH_MESSAGES.emailExists;
   if (status === 429 || /rate_limit|too_many/.test(code) || /rate limit|too many|security purposes/.test(lower)) return AUTH_MESSAGES.rateLimited;
   if (code === "email_address_invalid" || /invalid.*email|email.*invalid|unable to validate email|valid email/.test(lower)) return AUTH_MESSAGES.invalidEmail;
+  if (isPwned(err, lower)) return AUTH_MESSAGES.pwnedPassword;
   if (code === "weak_password" || (err && typeof err === "object" && err.name === "AuthWeakPasswordError") || /password should be|password is too|weak password|at least \d+ characters/.test(lower)) return AUTH_MESSAGES.weakPassword;
   // Server failures (5xx) carry no useful text; anything that looks internal stays hidden.
   if (status >= 500 || !text || INTERNAL.test(text)) return AUTH_MESSAGES.signupFailed;
@@ -76,5 +88,18 @@ export function loginErrorMessage(err) {
   const text = errorText(err);
   if (isNetwork(err, text.toLowerCase())) return AUTH_MESSAGES.loginNetwork;
   if (statusOf(err) >= 500 || !text || INTERNAL.test(text)) return AUTH_MESSAGES.loginFailed;
+  return text;
+}
+
+/** A message for a failed password update (reset password screen). */
+export function passwordUpdateMessage(err) {
+  const text = errorText(err);
+  const lower = text.toLowerCase();
+  if (isNetwork(err, lower)) return AUTH_MESSAGES.loginNetwork.replace("log you in", "update your password");
+  if (isPwned(err, lower)) return AUTH_MESSAGES.pwnedPassword;
+  const code = codeOf(err);
+  if (code === "weak_password" || (err && typeof err === "object" && err.name === "AuthWeakPasswordError") || /password should be|password is too|weak password|at least \d+ characters/.test(lower)) return AUTH_MESSAGES.weakPassword;
+  if (code === "same_password" || /different from the old password|same as the old/.test(lower)) return "Choose a password you haven't used for this account before.";
+  if (statusOf(err) >= 500 || !text || INTERNAL.test(text)) return AUTH_MESSAGES.passwordUpdateFailed;
   return text;
 }

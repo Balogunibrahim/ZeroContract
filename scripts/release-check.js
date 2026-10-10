@@ -55,7 +55,7 @@ record({ ok: "PASS", warn: "WARN", fail: "FAIL" }[tax.status], "Financial calcul
 const migrations = readdirSync(join(root, "supabase/migrations"));
 const rollbacks = readdirSync(join(root, "supabase/rollbacks")).filter((f) => f.endsWith(".down.sql"));
 const noRollback = migrationsWithoutRollback(migrations, rollbacks);
-record(noRollback.length ? "FAIL" : "PASS", "Database", noRollback.length ? `no rollback for: ${noRollback.join(", ")}` : `${migrations.length} migrations, each with a rollback`);
+record(noRollback.length ? "FAIL" : "PASS", "Database", noRollback.length ? `no rollback for: ${noRollback.join(", ")}` : `${migrations.length} migrations, each with a rollback (historical ones before ZC 101 exempt)`);
 
 // Edge Functions and their env vars are all in the checklist
 const checklist = readFileSync(join(root, "docs/release/checklist.md"), "utf8");

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { handleDeleteAccount, MESSAGES, hasLiveSubscription } from "../../supabase/functions/_shared/deleteAccount.ts";
 import { applyStripeEvent } from "../../supabase/functions/_shared/webhook.ts";
+import { withCors, allowedOrigins } from "../../supabase/functions/_shared/cors.ts";
 
 const ALICE = "11111111-1111-1111-1111-111111111111";
 const BOB = "22222222-2222-2222-2222-222222222222";
@@ -106,10 +107,12 @@ describe("delete-account: who can delete", () => {
     expect(s.calls.deleted).toEqual([]);
   });
 
-  it("answers the browser's preflight with CORS headers", async () => {
-    const res = await handleDeleteAccount(new Request("https://x.test", { method: "OPTIONS" }), server().deps);
-    expect(res.status).toBe(200);
+  it("answers the browser's preflight from the app with CORS headers (S8 allowlist)", async () => {
+    const h = withCors((r) => handleDeleteAccount(r, server().deps), allowedOrigins());
+    const res = await h(new Request("https://x.test", { method: "OPTIONS", headers: { Origin: "https://www.zerocontract.io" } }));
+    expect(res.status).toBe(204);
     expect(res.headers.get("Access-Control-Allow-Headers")).toContain("authorization");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://www.zerocontract.io");
   });
 });
 

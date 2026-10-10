@@ -49,10 +49,19 @@ export function taxYearCoverage(taxYears, today, warnDays = 60) {
   return { status: "ok", message: `Tax rates cover today; the latest year ends ${lastEnd}.` };
 }
 
+// Migrations from before the rollback rule (ZC 101). They were reconstructed
+// from production's history for audit S4 and are already applied; a rollback
+// for them would drop live columns, so none is written.
+export const PRE_ROLLBACK_RULE = "20261006170000";
+
 /** Every migration needs a matching rollback. Returns the migrations without one. */
 export function migrationsWithoutRollback(migrations, rollbacks) {
   const have = new Set(rollbacks.map((r) => r.replace(/\.down\.sql$/, "")));
-  return migrations.filter((m) => m.endsWith(".sql")).map((m) => m.replace(/\.sql$/, "")).filter((m) => !have.has(m));
+  return migrations
+    .filter((m) => m.endsWith(".sql"))
+    .map((m) => m.replace(/\.sql$/, ""))
+    .filter((m) => !(/^\d{14}_/.test(m) && m.slice(0, 14) < PRE_ROLLBACK_RULE))
+    .filter((m) => !have.has(m));
 }
 
 /** Items (function names, env names) the checklist doesn't mention. */

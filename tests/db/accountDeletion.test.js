@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { freshDb, as, USERS, londonMonth } from "./harness.js";
 import { handleDeleteAccount } from "../../supabase/functions/_shared/deleteAccount.ts";
 
-const MIGRATIONS = ["20261007120000_zc110_rls_hardening.sql", "20261008160000_zc175_shift_timesheet.sql", "20261008180000_auth_user_delete_cascade.sql"];
+const MIGRATIONS = ["20261007120000_zc110_rls_hardening.sql", "20261008154434_zc175_shift_timesheet.sql", "20261008182514_auth_user_delete_cascade.sql"];
 const OWNED = [["profiles", "id"], ["shifts", "user_id"], ["push_subscriptions", "user_id"], ["subscriptions", "user_id"], ["zero_usage", "user_id"]];
 const ME = USERS.subscriber;
 const OTHER = USERS.heavyUser;

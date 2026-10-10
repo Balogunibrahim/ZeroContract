@@ -2,12 +2,10 @@
 // and the signed in app; MainApp wires the feature hooks together and picks
 // the screen. Feature logic lives in src/features (auth, shifts, profile,
 // billing, money) and src/services; maths in src/lib/finance.
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "./lib/supabaseClient";
 import AuthScreen from "./components/AuthScreen";
-import PrivacyPolicy from "./components/PrivacyPolicy";
-import ResetPassword from "./components/ResetPassword";
 import AppShell from "./components/layout/AppShell";
 import { resolveScreen, documentTitle } from "./app/navigation";
 import { Spinner, ScreenStatus, OfflineBanner } from "./app/StatusViews";
@@ -16,18 +14,13 @@ import { useOnlineStatus } from "./app/useOnlineStatus";
 import { useNotice } from "./app/useNotice";
 import AddShiftForm from "./components/AddShiftForm";
 import ShiftDetails from "./components/work/ShiftDetails";
-import ShiftTimesheet from "./components/work/ShiftTimesheet";
 import HomeTab from "./tabs/HomeTab";
-import PlannerTab from "./tabs/PlannerTab";
-import MoneyTab from "./tabs/MoneyTab";
-import TravelTab from "./tabs/TravelTab";
-import ProfileTab from "./tabs/ProfileTab";
-import ZeroTab from "./tabs/ZeroTab";
 import OnboardingWelcome from "./components/OnboardingWelcome";
 import { Modal, Button, Toast, ToastRegion } from "./components/ui";
-import Paywall from "./components/Paywall";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
+import { PlannerTab, ZeroTab, MoneyTab, TravelTab, ProfileTab, PrivacyPolicy, Paywall, ShiftTimesheet, ResetPassword } from "./app/lazyScreens";
+import { usePrefetchScreens } from "./app/usePrefetchScreens";
 import { signOutThisDevice, signOutEverywhere, deleteMyAccount } from "./services/authService";
 import { useAuth } from "./features/auth/useAuth";
 import { useIdleSignOut } from "./features/auth/useIdleSignOut";
@@ -58,8 +51,10 @@ export default function App() {
     return (
       <>
         {intro}
-        {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
-        <ResetPassword onDone={() => window.history.replaceState(null, "", window.location.pathname)} />
+        <Suspense fallback={<Spinner />}>
+          {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
+          <ResetPassword onDone={() => window.history.replaceState(null, "", window.location.pathname)} />
+        </Suspense>
       </>
     );
   }
@@ -67,7 +62,7 @@ export default function App() {
   return (
     <>
       {intro}
-      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
+      {showPrivacy && <Suspense fallback={null}><PrivacyPolicy onClose={() => setShowPrivacy(false)} /></Suspense>}
       {!session ? (
         authEntry ? (
           <AuthScreen onShowPrivacy={() => setShowPrivacy(true)} initialMode={authEntry} />
@@ -93,6 +88,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
   useEffect(() => {
     document.title = documentTitle(activeTab);
   }, [activeTab]);
+  usePrefetchScreens(); // S6: other screens load on demand; fetch them once Home is up
 
   // Feature state lives in hooks (ZC 010); App only wires them together.
   const notice = useNotice();
@@ -142,6 +138,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
         />
       )}
       {activeTab !== "home" && status !== "ready" && <ScreenStatus status={status} offline={offline} retrying={shiftData.loading} onRetry={retryLoad} />}
+      <Suspense fallback={<ScreenStatus status="loading" offline={offline} />}>
       {status === "ready" && activeTab === "work" && (
         <PlannerTab future={ledger.future} past={ledger.past} onEdit={editor.details.open} onDelete={editor.remove} onTogglePaid={editor.togglePaid} employers={ledger.employerOptions} profile={profile} onAddShift={editor.openAdd} onViewTimesheet={setTimesheetShift} pending={shiftData.pending} offline={offline} />
       )}
@@ -212,6 +209,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
           pendingCount={shiftData.pending.items.length}
         />
       )}
+      </Suspense>
       </ErrorBoundary>
 
       {showOnboarding && (
@@ -225,7 +223,7 @@ function MainApp({ session, onShowPrivacy, offline }) {
         />
       )}
 
-      {billing.paywall.open && <Paywall reason={billing.paywall.reason} onClose={billing.closePaywall} />}
+      {billing.paywall.open && <Suspense fallback={null}><Paywall reason={billing.paywall.reason} onClose={billing.closePaywall} /></Suspense>}
 
       {notice.notice && (
         <ToastRegion>
@@ -247,12 +245,14 @@ function MainApp({ session, onShowPrivacy, offline }) {
       )}
 
       {timesheetShift && (
+        <Suspense fallback={null}>
         <ShiftTimesheet
           shift={ledger.enriched.find((s) => s.id === timesheetShift.id) || timesheetShift}
           today={ledger.today}
           workerName={[profile?.first_name, profile?.last_name].filter(Boolean).join(" ")}
           onClose={() => setTimesheetShift(null)}
         />
+        </Suspense>
       )}
 
       {editor.form.open && (
