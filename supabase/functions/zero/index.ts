@@ -9,6 +9,7 @@
 import { handleZeroRequest } from "../_shared/zero.ts";
 import { ZERO_LLM_OPTIONS } from "../_shared/zeroPolicy.ts";
 import { json } from "../_shared/http.ts";
+import { serveBrowser } from "../_shared/serve.ts";
 import {
   consumeQuestion,
   getUsage,
@@ -18,7 +19,7 @@ import {
   openaiChat,
 } from "../_shared/supabase.ts";
 
-Deno.serve(async (req) => {
+serveBrowser(async (req) => {
   try {
     return await handleZeroRequest(req, {
       getUser,

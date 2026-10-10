@@ -8,6 +8,7 @@
 import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.12.1";
 import { handleParsePayslip } from "../_shared/payslip.ts";
 import { json } from "../_shared/http.ts";
+import { serveBrowser } from "../_shared/serve.ts";
 import { getUser, isEntitled, llmConfigured, openaiChat } from "../_shared/supabase.ts";
 
 async function extractPdfText(bytes: Uint8Array): Promise<string> {
@@ -16,7 +17,7 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
   return Array.isArray(res.text) ? res.text.join("\n") : res.text || "";
 }
 
-Deno.serve(async (req) => {
+serveBrowser(async (req) => {
   try {
     return await handleParsePayslip(req, {
       getUser,

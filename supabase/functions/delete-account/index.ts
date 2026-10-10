@@ -9,17 +9,17 @@
 //   Optional: STRIPE_SECRET_KEY (to cancel a live Zero+ subscription first)
 
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
-import { cors } from "../_shared/http.ts";
+import { serveBrowser } from "../_shared/serve.ts";
+import { STRIPE_API_VERSION } from "../_shared/stripeConfig.ts";
 import { admin, getUser } from "../_shared/supabase.ts";
 import { handleDeleteAccount } from "../_shared/deleteAccount.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY");
 const stripe = STRIPE_SECRET_KEY
-  ? new Stripe(STRIPE_SECRET_KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() })
+  ? new Stripe(STRIPE_SECRET_KEY, { apiVersion: STRIPE_API_VERSION, httpClient: Stripe.createFetchHttpClient() })
   : null;
 
-Deno.serve((req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+serveBrowser((req) => {
   return handleDeleteAccount(req, {
     getUser,
     async getBilling(userId) {

@@ -51,8 +51,9 @@ Ground rules from the V2 programme still apply:
 
 - [ ] Sign in, sign up, Google, Apple, reset password and sign out (this device and everywhere) all work on the Vercel preview.
 - [ ] Redirect URLs in Supabase Auth include production and the preview domains only.
-- [ ] Leaked password protection is on, or explicitly waived (audit S1).
-- [ ] `email_exists` exposure is accepted or removed (audit S2).
+- [ ] Leaked password protection is on, or explicitly waived (audit S1). Needs the Supabase Pro plan; the org is on Free (`docs/security/hardening.md`).
+- [ ] Log in shows one message for a wrong password and an unknown email (audit S2; `tests/client/authEnumeration.test.jsx`).
+- [ ] Migration `20261010060000_s2_revoke_email_exists` applied (with approval), and the advisor no longer lists `email_exists`.
 - [ ] Session behaviour matches `docs/security/session-behaviour.md`: 30 minutes on screen idle, never on backgrounding.
 
 ## 5. Stripe
@@ -62,7 +63,8 @@ Ground rules from the V2 programme still apply:
 - [ ] `STRIPE_PRICE_ZEROPLUS` is the live Zero+ price.
 - [ ] Test purchase on the preview with a Stripe test card. Zero+ appears only after the webhook (server authoritative, ZC 101), and "Manage billing" opens the portal.
 - [ ] Cancel in the portal: Zero+ is removed after the webhook.
-- [ ] *Automated:* `tests/functions/stripe-webhook.test.js` passes.
+- [ ] *Automated:* `tests/functions/stripe-webhook.test.js` and `tests/functions/stripeVersions.test.js` pass.
+- [ ] The webhook endpoint's API version (Stripe dashboard, Developers, Webhooks) is recorded here: ______ (audit S7; versions in `supabase/functions/_shared/stripeConfig.ts`).
 
 ## 6. Edge Functions
 
@@ -82,6 +84,7 @@ The deployed source must match the repo. Deploy only with the release owner's go
 - [ ] Deployed JWT setting matches the table (dashboard, Edge Functions).
 - [ ] Deployed source matches the repo for any function changed in this release (dashboard source view, or redeploy from `main`).
 - [ ] `send-reminders` refuses an unauthenticated POST with 401, and `cron.job_run_details` shows successful runs every 15 minutes.
+- [ ] Browser functions answer a preflight from `https://www.zerocontract.io` with 204 and from another origin with 403; none sends `Access-Control-Allow-Origin: *` (audit S8; `tests/functions/cors.test.js`).
 
 ## 7. Environment variables
 
@@ -102,15 +105,18 @@ The deployed source must match the repo. Deploy only with the release owner's go
 | `OPENAI_API_KEY`, `ZERO_MODEL` | `zero`, `parse-payslip` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `send-reminders` |
 | `REMINDERS_CRON_SECRET` | `send-reminders` (at least 32 characters; same value in Vault as `reminders_cron_secret`) |
+| `CORS_ALLOWED_ORIGINS` | optional, all browser functions: comma separated origins that replace the default allowlist in `_shared/cors.ts` (audit S8) |
 
 - [ ] *Automated:* every secret the functions read is listed in this table.
 - [ ] Every secret above is set in production (names only; never paste values into PRs or chat).
 
 ## 8. Build
 
-- [ ] *Automated:* lint (0 warnings), tests and production build pass. Note the largest JS file size; it was 702 KB at V2 (audit S6).
+- [ ] *Automated:* lint (0 warnings), tests and production build pass. Note the first download JS size: 570 KiB (166 KiB gzip) after the S6 code splitting, from 738 KiB.
 - [ ] The Vercel production deploy is the `main` commit being released.
 - [ ] `vercel.json` rewrites and cache headers are intact: assets immutable, service worker files revalidate.
+- [ ] Security headers are live: `curl -sI https://www.zerocontract.io` shows HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and the report only CSP (audit S3; `tests/release/securityHeaders.test.js`).
+- [ ] No `[Report Only]` CSP messages in the browser console while using sign in, add shift with an address, weather, Zero, payslip and checkout. When clean, switch the header to `Content-Security-Policy`.
 
 ## 9. PWA
 
@@ -163,7 +169,7 @@ At every width:
 
 ## Waivers and decisions
 
-From the ZC 140 audit. Record the owner's decision before each release.
+From the ZC 140 audit. Record the owner's decision before each release. Current status of S1 to S9 and the manual steps: `docs/security/hardening.md`.
 
 | Item | Decision | Owner | Date |
 | :--- | :--- | :--- | :--- |

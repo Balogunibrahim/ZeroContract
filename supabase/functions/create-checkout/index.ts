@@ -9,22 +9,18 @@
 // from the client editable profiles.settings.
 
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { serveBrowser } from "../_shared/serve.ts";
+import { STRIPE_API_VERSION_CHECKOUT } from "../_shared/stripeConfig.ts";
 import { getStripeCustomerId, getUser, isEntitled } from "../_shared/supabase.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY");
 const PRICE = Deno.env.get("STRIPE_PRICE_ZEROPLUS");
 const APP_URL = Deno.env.get("APP_URL") || "https://zerocontract.io";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 const json = (b: unknown, s = 200) =>
-  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+serveBrowser(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   try {
@@ -42,9 +38,9 @@ Deno.serve(async (req) => {
     }
 
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
-      // Matches the version that was live before ZC 101 (set directly in Supabase).
+      // Matches the version that was live before ZC 101 (see _shared/stripeConfig.ts).
       // deno-lint-ignore no-explicit-any
-      apiVersion: "2025-03-31.basil" as any,
+      apiVersion: STRIPE_API_VERSION_CHECKOUT as any,
       httpClient: Stripe.createFetchHttpClient(),
     });
 
