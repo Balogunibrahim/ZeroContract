@@ -83,6 +83,18 @@ describe("S3: content security policy (report only)", () => {
     expect(csp["worker-src"]).toContain("'self'"); // service worker
   });
 
+  it("includes Google's recommended Maps JavaScript API sources (so enforcing later won't break autocomplete)", () => {
+    expect(csp["script-src"]).toEqual(expect.arrayContaining(["blob:", "https://*.googleapis.com", "https://*.gstatic.com", "https://*.google.com"]));
+    expect(csp["img-src"]).toEqual(expect.arrayContaining(["data:", "blob:", "https://*.ggpht.com", "https://*.googleusercontent.com"]));
+    expect(csp["connect-src"]).toEqual(expect.arrayContaining(["data:", "blob:"]));
+    expect(csp["worker-src"]).toContain("blob:");
+    expect(csp["frame-src"]).toContain("https://*.google.com");
+  });
+
+  it("does not allow the Vercel preview toolbar (accepted: it only runs on previews)", () => {
+    expect(header("Content-Security-Policy-Report-Only")).not.toContain("vercel.live");
+  });
+
   it("covers every external origin referenced in the client source", () => {
     const origins = new Set();
     for (const f of [...files(join(ROOT, "src")), join(ROOT, "index.html")]) {

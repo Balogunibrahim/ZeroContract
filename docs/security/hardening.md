@@ -59,9 +59,26 @@ Added to `vercel.json` for every path (the existing cache rules and SPA rewrite 
 
 `style-src 'unsafe-inline'` is needed: Google Maps injects `<style>` elements, and the timesheet print view is an `srcdoc` iframe (which inherits the page's CSP) with a `<style>` block. Stripe Checkout, the billing portal and Google/Apple sign in are full page redirects, which CSP does not restrict.
 
-**Tested here:** the production build served with the CSP **enforced**: the landing page rendered, the service worker registered, no violations. Signed in screens (Maps autocomplete, weather) could not be exercised without network access, hence report only.
+**Google Maps entries:** the policy includes Google's documented allowlist for the Maps JavaScript API:
+* `blob:` in `script-src`, `worker-src` and `connect-src`;
+* `*.ggpht.com` and `*.googleusercontent.com` in `img-src`;
+* `data:` in `connect-src`;
+* `*.google.com` in `frame-src`.
 
-**After deploy:** check headers with `curl -sI https://www.zerocontract.io`; use the app for a few days (sign in, add a shift with an address, weather, Zero, payslip, checkout) and watch the browser console for `[Report Only]` CSP messages. If clean, rename the header to `Content-Security-Policy`. Rollback: revert `vercel.json` (Vercel redeploys).
+`'unsafe-eval'` is deliberately **not** included. If report only messages show Maps needs it, decide then. `blob:` scripts can only come from code already running on the page, so it does not open a new injection route.
+
+**Vercel preview toolbar:** `vercel.live` is deliberately not allowed. Once the CSP is enforced, the comments toolbar stops working on preview deployments only; production is unaffected. To keep it, allow `https://vercel.live` in `script-src`, `connect-src`, `img-src` and `frame-src` before enforcing.
+
+**Tested here:**
+* The production build was served with the CSP **enforced**: the landing page rendered, the service worker registered, and there were no violations.
+* Signed in screens (Maps autocomplete, weather) could not be exercised without network access, hence report only.
+
+**Enforcing is a separate, later change:**
+1. After deploy, use the app for a few days: sign in, add a shift with an address, weather, Zero, payslip and checkout.
+2. Watch the browser console for `[Report Only]` CSP messages and fix any.
+3. Rename the header to `Content-Security-Policy` in its own PR.
+
+Rollback: revert `vercel.json` (Vercel redeploys).
 
 ## S4. Migration history
 
@@ -131,16 +148,38 @@ New on demand chunks: MoneyTab 51.7 (with the payslip checker and comparison), P
 | Function | Called from | CORS now |
 |---|---|---|
 | `zero`, `parse-payslip`, `create-checkout`, `billing-portal`, `delete-account` | browser (`supabase.functions.invoke`) | allowlist via `serveBrowser` |
-| `stripe-webhook` | Stripe servers | none (previously `*` through the shared `json` helper) |
-| `send-reminders` | pg_cron | none (unchanged; its `x-cron-secret` check is untouched) |
+| `stripe-webhook` | Stripe servers | none in the repo (previously `*` through the shared `json` helper). **Not being redeployed**: Stripe ignores CORS, so there is no concrete reason; it changes when it is next deployed for another reason |
+| `send-reminders` | pg_cron | none, and **not touched or redeployed** (its rollout is separate: `docs/release/reminders-rollout.md`) |
 
-Allowlist (`_shared/cors.ts`): `https://www.zerocontract.io`, `https://zerocontract.io`, `http://localhost:5173`, `http://localhost:4173`, and this project's Vercel previews (`https://zero-contract-…-balooo.vercel.app`). Optional secret `CORS_ALLOWED_ORIGINS` (comma separated) replaces the list.
+### Production domains (checked 10 Oct 2026, read only)
 
-* Preflight from an allowed origin: 204 with the headers supabase-js sends; from any other origin: 403.
-* Other requests still run and get CORS headers only for an allowed origin. Requests without `Origin` (servers, curl) work as before.
-* CORS is not authentication: every browser function still verifies the user's token, Zero+ is still checked on the server, and the free tier counter still applies.
-* **Takes effect only after redeploying the five browser functions and `stripe-webhook`** (each needs your "deploy"). Before deploying, confirm the production domain list above is complete.
-* Rollback: redeploy the previous versions (the code change is self contained in `_shared/cors.ts`, `_shared/serve.ts` and one line per function).
+| Origin | Evidence | Status | In allowlist |
+|---|---|---|---|
+| `https://www.zerocontract.io` | The only site in the `Referer` of production API and Auth requests across three daily windows (3 to 4, 8 to 9 and 9 to 10 Oct). Serves the app | **Verified, in use** | yes |
+| `https://zerocontract.io` | Fetching it returns the app's page directly (title "Zero Contract"), not a cross host redirect. Default `APP_URL`, so Stripe returns users here | **Verified, serves the app**; no API calls seen from it | yes |
+| `https://zero-contract-…-balooo.vercel.app` | Preview URL format from Vercel's PR comments | **Verified format** | yes (pattern) |
+| `http://localhost:5173`, `http://localhost:4173` | Vite dev and preview | development | yes |
+| `https://zero-contract.vercel.app` | Only the GitHub repo homepage field; could not be fetched from here; no requests seen from it | **Unverified** | no |
+
+Production request logs do not record the `Origin` header for edge functions, so the list comes from `Referer` on API and Auth requests. The default allowlist needed no change.
+
+**If `zero-contract.vercel.app` (or any other domain) is a real alias people use:** confirm in Vercel → Project → Settings → Domains. Then either add it to `DEFAULT_ALLOWED_ORIGINS` in `_shared/cors.ts` (PR), or set the secret `CORS_ALLOWED_ORIGINS` to the full comma separated list, including both zerocontract.io origins.
+
+### Behaviour
+
+* **From an allowed origin:** responses carry `Access-Control-Allow-Origin` set to that exact origin, with the same allowed headers as before (`authorization, x-client-info, apikey, content-type`, which are what supabase-js sends).
+* **From any other origin:** no allow header, so the browser blocks the page from reading the response.
+* **Preflights:**
+  * if the request reaches the function, allowed origins get 204 and others 403;
+  * production logs show no OPTIONS requests reaching the functions, so Supabase's gateway may answer preflights itself;
+  * either way the safeguard holds: the allow header on the real response only ever matches an allowed origin.
+* Requests without `Origin` (servers, curl) work as before.
+* **CORS is not authentication:**
+  * every browser function verifies the user's token in code (401 otherwise) and has JWT verification on at the gateway;
+  * payslip checks Zero+ on the server and checkout refuses existing subscribers;
+  * the billing portal reads the Stripe customer from server owned data;
+  * delete account deletes only the token owner.
+* **Rollback:** redeploy the function by name from `fbf45b3` (that commit matches the currently deployed source of all five, byte for byte), or add a missing origin via `CORS_ALLOWED_ORIGINS`.
 
 ## S9. Branch protection
 
@@ -166,14 +205,74 @@ Allowlist (`_shared/cors.ts`): `https://www.zerocontract.io`, `https://zerocontr
   3. **Sentry (free tier):** client and Edge Functions, with alerts. A third party processor, so the privacy policy needs updating. Payslip text, tokens and emails must be stripped in `beforeSend`.
 * Whatever is chosen: never send passwords, tokens, keys, payment data or payslip contents.
 
-## Rollback summary
+## Safe deployment procedure
 
-| Change | Rollback |
-|---|---|
-| S2 code | revert the commit; nothing in the database depends on it |
-| S2 migration (once applied) | `supabase/rollbacks/20261010060000_s2_revoke_email_exists.down.sql` |
-| S3 headers | revert `vercel.json` |
-| S4 files | repo only; revert the commit (production untouched) |
-| S6 lazy loading | revert the commit |
-| S7 constants | revert the commit (same values) |
-| S8 CORS | redeploy the previous function versions |
+Each step needs the owner's explicit approval. Stop at the first failure and roll that step back.
+
+### 0. Before anything
+
+1. PR #65 is green (`test-and-build`, Vercel preview).
+2. Production domains confirmed in Vercel → Domains match the table in S8. If there is another domain, add it first (S8).
+3. Supabase advisor still shows the two `email_exists` warnings. Deployed versions are zero 7, parse-payslip 4, create-checkout 6, billing-portal 3, delete-account 1 (all identical to `fbf45b3`).
+
+### 1. Merge PR #65 (frontend: S2 login, S3 headers, S6 code splitting)
+
+Vercel deploys `main` to production. Nothing else changes: no database, no functions.
+
+Smoke test on production:
+1. `curl -sI https://www.zerocontract.io` shows `strict-transport-security`, `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy`, `permissions-policy` and `content-security-policy-report-only`.
+2. A wrong password for a real account and an unknown email both show "Email or password is incorrect. Try again, or reset your password below."
+3. Real sign in works; Home, Work, Money (and Travel), Zero and Profile all open.
+4. Add a shift with an address: Maps autocomplete suggests addresses.
+5. Installed app: go offline, add a shift: "saved on this device".
+6. Zero+ upgrade opens Stripe Checkout (stop on the Stripe page).
+
+Rollback: Vercel → Deployments → previous production deployment → Instant Rollback (or revert the merge commit).
+
+### 2. Deploy the five browser functions, one at a time, by name (S8)
+
+Order: `zero`, `parse-payslip`, `billing-portal`, `create-checkout`, `delete-account`. From the merged `main`, with JWT verification **on** (the default; never `--no-verify-jwt`):
+
+```
+supabase functions deploy zero --project-ref jsvpkkvlnixehpixkkhs
+```
+
+After each one:
+1. Allowed preflight: `curl -si -X OPTIONS https://jsvpkkvlnixehpixkkhs.supabase.co/functions/v1/<name> -H "Origin: https://www.zerocontract.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,apikey,content-type,x-client-info"` returns 204 or 200 with `access-control-allow-origin: https://www.zerocontract.io`.
+2. Same with `-H "Origin: https://evil.example"`: no `access-control-allow-origin` header.
+3. `curl -si -X POST https://jsvpkkvlnixehpixkkhs.supabase.co/functions/v1/<name> -H "Content-Type: application/json" -d '{}'` returns 401.
+4. In the app:
+   * zero: ask Zero a question;
+   * parse-payslip: Zero+ account checks a payslip, or a free account sees the Zero+ prompt;
+   * billing-portal: "Manage billing" opens Stripe;
+   * create-checkout: upgrade opens Checkout;
+   * delete-account: the dialog's Continue step only. **Do not** delete a real account; use the test account if testing fully.
+
+Rollback for a function: `git checkout fbf45b3 -- supabase/functions` in a scratch checkout and `supabase functions deploy <name>` from there.
+
+**Never** run `supabase functions deploy` without a function name: it redeploys every function, including `send-reminders` and `stripe-webhook`.
+
+### 3. Apply the S2 migration
+
+```
+supabase link --project-ref jsvpkkvlnixehpixkkhs
+supabase migration list        # local and remote identical except 20261010060000 (local only)
+supabase db push --dry-run     # must list only 20261010060000_s2_revoke_email_exists.sql
+supabase db push
+```
+
+Use the CLI so the version recorded in production matches the file name (`20261010060000`). Applying the SQL any other way records a different version and reintroduces the S4 mismatch; if that happens, rename the file to the recorded version.
+
+Verify:
+1. `select has_function_privilege('anon','public.email_exists(text)','execute'), has_function_privilege('authenticated','public.email_exists(text)','execute'), has_function_privilege('service_role','public.email_exists(text)','execute');` returns false, false, true.
+2. The advisor no longer lists `email_exists`.
+3. Sign in, sign up and password reset still work.
+
+Rollback: run `supabase/rollbacks/20261010060000_s2_revoke_email_exists.down.sql` in the SQL editor.
+
+### Not part of this release
+
+* `stripe-webhook`: no redeploy.
+* `send-reminders`: no change and no redeploy (its rollout must happen first, separately).
+* CSP enforcement: a later PR after report only messages are clean.
+* pg_net move (S5), leaked password protection (S1, Pro plan), branch protection (S9, GitHub Pro), error monitoring: decisions, not in this release.

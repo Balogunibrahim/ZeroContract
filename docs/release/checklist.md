@@ -82,6 +82,8 @@ The deployed source must match the repo. Deploy only with the release owner's go
 
 - [ ] *Automated:* every function folder is in this table.
 - [ ] Deployed JWT setting matches the table (dashboard, Edge Functions).
+- [ ] Before deploying a browser function: production domains in Vercel → Domains match the allowlist (`docs/security/hardening.md`, S8).
+- [ ] Functions are deployed one at a time **by name** (`supabase functions deploy <name>`). Never deploy all functions at once: that also redeploys `send-reminders`.
 - [ ] Deployed source matches the repo for any function changed in this release (dashboard source view, or redeploy from `main`).
 - [ ] `send-reminders` refuses an unauthenticated POST with 401, and `cron.job_run_details` shows successful runs every 15 minutes.
 - [ ] Browser functions answer a preflight from `https://www.zerocontract.io` with 204 and from another origin with 403; none sends `Access-Control-Allow-Origin: *` (audit S8; `tests/functions/cors.test.js`).
