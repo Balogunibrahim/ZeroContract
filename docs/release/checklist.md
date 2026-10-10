@@ -173,6 +173,28 @@ At every width:
 
 From the ZC 140 audit. Record the owner's decision before each release. Current status of S1 to S9 and the manual steps: `docs/security/hardening.md`.
 
+### Security hardening release, 10 October 2026 (status record)
+
+Released: PR #65 (merge `7a15980`), migration `20261010060000_s2_revoke_email_exists` and the browser Edge Functions `zero` (v9), `parse-payslip` (v5), `billing-portal` (v4), `create-checkout` (v7) and `delete-account` (v2). Evidence: `docs/security/hardening.md`, release record. **The audit is not complete.**
+
+| Item | Status on 10 Oct 2026 |
+|---|---|
+| S2 `email_exists` | Deployed and verified: neutral log in message live; `anon` and `authenticated` cannot execute `email_exists`; advisor warnings gone |
+| S3 headers | Deployed and verified; CSP **report only** |
+| S4 migrations | Repo matches production history |
+| S6 bundle | Deployed: first download 570.5 KiB (was 737.9) |
+| S7 Stripe versions | Unchanged on purpose, centralised |
+| S8 CORS | Deployed and verified on the five browser functions: unauthenticated requests get 401, `https://www.zerocontract.io` is allowed, `https://example.com` is blocked. `stripe-webhook` still has the old wildcard header and was not redeployed |
+| S1 leaked passwords | Open: needs Supabase Pro |
+| S5 `pg_net` | Open: separate decision |
+| S9 branch protection | Open: needs GitHub Pro |
+| Error monitoring | Open: decision pending |
+| CSP enforcement | Open: decide Vercel toolbar handling (it also appears on production) and watch report only messages first |
+| New subscriber checkout | Open: needs a free test account and a full checkout test |
+| Smoke tests outstanding | Wrong password and unknown email message (owner), Maps dropdown seen on screen, new subscriber checkout |
+
+`send-reminders` and `stripe-webhook` were not deployed in this release.
+
 | Item | Decision | Owner | Date |
 | :--- | :--- | :--- | :--- |
 | B1 `send-reminders` lock down (PR #46, deploy pending) | | | |

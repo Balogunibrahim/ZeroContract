@@ -1,24 +1,94 @@
 # Security hardening: audit S1 to S9 and error monitoring
 
-Branch `zc-security-hardening`, 10 October 2026. Follows up the ZC 140 audit
-(`docs/release/readiness-audit.md`, section 4). Every finding was re checked
-against `main` (`fbf45b3`) and the live project, read only, before any change.
-Nothing in production was changed: no SQL run, no deploy, no dashboard setting.
+Branch `zc-security-hardening` (PR #65), 10 October 2026. Follows up the ZC 140
+audit (`docs/release/readiness-audit.md`, section 4). Every finding was re
+checked against `main` (`fbf45b3`) and the live project, read only, before any
+change.
+
+**Released on 10 October 2026:** the frontend (PR #65), the S2 migration and
+the five browser Edge Functions are live and verified. See the release record
+below. **The audit is not complete:** S1, S5, S9, error monitoring and CSP
+enforcement are still open, and some smoke tests are outstanding.
 
 ## Summary
 
 | | Finding (ZC 140) | Status now | Type |
 |---|---|---|---|
 | S1 | Leaked password protection off | **Open.** Needs the Supabase Pro plan; the org is on Free | Dashboard, plan |
-| S2 | `email_exists` allows account enumeration | **Fixed in code**; revoke migration ready, **not applied** | Code + migration |
-| S3 | No security headers | **Fixed in code**; CSP is report only until checked live | Code (deploy via Vercel) |
-| S4 | Repo migrations differ from production | **Fixed in repo**: history now matches production exactly | Repo only |
-| S5 | `pg_net` registered in `public` | **Open, low risk**; documented, proposed SQL below, not run | Proposal |
-| S6 | One 738 KiB bundle | **Improved**: first download down 23% | Code |
-| S7 | Stripe API versions differ | **Documented and centralised**, unchanged on purpose | Code (no behaviour change) |
-| S8 | `*` CORS on JWT functions | **Fixed in code**: explicit allowlist; needs function deploys | Code (deploy) |
-| S9 | No branch protection | **Open**: GitHub returns 403 for this private repo on the free plan | GitHub plan |
-| | Error monitoring | **Open**: options below, awaiting approval | Decision |
+| S2 | `email_exists` allows account enumeration | **Done, deployed and verified**: neutral log in message live; migration applied; `anon` and `authenticated` can no longer execute `email_exists` | Code + migration |
+| S3 | No security headers | **Deployed and verified**: headers live; CSP **report only**, not enforced | Code (Vercel) |
+| S4 | Repo migrations differ from production | **Done**: repo history matches production (11 migrations); base tables still not in any migration | Repo only |
+| S5 | `pg_net` registered in `public` | **Open, low risk**: needs a separate decision; proposed SQL below, not run | Proposal |
+| S6 | One 738 KiB bundle | **Deployed and verified**: first download down 23%, screens load on demand in production | Code (Vercel) |
+| S7 | Stripe API versions differ | **Documented and centralised**, unchanged on purpose; the deployed functions use the same values | Code (no behaviour change) |
+| S8 | `*` CORS on JWT functions | **Deployed and verified** for the five browser functions. `stripe-webhook` still sends the old wildcard (not redeployed on purpose) | Code (Edge Functions) |
+| S9 | No branch protection | **Open**: needs GitHub Pro for this private repo | GitHub plan |
+| | Error monitoring | **Open**: decision pending, options below | Decision |
+
+## Release record, 10 October 2026
+
+### What was released
+
+| Item | Result | Evidence |
+|---|---|---|
+| PR #65 merged | Merge commit `7a15980` (head `f8132ae`) | CI `test-and-build` green before and after merge |
+| Frontend on Vercel | Deployment completed; production serves `assets/index-CExjlFnn.js`, matching the local build | Checked in the browser on www.zerocontract.io |
+| Security headers (S3) | `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Content-Security-Policy-Report-Only` present | Response headers read on production |
+| S2 migration | `20261010060000_s2_revoke_email_exists.sql` applied by the owner with `npx supabase db push` | Recorded in `supabase_migrations.schema_migrations` with version `20261010060000` (matches the file name) |
+| S2 permission | `anon` **false**, `authenticated` **false**, `service_role` true for `EXECUTE` on `public.email_exists(text)` | Verified independently by the owner and again read only (`has_function_privilege`) |
+| S2 advisor | Both `email_exists` warnings gone | Supabase security advisor |
+
+Note: the migration file's header still says "NOT APPLIED" and `tests/db/migrationHistory.test.js` still lists it as pending. Both are left unchanged here (no migration or test changes in this docs PR); move it to `PRODUCTION_HISTORY` in the next code change.
+
+### Edge Functions
+
+All five deployed one at a time by name, with JWT verification on. `send-reminders` (v8) and `stripe-webhook` (v4) were **not** deployed.
+
+| Function | Version | Deployed by | Source vs `main` (`7a15980`) |
+|---|---|---|---|
+| `zero` | v9 | Supabase deploy tool (single function); a CLI deploy (v8) came just before | identical, byte for byte |
+| `parse-payslip` | v5 | owner, Supabase CLI | identical apart from CRLF line endings |
+| `billing-portal` | v4 | owner, Supabase CLI | identical apart from CRLF line endings |
+| `create-checkout` | v7 | owner, Supabase CLI | identical apart from CRLF line endings |
+| `delete-account` | v2 | owner, Supabase CLI | identical apart from CRLF line endings |
+
+CRLF comes from a Windows checkout and does not change behaviour.
+
+| Function | Unauthenticated request | Preflight from `https://www.zerocontract.io` | Request from `https://example.com` | App check |
+|---|---|---|---|---|
+| `zero` | rejected, 401 | allowed (204 in logs; response readable from www) | blocked in the browser; 403 in logs | Zero answered a question (200) |
+| `parse-payslip` | rejected, 401 | allowed (204 in logs; readable) | blocked; 403 in logs | Test PDF upload reached the function (200) and got the expected "couldn't read text" reply; nothing stored |
+| `billing-portal` | rejected, 401 | allowed (204 in logs; readable) | blocked; 403 in logs | "Manage or cancel your subscription" opened the Stripe billing portal |
+| `create-checkout` | rejected, 401 | allowed (204 in logs; readable) | blocked in the browser (the 403 log entry did not appear) | Not tested: the test account is Zero+, so checkout is not offered |
+| `delete-account` | rejected, 401 | allowed (204 in logs; readable) | blocked in the browser (the 403 log entry did not appear) | Dialog only: both steps show, final button stays disabled until DELETE is typed, Cancel makes no call. Not run against a real account |
+
+"Readable" means the response could be read by the page on www.zerocontract.io, which the browser only allows when `Access-Control-Allow-Origin` matches. The logs also confirm that Supabase's gateway passes preflights through to the function code. Some request log entries were missing (log ingestion is incomplete on the current plan), so the browser result is the primary evidence for the `example.com` rows.
+
+### Signed in smoke tests on production
+
+| Check | Result |
+|---|---|
+| Sign in (owner's own session), Home, Work, Money, Travel, Zero, Profile | Pass |
+| Payslip Checker opens | Pass |
+| Maps autocomplete | Pass at service level (Places returned suggestions on production, no referrer or CSP error). The dropdown itself was not seen: the test tab could not receive real typing |
+| Billing reaches Stripe | Pass through the billing portal |
+| Console | No app errors, no CSP report only messages |
+| Screens load on demand | Pass |
+
+### Still outstanding (not done in this release)
+
+| Item | What is needed |
+|---|---|
+| S1 leaked password protection | Supabase Pro plan, then turn it on (Auth → Password security). The UI is already handling the error |
+| S5 `pg_net` in `public` | A separate decision: accept the warning, or the drop and recreate in a quiet window (SQL below) |
+| S9 branch protection | GitHub Pro under the current setup (private repo, personal account) |
+| Error monitoring | Decision pending: one of the three options below |
+| New subscriber checkout | A free test account and a full checkout flow test with a Stripe test card, on a preview or in test mode |
+| CSP enforcement | Stays report only until the Vercel toolbar handling is decided and real usage has been watched for report only messages |
+| `stripe-webhook` | Still sends the old `Access-Control-Allow-Origin: *` on its responses. Harmless (Stripe ignores CORS). Do not deploy it as part of this release; it changes the next time it is deployed for another reason |
+| Smoke tests still open | (1) Wrong password and unknown email both show "Email or password is incorrect…" on production: needs the owner, as it involves typing a password. (2) The Maps suggestions dropdown seen on screen. (3) New subscriber checkout (above) |
+| Migration bookkeeping | Move `20261010060000` from `PENDING` to `PRODUCTION_HISTORY` in `tests/db/migrationHistory.test.js` and drop "NOT APPLIED" from the file header in the next code PR |
+| Test wording | The title of the `vercel.live` test in `tests/release/securityHeaders.test.js` still says the toolbar "only runs on previews"; correct it in the next code PR (the assertion itself is right) |
 
 ## S1. Leaked password protection
 
@@ -42,7 +112,7 @@ Behaviour verified in code and against Supabase's responses:
 
 Trade off: an unknown email is no longer sent to Sign up with the address filled in. "New here? Create an account" stays on the log in screen.
 
-**Database:** `email_exists` is SECURITY DEFINER and executable by `anon` and `authenticated` (advisor warnings 0028, 0029). Migration `supabase/migrations/20261010060000_s2_revoke_email_exists.sql` revokes that; `service_role` keeps access. **Not applied.** Order: either way is safe (an older cached app that still calls it gets an error and falls back to the neutral message). Rollback: `supabase/rollbacks/20261010060000_s2_revoke_email_exists.down.sql`. Verify after: the two advisor warnings disappear; `select has_function_privilege('anon','public.email_exists(text)','execute')` returns false.
+**Database:** `email_exists` was SECURITY DEFINER and executable by `anon` and `authenticated` (advisor warnings 0028, 0029). Migration `supabase/migrations/20261010060000_s2_revoke_email_exists.sql` revokes that; `service_role` keeps access. **Applied on 10 October 2026** (`npx supabase db push`) and verified: `anon` and `authenticated` return false, both advisor warnings are gone. Order: either way is safe (an older cached app that still calls it gets an error and falls back to the neutral message). Rollback: `supabase/rollbacks/20261010060000_s2_revoke_email_exists.down.sql`. Verify after: the two advisor warnings disappear; `select has_function_privilege('anon','public.email_exists(text)','execute')` returns false.
 
 ## S3. Security headers
 
@@ -67,7 +137,7 @@ Added to `vercel.json` for every path (the existing cache rules and SPA rewrite 
 
 `'unsafe-eval'` is deliberately **not** included. If report only messages show Maps needs it, decide then. `blob:` scripts can only come from code already running on the page, so it does not open a new injection route.
 
-**Vercel preview toolbar:** `vercel.live` is deliberately not allowed. Once the CSP is enforced, the comments toolbar stops working on preview deployments only; production is unaffected. To keep it, allow `https://vercel.live` in `script-src`, `connect-src`, `img-src` and `frame-src` before enforcing.
+**Vercel toolbar:** `vercel.live` is deliberately not allowed. Correction: the toolbar is **not** limited to previews. Its script (`https://vercel.live/_next-live/feedback/feedback.js`) was observed on **production** (www.zerocontract.io) on 10 October 2026, most likely because the browser was signed in to Vercel. Once the CSP is enforced, the toolbar would be blocked wherever it is injected, including production for signed in Vercel team members; normal visitors are not affected. Decide before enforcing: allow `https://vercel.live` in `script-src`, `connect-src`, `img-src` and `frame-src`, or turn the toolbar off for production in Vercel, or accept that it stops working.
 
 **Tested here:**
 * The production build was served with the CSP **enforced**: the landing page rendered, the service worker registered, and there were no violations.
@@ -208,6 +278,8 @@ Production request logs do not record the `Origin` header for edge functions, so
 ## Safe deployment procedure
 
 Each step needs the owner's explicit approval. Stop at the first failure and roll that step back.
+
+**Followed on 10 October 2026:** step 1 (merge `7a15980`, frontend smoke tests), step 3 (migration, by the owner) and step 2 (functions; four deployed by the owner with the CLI, `zero` with the Supabase deploy tool). The steps below stay as the procedure for future releases.
 
 ### 0. Before anything
 
