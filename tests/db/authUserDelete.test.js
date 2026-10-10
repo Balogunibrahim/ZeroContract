@@ -7,9 +7,9 @@ import { readFileSync } from "node:fs";
 import { freshDb, as, USERS, londonMonth } from "./harness.js";
 
 const HARDENING = "20261007120000_zc110_rls_hardening.sql";
-const TIMESHEET = "20261008160000_zc175_shift_timesheet.sql";
-const CASCADE = "20261008180000_auth_user_delete_cascade.sql";
-const ROLLBACK = new URL("../../supabase/rollbacks/20261008180000_auth_user_delete_cascade.down.sql", import.meta.url);
+const TIMESHEET = "20261008154434_zc175_shift_timesheet.sql";
+const CASCADE = "20261008182514_auth_user_delete_cascade.sql";
+const ROLLBACK = new URL("../../supabase/rollbacks/20261008182514_auth_user_delete_cascade.down.sql", import.meta.url);
 const ALL = [HARDENING, TIMESHEET, CASCADE];
 const migrationSql = () => readFileSync(new URL(`../../supabase/migrations/${CASCADE}`, import.meta.url), "utf8");
 

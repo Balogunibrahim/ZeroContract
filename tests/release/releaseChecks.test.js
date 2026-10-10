@@ -50,6 +50,9 @@ describe("migrations need rollbacks", () => {
   it("flags a migration without one", () => {
     expect(migrationsWithoutRollback(["1_a.sql", "2_b.sql"], ["1_a.down.sql"])).toEqual(["2_b"]);
   });
+  it("exempts only the historical migrations from before the rule", () => {
+    expect(migrationsWithoutRollback(["20260720194509_old.sql", "20261006170000_new.sql"], [])).toEqual(["20261006170000_new"]);
+  });
   it("the repo's migrations all have rollbacks", () => {
     expect(migrationsWithoutRollback(readdirSync(join(root, "supabase/migrations")), readdirSync(join(root, "supabase/rollbacks")).filter((f) => f.endsWith(".down.sql")))).toEqual([]);
   });

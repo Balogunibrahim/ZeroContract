@@ -9,7 +9,7 @@
 -- RLS: the existing row policies on public.shifts ((select auth.uid()) =
 -- user_id, ZC 110) already cover new columns.
 --
--- Rollback: supabase/rollbacks/20261008160000_zc175_shift_timesheet.down.sql
+-- Rollback: supabase/rollbacks/20261008154434_zc175_shift_timesheet.down.sql
 
 begin;
 

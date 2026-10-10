@@ -297,7 +297,7 @@ describe("screens", () => {
 });
 
 describe("database change", () => {
-  const sql = readFileSync(resolve(cwd(), "supabase/migrations/20261008160000_zc175_shift_timesheet.sql"), "utf8");
+  const sql = readFileSync(resolve(cwd(), "supabase/migrations/20261008154434_zc175_shift_timesheet.sql"), "utf8");
   it("adds three nullable columns to shifts, with range and pairing checks, and no RLS change", () => {
     expect(sql).toMatch(/add column actual_start_time time,/);
     expect(sql).toMatch(/add column actual_end_time time,/);
@@ -318,7 +318,7 @@ describe("database change", () => {
     ]);
   });
   it("has a rollback", () => {
-    const down = resolve(cwd(), "supabase/rollbacks/20261008160000_zc175_shift_timesheet.down.sql");
+    const down = resolve(cwd(), "supabase/rollbacks/20261008154434_zc175_shift_timesheet.down.sql");
     expect(existsSync(down)).toBe(true);
     expect(readFileSync(down, "utf8")).toMatch(/drop column if exists actual_start_time/);
   });

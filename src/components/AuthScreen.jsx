@@ -153,21 +153,15 @@ function AuthShell({ title, subtitle, children }) {
 export default function AuthScreen({ onShowPrivacy, initialMode }) {
   const [mode, setMode] = useState(initialMode === "signup" ? "signup" : "login");
   const [email, setEmail] = useState(""); // shared across login/signup so the address carries over
-  const [notice, setNotice] = useState("");
+  const switchTo = (m) => setMode(m);
 
-  const switchTo = (m) => { setNotice(""); setMode(m); };
-  const noAccount = () => {
-    setNotice(`We couldn't find an account for ${email ? email : "that email"}. Create one below — or head back to log in if you already have one.`);
-    setMode("signup");
-  };
-
-  if (mode === "signup") return <SignupForm onSwitch={switchTo} onShowPrivacy={onShowPrivacy} email={email} setEmail={setEmail} notice={notice} />;
+  if (mode === "signup") return <SignupForm onSwitch={switchTo} onShowPrivacy={onShowPrivacy} email={email} setEmail={setEmail} />;
   if (mode === "forgot") return <ForgotForm onSwitch={switchTo} email={email} setEmail={setEmail} />;
   if (mode === "confirm") return <ConfirmScreen onSwitch={switchTo} />;
-  return <LoginForm onSwitch={switchTo} onShowPrivacy={onShowPrivacy} email={email} setEmail={setEmail} onNoAccount={noAccount} />;
+  return <LoginForm onSwitch={switchTo} onShowPrivacy={onShowPrivacy} email={email} setEmail={setEmail} />;
 }
 
-function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
+function LoginForm({ onSwitch, onShowPrivacy, email, setEmail }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -185,25 +179,9 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
     if (error) {
       const m = String(error?.message ?? "").toLowerCase();
       if (m.includes("invalid login") || m.includes("invalid credentials")) {
-        // Supabase returns the same error for "no account" and "wrong password".
-        // Check whether the email is registered: if it is, it's a wrong password
-        // (stay here); if not, send them to Sign up with the email carried over.
-        let registered;
-        try {
-          const { data } = await supabase.rpc("email_exists", { p_email: email });
-          registered = data;
-        } catch {
-          registered = null; // unknown: show the neutral message below
-        }
-        setBusy(false);
-        if (registered) {
-          setError("That password isn't right. Try again, or reset it below.");
-        } else if (registered === false) {
-          onNoAccount();
-        } else {
-          setError("Email or password is incorrect. Try again or reset your password below.");
-        }
-        return;
+        // Supabase gives the same error for "no account" and "wrong password",
+        // and so do we: saying which would reveal who has an account (audit S2).
+        setError(AUTH_MESSAGES.loginInvalid);
       } else if (m.includes("email not confirmed")) {
         setError("You haven't confirmed your email yet. Check your inbox for a confirmation link.");
       } else {
@@ -243,7 +221,7 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail, onNoAccount }) {
   );
 }
 
-function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
+function SignupForm({ onSwitch, onShowPrivacy, email, setEmail }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -304,12 +282,6 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail, notice }) {
   return (
     <AuthShell title="Create account" subtitle="Start tracking in two minutes">
       <form onSubmit={handleSubmit}>
-        {notice && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--zc-space-2)", background: COLORS.tint, borderRadius: "var(--zc-radius-md)", padding: "var(--zc-space-3) var(--zc-space-4)", marginBottom: "var(--zc-space-4)" }}>
-            <p style={{ fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.deep, margin: 0, lineHeight: 1.5 }}>{notice}</p>
-            <button type="button" onClick={() => onSwitch("login")} style={{ ...linkBtn, alignSelf: "flex-start" }}>← Back to log in</button>
-          </div>
-        )}
         <div style={{ display: "flex", gap: "var(--zc-space-2)", marginBottom: "var(--zc-space-3)" }}>
           <div style={{ flex: 1 }}>
             <label style={flabel}>First name</label>
