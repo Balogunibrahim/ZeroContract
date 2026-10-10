@@ -10,7 +10,9 @@
 -- an older cached app that still calls it gets an error and already falls
 -- back to the neutral message.
 --
--- NOT APPLIED. Needs explicit approval (APPLY) before running in production.
+-- APPLIED to production on 10 October 2026 (npx supabase db push, version
+-- 20261010060000) and verified: anon and authenticated cannot execute
+-- public.email_exists(text).
 -- Rollback: supabase/rollbacks/20261010060000_s2_revoke_email_exists.down.sql
 
 begin;

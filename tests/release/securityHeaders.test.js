@@ -91,7 +91,7 @@ describe("S3: content security policy (report only)", () => {
     expect(csp["frame-src"]).toContain("https://*.google.com");
   });
 
-  it("does not allow the Vercel preview toolbar (accepted: it only runs on previews)", () => {
+  it("does not allow the Vercel toolbar (vercel.live), which can appear on previews and on production for signed in Vercel users; decide before enforcing CSP", () => {
     expect(header("Content-Security-Policy-Report-Only")).not.toContain("vercel.live");
   });
 

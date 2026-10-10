@@ -21,10 +21,11 @@ const PRODUCTION_HISTORY = [
   "20261007120000_zc110_rls_hardening",
   "20261008154434_zc175_shift_timesheet",
   "20261008182514_auth_user_delete_cascade",
+  "20261010060000_s2_revoke_email_exists",
 ];
 // Written but not yet applied (each needs APPLY). Add here when proposing one;
 // move it into PRODUCTION_HISTORY once applied.
-const PENDING = ["20261010060000_s2_revoke_email_exists"];
+const PENDING = [];
 
 describe("S4: migration history matches production", () => {
   it("the repo holds exactly production's history plus the pending migrations, in order", () => {
@@ -45,6 +46,10 @@ describe("S4: migration history matches production", () => {
 
   it("pending migrations say they are not applied", () => {
     for (const p of PENDING) expect(readFileSync(new URL(`${p}.sql`, dir), "utf8")).toMatch(/NOT APPLIED/);
+  });
+
+  it("applied migrations do not say they are not applied", () => {
+    for (const p of PRODUCTION_HISTORY) expect(readFileSync(new URL(`${p}.sql`, dir), "utf8"), p).not.toMatch(/NOT APPLIED/);
   });
 });
 
