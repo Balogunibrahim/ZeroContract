@@ -133,8 +133,6 @@ async function openSignup() {
 }
 async function submitSignup({ password = "correct-horse" } = {}) {
   await setValue(field("First name"), "Sam");
-  await setValue(field("Last name"), "Lee");
-  await setValue(field("Profession"), "Security");
   await setValue(field("Email"), "sam@example.com");
   await setValue(field("Password"), password);
   await setValue(field("Confirm password"), password);
@@ -153,19 +151,20 @@ describe("SignupForm", () => {
     createProfile.mockResolvedValue({ profile: { id: "u1" }, error: null });
     await openSignup();
     await submitSignup();
-    expect(signUp).toHaveBeenCalledWith(expect.anything(), "sam@example.com", "correct-horse");
-    expect(createProfile).toHaveBeenCalledWith(expect.anything(), "u1", expect.objectContaining({ first_name: "Sam", profession: "Security" }));
+    expect(signUp).toHaveBeenCalledWith(expect.anything(), "sam@example.com", "correct-horse", { firstName: "Sam", taxRegion: "rest_of_uk" });
+    expect(createProfile).toHaveBeenCalledWith(expect.anything(), "u1", expect.objectContaining({ first_name: "Sam", last_name: "", profession: "", tax_region: "rest_of_uk" }));
     expect(alertText()).toBe("");
-    expect(JSON.parse(sessionStorage.getItem("zc_pending_profile"))).toMatchObject({ first_name: "Sam", last_name: "Lee" });
+    expect(JSON.parse(sessionStorage.getItem("zc_pending_profile"))).toMatchObject({ first_name: "Sam", last_name: "" });
   });
 
-  it("13 email confirmation flow shows Account created", async () => {
+  it("13 email confirmation flow shows the neutral check your email screen", async () => {
     signUp.mockResolvedValue({ data: { user, session: null }, error: null });
     await openSignup();
     await submitSignup();
     expect(createProfile).not.toHaveBeenCalled();
     expect(host.textContent).toContain(AUTH_MESSAGES.confirmEmail);
     expect(host.textContent).toContain("Check your email");
+    expect(host.textContent).not.toMatch(/Account created/);
   });
 
   it("15 profile creation failing does not block sign up", async () => {
@@ -230,7 +229,8 @@ describe("SignupForm", () => {
     await openSignup();
     await submitSignup({ password: "short" });
     expect(signUp).not.toHaveBeenCalled();
-    expect(alertText()).toBe(AUTH_MESSAGES.weakPassword);
+    // Shown next to the password field (inline), not as a form level alert.
+    expect(host.querySelector(".zc-field__error")?.textContent).toBe(AUTH_MESSAGES.weakPassword);
   });
 });
 

@@ -14,7 +14,8 @@ export const AUTH_MESSAGES = {
   rateLimited: "Too many signup attempts. Please wait a few minutes and try again.",
   invalidEmail: "Please enter a valid email address.",
   weakPassword: "Your password must be at least 8 characters.",
-  confirmEmail: "Account created. Check your email to confirm your account.",
+  // Neutral: Supabase answers the same for a new email and one already registered.
+  confirmEmail: "Check your email to finish signing up.",
   network: "Couldn't create your account. Check your connection and try again.",
   signupFailed: "Something went wrong creating your account. Please try again.",
   loginNetwork: "Couldn't log you in. Check your connection and try again.",

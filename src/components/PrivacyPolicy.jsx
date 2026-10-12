@@ -41,7 +41,7 @@ export default function PrivacyPolicy({ onClose }) {
           We collect and store the following personal data:
           <ul style={listStyle}>
             <li><strong>Account information</strong>: your email address and password (stored as a secure hash, never in plain text). Required to provide you with a private, personal account.</li>
-            <li><strong>Profile information</strong>: your first name, last name, and profession. Collected to personalise your experience.</li>
+            <li><strong>Profile information</strong>: your first name, last name, and profession. Collected at signup or through your Profile to personalise your experience.</li>
             <li><strong>Tax region</strong>: which part of the UK you are in (England/Wales/Northern Ireland or Scotland). Collected solely to calculate your estimated tax liability. This field is optional and can be skipped.</li>
             <li><strong>Tax and pay settings</strong>: if you choose to add them, your tax code, student loan plan, pension contribution percentage and yearly income from other sources. Used only to make your tax and take home estimates more accurate.</li>
             <li><strong>Shift data</strong>: dates, times, employers, hourly rates, earnings, notes, payday dates and whether you have been paid. This is the core purpose of the app.</li>
