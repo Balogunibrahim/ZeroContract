@@ -24,20 +24,28 @@ Primary key `(user_id, policy_version)`: a future policy version can add a row w
 
 ### Recording
 
-A trigger on `auth.users` (`on_auth_user_created_record_consent`, AFTER INSERT) runs `private.record_signup_consent()`. It fires when Supabase Auth creates the account, which for an email sign up is the sign up request itself.
+**How Supabase Auth writes a new account.** In one transaction it:
+1. inserts `auth.users` with the sign up details (user metadata) only;
+2. inserts the account's `auth.identities` row (`provider` = `email`, `google`, ...);
+3. **updates** app metadata (provider, providers, and anything passed as `app_metadata`).
 
-* Email accounts: `raw_user_meta_data.privacy_consent` must be JSON `true` and `privacy_policy_version` must be supported. Otherwise it raises, the `auth.users` insert is rolled back, Supabase Auth answers "Database error saving new user", and **no account, profile or record exists**. The app shows its generic sign up failure; the app itself never sends a sign up without consent.
-* `source` is `'admin_attested'` only when `raw_app_meta_data.consent_source = 'admin_attested'`. App metadata can only be set with the service role key, never by a sign up.
-* Google and other providers: not blocked, no record (D9). Their flow doesn't capture consent.
-* Email confirmation, resend and repeat sign ups are not inserts, so they never touch the record. Later edits to user metadata change nothing.
+So the provider is only reliable on `auth.identities`, and app metadata only exists at commit. The first local run showed it: an admin created account was recorded as `signup` because `consent_source` wasn't there at insert time. The same order means the first version would have refused every Google sign up (no provider at insert time). The local check now prints this order in a diagnostic step.
+
+Two triggers on `auth.identities`:
+
+* **Check** (`on_auth_identity_created_check_consent`, AFTER INSERT, immediate). When an account is created with an email identity, `raw_user_meta_data.privacy_consent` must be JSON `true` and `privacy_policy_version` supported. Otherwise it raises: the transaction rolls back, Supabase Auth answers "Database error saving new user", and **no account, identity, profile or record exists**. It runs before Auth sends the confirmation email, so no email goes out.
+* **Record** (`on_auth_identity_created_record_consent`, constraint trigger, DEFERRABLE INITIALLY DEFERRED, so it runs at commit). Reads the finished account, checks again, and inserts the row: `source = 'admin_attested'` only if `raw_app_meta_data.consent_source = 'admin_attested'` at commit (app metadata can only be set with the service role key), otherwise `signup`.
+* **"Account created"** means the email identity is the user's only identity. Linking an email identity to an existing Google account is not checked and gets no record (D9).
+* Google and other providers: not blocked, no record (D9).
+* Email confirmation, resend and repeat sign ups don't insert identities, so they never touch the record. Later edits to user metadata change nothing.
 
 ### Permissions (D10, D12)
 
 * RLS on, no policies.
 * `anon`, `authenticated`: no privileges at all.
 * `service_role`: SELECT only. Supabase's default privileges would grant everything to all three API roles; the migration revokes that and its final check fails if the grants differ.
-* Trigger `privacy_consents_immutable`: UPDATE and DELETE refused for every role, except a delete cascaded from deleting the account (the `auth.users` row is already gone). `privacy_consents_no_truncate`: TRUNCATE refused.
-* `private` schema (not exposed by the API). `record_signup_consent` is executable by no API role. `my_consent_recorded_at()` returns only the caller's own time (`auth.uid()`), used by the profile trigger.
+* Trigger `privacy_consents_immutable`: UPDATE and DELETE refused for every role. The exception is the delete made by the foreign key cascade when the account is deleted: Postgres runs it from inside the `auth.users` delete's own trigger, so it arrives nested (`pg_trigger_depth() > 1`); a direct DELETE never is. This needs no read of `auth.users` (the first version looked the user up, which depends on the cascade's privileges). No API role has DELETE at all, so only the owner could nest a delete, and the owner can bypass the trigger anyway. `privacy_consents_no_truncate`: TRUNCATE refused.
+* `private` schema (not exposed by the API). `check_signup_consent`, `record_signup_consent`, `assert_signup_consent` and `is_first_identity` are executable by no API role. `my_consent_recorded_at()` returns only the caller's own time (`auth.uid()`), used by the profile trigger.
 
 ### Profiles
 
@@ -78,17 +86,24 @@ Limitations: the record shows an administrator stated consent was given, not tha
 
 ### PGlite (in this repo, runs in CI)
 
-`tests/db/privacyConsent.test.js`, 34 tests: valid sign up; profile takes the server time; confirmation and metadata edits change nothing; Google; admin attested and refused without details; a sign up can't claim admin attested; nine invalid consent/version cases each leave no account, profile or record; no metadata; `anon` and `authenticated` refused everything; `service_role` read only; owner update/delete/truncate refused; functions not callable, lookup limited to the caller; account deletion removes user, profile, shifts and record, other accounts untouched; legacy accounts delete; **mutation check: without the cascade exemption, account deletion fails**; profile consent frozen for users and `service_role` with other fields and billing protection working; existing profiles unchanged with no invented rows; Stage A; recovery; full rollback; re-apply; double apply fails as a whole; the migration's self check rejects wrong grants; local check files stay in sync. Plus `tests/client/signup.test.jsx`: the app's `PRIVACY_POLICY_VERSION` is accepted by the migration.
+`tests/db/privacyConsent.test.js`, 38 tests. Supabase Auth is simulated in its real order, as `supabase_auth_admin` in one transaction (user, then identity, then app metadata update):
 
-Simulated: Supabase Auth is modelled by inserting/deleting `auth.users` as `supabase_auth_admin`. Not covered here: the real Auth server and Supabase's own ownership of `auth.users`. That is what the local check is for.
+* **Sign ups:** valid sign up; profile takes the server time; confirmation and metadata edits change nothing; Google in Auth's real order (not blocked, no record); admin attested even though app metadata arrives after the insert (local failure 1); refusal without details; no self claimed admin attested; linking an email identity to a Google account (no check, no record).
+* **Refusals:** an invalid sign up fails at the identity insert, before Auth goes on; consent removed before commit fails at commit; nine invalid consent/version cases each leave no account, profile or record; no metadata at all.
+* **Access:** `anon` and `authenticated` refused everything; `service_role` read only; owner update, delete and truncate refused; the four functions not callable by API roles; the lookup is limited to the caller.
+* **Account deletion:** removes user, profile, shifts and record, other accounts untouched; legacy accounts delete; **mutation check: without the cascade exemption, deletion fails**; deletion works with a non superuser table owner that can't read `auth` at all.
+* **Profiles:** consent frozen for users and `service_role`, while other fields and billing protection keep working; existing profiles unchanged with no invented rows.
+* **Rollback:** Stage A; recovery; full rollback; re-apply; double apply fails as a whole; the self check rejects wrong grants.
+* **Sync:** the local check files stay in sync with the harness.
+
+`tests/client/signup.test.jsx` checks the app's `PRIVACY_POLICY_VERSION` is accepted by the migration.
 
 ### Local Supabase (real Auth server, Docker)
 
-**Not run yet.** The development workspace used for this PR cannot pull container images (Docker Hub, AWS ECR and GitHub registries are blocked by its network allowlist), so it must be run on a machine with Docker. Results go below.
-
-| Date | Result | By |
+| Date | Result | Notes |
 |---|---|---|
-| | | |
+| 12 Oct 2026 (owner) | 16 passed, 2 failed (first version) | Admin attested recorded as `signup` (app metadata written after the insert). Account deletion failed through the Auth API with an empty error (`{}`). Both led to this version: triggers moved to `auth.identities`, the record taken at commit, deletion exemption without an `auth.users` read, and real errors and log lines in the script. The Google check in that run inserted the provider at insert time, which real Auth doesn't do; it's now simulated in Auth's order. |
+| | | Rerun of this version: pending |
 
 ## Local Supabase check
 
@@ -105,7 +120,14 @@ Runs only against a local stack; the script refuses any non local API URL.
    ```
    node scripts/d6-local/verify.mjs <path to that empty folder>
    ```
-4. It applies `scripts/d6-local/baseline.sql`, the production migrations and D6 to the local database, then checks through the real Auth server: valid sign up and record; five invalid sign ups refused with no account; profile consent protection; user can't read or write the table; `service_role` read only; owner refused by the trigger; admin attested account and refusal without details; Google user (simulated at database level as the Auth role, since OAuth can't run locally); account deletion removes user, profile and record; Stage A and recovery; export; full rollback; re-apply.
+4. It applies `scripts/d6-local/baseline.sql`, the production migrations and D6 to the local database, then:
+   * prints a **diagnostic**: the order in which the real Auth server writes users, identities and app metadata for a sign up and an admin created account (temporary logging triggers, keys only);
+   * checks through the real Auth server: valid sign up and record; five invalid sign ups refused with no account; profile consent protection; the user can't read or write the table; `service_role` read only; owner refused by the trigger; admin attested account and refusal without details;
+   * Google user, simulated at database level as the Auth role in Auth's real order (OAuth can't run locally);
+   * account deletion: a direct SQL probe as the Auth role (rolled back), then the Auth admin API; user, profile, identity and record removed;
+   * Stage A and recovery; export; full rollback; re-apply.
+
+   Failed API calls show name, status, code and message, plus matching error lines from the local Auth and database logs (emails, tokens and keys redacted).
 5. Send `d6-local-results.txt` (written in the repo folder; don't commit it). Then `npx supabase@2 stop` in the empty folder.
 
 ## Before APPLY
@@ -114,7 +136,7 @@ Runs only against a local stack; the script refuses any non local API URL.
 2. D13: local Supabase check passes, results recorded above.
 3. Owner runs `npx supabase db push --dry-run` and confirms only `20261012140000_d6_privacy_consents` would be applied.
 4. Owner says APPLY, then runs `npx supabase db push`.
-5. Read only checks: the two triggers exist; `has_table_privilege` matches the permissions above; `select count(*) from public.privacy_consents` is 0; profiles unchanged.
+5. Read only checks: the two `auth.identities` triggers and the profiles trigger exist; `has_table_privilege` matches the permissions above; `select count(*) from public.privacy_consents` is 0; profiles unchanged.
 6. Live: one sign up with a new test address gives one record; Home greets by first name; account deletion of that test account removes the record.
 7. Move the migration from `PENDING` to `PRODUCTION_HISTORY` in `tests/db/migrationHistory.test.js` and update its header to APPLIED.
 
@@ -124,11 +146,13 @@ Runs only against a local stack; the script refuses any non local API URL.
 
 ### Levels
 
-* **Stage A** (`20261012140000_d6_privacy_consents.stage_a.down.sql`): drops only the `auth.users` trigger. Sign ups behave as before D6 immediately. Records stay, still immutable, still deleted with the account; profile consent stays protected. Use when sign ups fail because of D6.
-* **Recovery after Stage A**: re-create the trigger:
+* **Stage A** (`20261012140000_d6_privacy_consents.stage_a.down.sql`): drops only the two `auth.identities` triggers. Sign ups behave as before D6 immediately (new accounts get no record while it's off). Records stay, still immutable, still deleted with the account; profile consent stays protected. Use when sign ups fail because of D6.
+* **Recovery after Stage A**: re-create both triggers:
   ```sql
-  create trigger on_auth_user_created_record_consent after insert on auth.users
-    for each row execute function private.record_signup_consent();
+  create trigger on_auth_identity_created_check_consent after insert on auth.identities
+    for each row execute function private.check_signup_consent();
+  create constraint trigger on_auth_identity_created_record_consent after insert on auth.identities
+    deferrable initially deferred for each row execute function private.record_signup_consent();
   ```
 * **Full** (`20261012140000_d6_privacy_consents.down.sql`): removes D6. **Dropping the table deletes every consent record; export first** (below). Profiles and all other data stay; the app writes profile consent itself again.
 
@@ -154,7 +178,7 @@ All three were exercised in PGlite (and are part of the local check): sign ups w
 
 ### After any rollback
 
-Read only checks: list triggers on `auth.users` and `profiles`; whether `public.privacy_consents` exists; one test sign up.
+Read only checks: list triggers on `auth.identities` and `profiles`; whether `public.privacy_consents` exists; one test sign up.
 
 ## Export before a full rollback
 
