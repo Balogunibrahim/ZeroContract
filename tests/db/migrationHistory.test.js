@@ -25,7 +25,7 @@ const PRODUCTION_HISTORY = [
 ];
 // Written but not yet applied (each needs APPLY). Add here when proposing one;
 // move it into PRODUCTION_HISTORY once applied.
-const PENDING = [];
+const PENDING = ["20261012140000_d6_privacy_consents"];
 
 describe("S4: migration history matches production", () => {
   it("the repo holds exactly production's history plus the pending migrations, in order", () => {
@@ -40,7 +40,8 @@ describe("S4: migration history matches production", () => {
 
   it("every rollback belongs to a migration", () => {
     for (const r of readdirSync(rollbacks).filter((f) => f.endsWith(".down.sql"))) {
-      expect(files, r).toContain(r.replace(/\.down\.sql$/, ".sql"));
+      // A migration can have a staged rollback too, e.g. <name>.stage_a.down.sql (D6).
+      expect(files, r).toContain(r.replace(/(\.stage_[a-z]+)?\.down\.sql$/, ".sql"));
     }
   });
 

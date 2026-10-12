@@ -24,6 +24,7 @@ enforcement are still open, and some smoke tests are outstanding.
 | S8 | `*` CORS on JWT functions | **Deployed and verified** for the five browser functions. `stripe-webhook` still sends the old wildcard (not redeployed on purpose) | Code (Edge Functions) |
 | S9 | No branch protection | **Open**: needs GitHub Pro for this private repo | GitHub plan |
 | | Error monitoring | **Open**: decision pending, options below | Decision |
+| D6 | Profile consent written by the browser | **Migration written, NOT APPLIED**: server side `privacy_consents` record and frozen profile consent; local Supabase check pending. See `docs/security/d6-privacy-consent.md` | Migration (needs APPLY) |
 
 ## Release record, 10 October 2026
 

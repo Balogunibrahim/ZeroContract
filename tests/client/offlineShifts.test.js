@@ -400,6 +400,7 @@ describe("13. security unchanged", () => {
   });
   it("no migration or policy files were added for this", () => {
     const migrations = readdirSync(join(root, "supabase/migrations"));
-    expect(migrations.some((m) => /offline|121/i.test(m))).toBe(false);
+    // ZC 121 by name; a bare /121/ also matched timestamps such as 20261012140000.
+    expect(migrations.some((m) => /offline|zc_?121/i.test(m))).toBe(false);
   });
 });

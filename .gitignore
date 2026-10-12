@@ -31,3 +31,6 @@ deno.lock
 dist*/
 *.backup
 buildlog*.txt
+
+# D6 local Supabase check output
+d6-local-results.txt
