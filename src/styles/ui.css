@@ -860,3 +860,63 @@ textarea.zc-input { min-height: 96px; padding: var(--zc-space-3) var(--zc-space-
   .zc-timesheet__summary { grid-template-columns: 1fr; }
   .zc-timesheet__item { flex-direction: column; align-items: stretch; }
 }
+
+/* Sign in screens (log in, sign up, forgot password, check your email,
+   set a new password). The page scrolls; the card never scrolls inside. */
+.zc-auth {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(var(--zc-space-6), env(safe-area-inset-top)) var(--zc-space-4) max(var(--zc-space-6), env(safe-area-inset-bottom));
+  background: radial-gradient(120% 70% at 50% 0%, #123f30, #0d2c22 60%, #0a211a);
+  font-family: var(--zc-font-body); text-align: left; box-sizing: border-box;
+}
+.zc-auth__card {
+  width: 100%; max-width: 420px; background: var(--zc-color-bg);
+  border-radius: var(--zc-radius-sheet); overflow: hidden; box-shadow: var(--zc-shadow-float);
+}
+.zc-auth__header {
+  position: relative; overflow: hidden; color: #fff;
+  padding: var(--zc-space-8) var(--zc-space-6) var(--zc-space-6);
+  background: linear-gradient(150deg, #0b4835, #0b3d2e 75%, #092b21);
+}
+.zc-auth__header > * { position: relative; }
+.zc-auth__header > .zc-auth__glow {
+  position: absolute; right: -30px; top: -40px; width: 150px; height: 150px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 160, 43, .22), transparent 70%);
+}
+.zc-auth__title { color: inherit; margin: var(--zc-space-4) 0 var(--zc-space-1); }
+.zc-auth__subtitle { margin: 0; font-size: var(--zc-text-small); color: #bfe0d3; }
+.zc-auth__body { padding: var(--zc-space-6); display: flex; flex-direction: column; gap: var(--zc-space-4); }
+.zc-auth__body > form { display: flex; flex-direction: column; gap: var(--zc-space-4); margin: 0; }
+.zc-auth__intro { margin: 0; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); line-height: var(--zc-leading-body); }
+.zc-auth__alert, .zc-auth__info {
+  margin: 0; padding: var(--zc-space-3); border-radius: var(--zc-radius-sm);
+  font-size: var(--zc-text-small); line-height: var(--zc-leading-body);
+}
+.zc-auth__alert { color: var(--zc-color-danger); background: var(--zc-color-danger-bg); }
+.zc-auth__info { color: var(--zc-color-text); background: var(--zc-color-success-bg); }
+.zc-auth__forgot { display: flex; justify-content: flex-end; margin-top: calc(var(--zc-space-2) * -1); }
+.zc-auth__link {
+  min-height: var(--zc-touch); display: inline-flex; align-items: center; padding: 0 var(--zc-space-1);
+  border: none; background: none; cursor: pointer; border-radius: var(--zc-radius-xs);
+  font-family: var(--zc-font-body); font-size: var(--zc-text-small); font-weight: var(--zc-weight-semibold); color: var(--zc-color-accent-text);
+}
+.zc-auth__link--quiet { font-weight: var(--zc-weight-regular); color: var(--zc-color-text-muted); }
+.zc-auth__link:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 2px; }
+.zc-auth__footer { margin: 0; text-align: center; font-size: var(--zc-text-small); color: var(--zc-color-text-muted); }
+.zc-auth__center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--zc-space-3); }
+.zc-auth__icon {
+  width: 72px; height: 72px; border-radius: var(--zc-radius-sheet); display: grid; place-items: center;
+  background: var(--zc-color-accent-soft); color: var(--zc-color-accent-text);
+}
+
+/* Password with show/hide. The toggle is a 44px target inside the field. */
+.zc-password { position: relative; }
+.zc-password__input { padding-right: 52px; }
+.zc-password__toggle {
+  position: absolute; top: 50%; right: var(--zc-space-1); transform: translateY(-50%);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: none; background: none; cursor: pointer; border-radius: var(--zc-radius-sm); color: var(--zc-color-text-muted);
+}
+.zc-password__toggle:hover { color: var(--zc-color-text); }
+.zc-password__toggle:focus-visible { outline: 3px solid var(--zc-color-focus); outline-offset: 0; }
