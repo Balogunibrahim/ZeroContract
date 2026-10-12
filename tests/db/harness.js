@@ -18,7 +18,23 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (
+  id uuid primary key,
+  email text,
+  raw_user_meta_data jsonb,  -- sign up details (user editable)
+  raw_app_meta_data jsonb,   -- provider etc. (server only)
+  email_confirmed_at timestamptz
+);
+create table auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null,       -- 'email', 'google', ...
+  created_at timestamptz default now()
+);
+-- Supabase Auth creates, updates and deletes users as this role.
+create role supabase_auth_admin nologin;
+grant usage on schema auth to supabase_auth_admin;
+grant select, insert, update, delete on auth.users, auth.identities to supabase_auth_admin;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

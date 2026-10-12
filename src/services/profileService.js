@@ -78,6 +78,9 @@ export function newProfileRow(userId, base, updates = {}, now = new Date()) {
   const { columns: baseColumns } = splitProfileUpdates(base || {});
   const { columns, settingsPatch } = splitProfileUpdates(updates);
   const row = { ...baseColumns, ...columns, id: userId, privacy_consent: true, privacy_consent_at: now.toISOString() };
+  // D6 (once applied): the database ignores these two and copies the server
+  // recorded consent instead (public.protect_privacy_consent). Still sent so
+  // the app keeps working the same way before the migration is applied.
   if (Object.keys(settingsPatch).length > 0) row.settings = settingsPatch;
   return row;
 }

@@ -310,3 +310,12 @@ describe("privacy policy wording", () => {
     expect(readFileSync(resolve("src/components/PrivacyPolicy.jsx"), "utf8")).toMatch(/your first name, last name, and profession\. Collected at signup or through your Profile to personalise your experience\./);
   });
 });
+
+describe("D6: the app and the database agree on the policy version", () => {
+  it("PRIVACY_POLICY_VERSION is one the D6 migration accepts", () => {
+    const migration = readFileSync(resolve("supabase/migrations/20261012140000_d6_privacy_consents.sql"), "utf8");
+    const allowed = [...migration.matchAll(/version (?:not )?in \(([^)]*)\)/g)].map((m) => m[1]);
+    expect(allowed.length).toBeGreaterThanOrEqual(2); // table check and trigger check
+    for (const list of allowed) expect(list).toContain(`'${PRIVACY_POLICY_VERSION}'`);
+  });
+});
