@@ -20,7 +20,7 @@ export const AUTH_MESSAGES = {
   loginNetwork: "Couldn't log you in. Check your connection and try again.",
   loginFailed: "Something went wrong logging you in. Please try again.",
   // S2: one message whether or not the email has an account (no enumeration).
-  loginInvalid: "Email or password is incorrect. Try again, or reset your password below.",
+  loginInvalid: "Email or password is incorrect. Try again, or use Forgot password to reset it.",
   // S1: used once leaked password protection is on (Supabase rejects breached passwords).
   pwnedPassword: "This password has appeared in a data breach. Please choose a different one.",
   passwordUpdateFailed: "Couldn't update your password. Please try again, or request a new reset link.",

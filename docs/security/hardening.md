@@ -104,7 +104,7 @@ Behaviour verified in code and against Supabase's responses:
 
 | Flow | Before | Now |
 |---|---|---|
-| Log in, wrong password or unknown email | Called `email_exists`, then said "That password isn't right" (account exists) or "We couldn't find an account for …" (no account) | One message for both: "Email or password is incorrect. Try again, or reset your password below." No database lookup |
+| Log in, wrong password or unknown email | Called `email_exists`, then said "That password isn't right" (account exists) or "We couldn't find an account for …" (no account) | One message for both: "Email or password is incorrect. Try again, or use Forgot password to reset it." No database lookup |
 | Password reset | "If that email has an account, a reset link is on its way" | Unchanged (already neutral) |
 | Sign up with an existing email | With email confirmation on (it is), Supabase answers exactly as for a new email | Unchanged. The "already exists" mapping only applies if Supabase itself reports it (confirmation off) |
 | "Email not confirmed" | Supabase only returns it after a correct password | Unchanged |
@@ -293,7 +293,7 @@ Vercel deploys `main` to production. Nothing else changes: no database, no funct
 
 Smoke test on production:
 1. `curl -sI https://www.zerocontract.io` shows `strict-transport-security`, `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy`, `permissions-policy` and `content-security-policy-report-only`.
-2. A wrong password for a real account and an unknown email both show "Email or password is incorrect. Try again, or reset your password below."
+2. A wrong password for a real account and an unknown email both show "Email or password is incorrect. Try again, or use Forgot password to reset it."
 3. Real sign in works; Home, Work, Money (and Travel), Zero and Profile all open.
 4. Add a shift with an address: Maps autocomplete suggests addresses.
 5. Installed app: go offline, add a shift: "saved on this device".
