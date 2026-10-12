@@ -102,9 +102,15 @@ const email = (tag) => `d6-${tag}-${stamp}@example.com`; // local mail catcher o
 const PASSWORD = "local-test-Password-1";
 const VERSION = "2026-10"; // must match src/services/authService.js PRIVACY_POLICY_VERSION
 const meta = (o = {}) => ({ first_name: "Sam", tax_region: "scotland", privacy_consent: true, privacy_policy_version: VERSION, ...o });
-async function userByEmail(e) {
-  const data = await must(service.auth.admin.listUsers({ perPage: 1000 }), "list users");
-  return data.users.find((u) => u.email === e) || null;
+// Does an account exist? Read straight from the local database, so the
+// answer never depends on the Auth server's list endpoint.
+function accountExists(e) {
+  return psql(`select count(*) from auth.users where lower(email) = lower('${e}')`, { as: "supabase_admin" }) !== "0";
+}
+// Counts left behind for one user id, read straight from the database.
+function leftovers(id) {
+  const q = (t, c) => Number(psql(`select count(*) from ${t} where ${c} = '${id}'`, { as: "supabase_admin" }));
+  return { user: q("auth.users", "id"), identities: q("auth.identities", "user_id"), profiles: q("public.profiles", "id"), consents: q("public.privacy_consents", "user_id") };
 }
 const consentRows = async (id) => must(service.from("privacy_consents").select("*").eq("user_id", id), "read privacy_consents as service_role");
 
@@ -160,7 +166,7 @@ for (const [tag, o] of [["missing", { privacy_consent: undefined }], ["false", {
     const { data, error } = await fresh().auth.signUp({ email: e, password: PASSWORD, options: { data: meta(o) } });
     ok(error, `expected an error, got user ${data?.user?.id}`);
     results.push(`      refused with: ${describe(error)}`);
-    ok(!(await userByEmail(e)), "an account was created");
+    ok(!accountExists(e), "an account was created");
   });
 }
 
@@ -204,7 +210,7 @@ await check("admin created account without consent details: refused, no account"
   const { error } = await service.auth.admin.createUser({ email: e, password: PASSWORD, email_confirm: true });
   ok(error, "expected an error");
   results.push(`      refused with: ${describe(error)}`);
-  ok(!(await userByEmail(e)), "an account was created");
+  ok(!accountExists(e), "an account was created");
 });
 
 // 5. Google: a real OAuth round trip isn't possible locally. Simulated at the
@@ -214,8 +220,13 @@ await check("admin created account without consent details: refused, no account"
 let googleId;
 await check("Google user (simulated in Auth's real order as supabase_auth_admin): created, no consent record", async () => {
   const out = psql(`begin; set local role supabase_auth_admin;
-    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${email("google")}', '{"full_name":"G User"}', now(), now())
+    -- Token columns default to NULL in auth.users, but Auth always writes ''.
+    -- A NULL there makes Auth's user list fail with 500 "{}" (seen in run 2).
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
+      phone_change, phone_change_token, reauthentication_token)
+    values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${email("google")}', '{"full_name":"G User"}', now(), now(),
+      '', '', '', '', '', '', '', '')
     returning id;
     commit;`, { as: "supabase_admin" });
   googleId = out.split(/\r?\n/).find((l) => /^[0-9a-f-]{36}$/.test(l));
@@ -227,6 +238,11 @@ await check("Google user (simulated in Auth's real order as supabase_auth_admin)
     commit;`, { as: "supabase_admin" });
   ok((await consentRows(googleId)).length === 0, "a record was created for Google");
 });
+await check("Auth admin API can still list users (no test row breaks Auth)", async () => {
+  const nulls = psql(`select count(*) from auth.users where confirmation_token is null or recovery_token is null or email_change is null or email_change_token_new is null`, { as: "supabase_admin" });
+  ok(nulls === "0", `${nulls} user row(s) with NULL token columns (Auth can't load those)`);
+  await must(service.auth.admin.listUsers({ page: 1, perPage: 50 }), "admin listUsers");
+});
 
 // 6. Account deletion. First a direct probe as the Auth role (rolled back),
 // so a database error is visible even if the API hides it; then the API.
@@ -235,12 +251,13 @@ await check("account deletion probe (SQL as supabase_auth_admin, rolled back): n
   ok(!err, `database refused the delete: ${redact(err)}`);
 });
 await check("account deletion through the Auth admin API: user, profile, identity and consent record all removed", async () => {
-  await must(service.auth.admin.deleteUser(userA.id), "admin deleteUser");
-  ok(!(await userByEmail(email("a"))), "user still exists");
-  ok((await consentRows(userA.id)).length === 0, "consent record left behind");
-  const prof = await must(service.from("profiles").select("id").eq("id", userA.id), "read profile");
-  ok(prof.length === 0, "profile left behind");
-  ok(psql(`select count(*) from auth.identities where user_id = '${userA.id}'`, { as: "supabase_admin" }) === "0", "identity left behind");
+  const before = leftovers(userA.id);
+  ok(before.user === 1 && before.identities === 1 && before.profiles === 1 && before.consents === 1, `unexpected starting state ${JSON.stringify(before)}`);
+  await must(service.auth.admin.deleteUser(userA.id), "step 1, admin deleteUser");
+  const after = leftovers(userA.id);
+  ok(Object.values(after).every((n) => n === 0), `step 2, rows left in the database: ${JSON.stringify(after)}`);
+  const { error } = await service.auth.admin.getUserById(userA.id);
+  ok(error && (error.status === 404 || /not.?found/i.test(error.message)), `step 3, Auth still returns the user: ${describe(error)}`);
 });
 
 // 7. Rollback Stage A and recovery.

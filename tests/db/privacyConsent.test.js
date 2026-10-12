@@ -351,6 +351,14 @@ describe("D6: local Supabase check stays in sync", () => {
     expect(baseline).toContain(tables.trim());
   });
 
+  it("the verify script's simulated Google user fills the token columns Auth can't read as NULL (run 2 failure)", () => {
+    const script = readFileSync(new URL("../../scripts/d6-local/verify.mjs", import.meta.url), "utf8");
+    const insert = script.slice(script.indexOf("insert into auth.users (id, instance_id"), script.indexOf("returning id;", script.indexOf("insert into auth.users (id, instance_id")));
+    for (const col of ["confirmation_token", "recovery_token", "email_change", "email_change_token_new"]) expect(insert, col).toContain(col);
+    expect(script).toMatch(/Auth admin API can still list users/);
+    expect(script).not.toMatch(/userByEmail|listUsers\(\{ perPage: 1000 \}\)/); // deletion checks read the database instead
+  });
+
   it("the verify script never targets anything but a local API", () => {
     const script = readFileSync(new URL("../../scripts/d6-local/verify.mjs", import.meta.url), "utf8");
     expect(script).toMatch(/Refusing to run: API_URL is not local/);

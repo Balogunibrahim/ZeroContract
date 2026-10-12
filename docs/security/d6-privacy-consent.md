@@ -44,7 +44,7 @@ Two triggers on `auth.identities`:
 * RLS on, no policies.
 * `anon`, `authenticated`: no privileges at all.
 * `service_role`: SELECT only. Supabase's default privileges would grant everything to all three API roles; the migration revokes that and its final check fails if the grants differ.
-* Trigger `privacy_consents_immutable`: UPDATE and DELETE refused for every role. The exception is the delete made by the foreign key cascade when the account is deleted: Postgres runs it from inside the `auth.users` delete's own trigger, so it arrives nested (`pg_trigger_depth() > 1`); a direct DELETE never is. This needs no read of `auth.users` (the first version looked the user up, which depends on the cascade's privileges). No API role has DELETE at all, so only the owner could nest a delete, and the owner can bypass the trigger anyway. `privacy_consents_no_truncate`: TRUNCATE refused.
+* Trigger `privacy_consents_immutable`: UPDATE and DELETE refused for every role. The exception is the delete made by the foreign key cascade when the account is deleted: Postgres runs it from inside the `auth.users` delete's own trigger, so it arrives nested (`pg_trigger_depth() > 1`); a direct DELETE never is. This needs no read of `auth.users`. (The first version looked the user up. That turned out not to be the cause of the local "deletion" failure, which was a test artefact, but the nested check is simpler, needs no extra privileges and is covered by the same tests.) No API role has DELETE at all, so only the owner could nest a delete, and the owner can bypass the trigger anyway. `privacy_consents_no_truncate`: TRUNCATE refused.
 * `private` schema (not exposed by the API). `check_signup_consent`, `record_signup_consent`, `assert_signup_consent` and `is_first_identity` are executable by no API role. `my_consent_recorded_at()` returns only the caller's own time (`auth.uid()`), used by the profile trigger.
 
 ### Profiles
@@ -103,7 +103,8 @@ Limitations: the record shows an administrator stated consent was given, not tha
 | Date | Result | Notes |
 |---|---|---|
 | 12 Oct 2026 (owner) | 16 passed, 2 failed (first version) | Admin attested recorded as `signup` (app metadata written after the insert). Account deletion failed through the Auth API with an empty error (`{}`). Both led to this version: triggers moved to `auth.identities`, the record taken at commit, deletion exemption without an `auth.users` read, and real errors and log lines in the script. The Google check in that run inserted the provider at insert time, which real Auth doesn't do; it's now simulated in Auth's order. |
-| | | Rerun of this version: pending |
+| 12 Oct 2026 (owner) | 26 passed, 1 failed (identities version) | Admin attested, Stage A, full rollback and re-apply pass. The direct SQL deletion probe as `supabase_auth_admin` passed, and `deleteUser` itself succeeded; the failure was the **next** call, `listUsers` (`AuthRetryableFetchError`, status 500, body `{}`). Cause: the script's own simulated Google user was inserted with the `auth.users` token columns (`confirmation_token`, `recovery_token`, `email_change`, `email_change_token_new`) left NULL. Their default is NULL, but Auth always writes `''` (no production user has a NULL there), and Auth fails to load a user list containing a NULL. Run 1's "deletion" failure was most likely the same artefact. Fixed in the script: the simulated row sets those columns to `''`; a separate check confirms Auth can still list users; deletion is verified by reading the database plus `getUserById` for that one user. **No migration change.** |
+| | | Rerun after the script fix: pending |
 
 ## Local Supabase check
 
