@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Sign in redesign PR 3: the first run welcome is Home's no shifts card.
 // No full screen dialog, no dismiss button; it goes away when the first
-// shift is saved. The intro animation plays once per device.
+// shift is saved. The intro animation plays on every visit, then log in.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -63,10 +63,15 @@ describe("the full screen welcome is gone", () => {
   });
 });
 
-describe("intro animation", () => {
-  it("plays on the first visit on this device only (localStorage, not per session)", () => {
-    expect(app).toMatch(/localStorage\.getItem\("zc_intro"\) === "1"/);
-    expect(app).toMatch(/localStorage\.setItem\("zc_intro", "1"\)/);
-    expect(app).not.toMatch(/sessionStorage\.(get|set)Item\("zc_intro"/);
+describe("intro animation and signed out entry", () => {
+  it("the intro plays on every visit: nothing is stored to skip it", () => {
+    expect(app).toMatch(/const \[introDone, setIntroDone\] = useState\(false\);/);
+    expect(app).not.toMatch(/zc_intro/);
+  });
+
+  it("signed out visitors go straight to log in; the marketing page is gone", () => {
+    expect(app).toMatch(/const \[authEntry, setAuthEntry\] = useState\("login"\);/);
+    expect(app).not.toMatch(/Landing/);
+    expect(existsSync(resolve("src/components/Landing.jsx"))).toBe(false);
   });
 });

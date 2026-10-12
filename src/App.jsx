@@ -17,7 +17,6 @@ import ShiftDetails from "./components/work/ShiftDetails";
 import HomeTab from "./tabs/HomeTab";
 import { Modal, Button, Toast, ToastRegion } from "./components/ui";
 import IntroSplash from "./components/IntroSplash";
-import Landing from "./components/Landing";
 import { PlannerTab, ZeroTab, MoneyTab, TravelTab, ProfileTab, PrivacyPolicy, Paywall, ShiftTimesheet, ResetPassword } from "./app/lazyScreens";
 import { usePrefetchScreens } from "./app/usePrefetchScreens";
 import { signOutThisDevice, signOutEverywhere, deleteMyAccount } from "./services/authService";
@@ -36,13 +35,11 @@ export default function App() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const offline = !useOnlineStatus();
   const recovery = useRecoveryRoute(); // reset email link: "type=recovery" in the hash
-  const [introDone, setIntroDone] = useState(() => {
-    try { return localStorage.getItem("zc_intro") === "1"; } catch { return true; } // first visit on this device only
-  });
-  const intro = !introDone ? (
-    <IntroSplash onDone={() => { try { localStorage.setItem("zc_intro", "1"); } catch { /* ignore */ } setIntroDone(true); }} />
-  ) : null;
-  const [authEntry, setAuthEntry] = useState(null); // null = landing, "login" | "signup" = show auth
+  // The intro animation plays on every visit (tap to skip).
+  const [introDone, setIntroDone] = useState(false);
+  const intro = !introDone ? <IntroSplash onDone={() => setIntroDone(true)} /> : null;
+  // Signed out visitors go straight to log in (no marketing page); sign up is a link from there.
+  const [authEntry, setAuthEntry] = useState("login");
 
 
   if (authLoading) return <>{intro}<Spinner /></>;
@@ -64,11 +61,7 @@ export default function App() {
       {intro}
       {showPrivacy && <Suspense fallback={null}><PrivacyPolicy onClose={() => setShowPrivacy(false)} /></Suspense>}
       {!session ? (
-        authEntry ? (
-          <AuthScreen onShowPrivacy={() => setShowPrivacy(true)} initialMode={authEntry} />
-        ) : (
-          <Landing onLogin={() => setAuthEntry("login")} onSignup={() => setAuthEntry("signup")} />
-        )
+        <AuthScreen key={authEntry} onShowPrivacy={() => setShowPrivacy(true)} initialMode={authEntry} />
       ) : (
         <MainApp session={session} onShowPrivacy={() => setShowPrivacy(true)} offline={offline} />
       )}

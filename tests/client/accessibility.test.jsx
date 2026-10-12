@@ -61,15 +61,6 @@ describe("visible focus", () => {
 });
 
 describe("landmarks, headings and links", () => {
-  it("landing page: header, nav, main, footer, and keyboard reachable links", () => {
-    const l = read("src/components/Landing.jsx");
-    expect(l).toMatch(/<header className="wrap">/);
-    expect(l).toMatch(/<nav className="navlinks" aria-label="Page">/);
-    expect(l).toMatch(/<main>/);
-    expect(l).toMatch(/<footer className="foot">/);
-    expect(l).not.toMatch(/<a onClick=/);
-    expect(l).toMatch(/<div className="phonewrap" aria-hidden="true">/);
-  });
   it("sign in and reset password: a main landmark and a level one heading", () => {
     // Both screens render through the shared auth layout, which owns them.
     const layout = read("src/components/auth/AuthLayout.jsx");
