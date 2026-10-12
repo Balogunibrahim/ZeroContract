@@ -11,7 +11,7 @@ const files = (dir) => readdirSync(dir).flatMap((n) => {
   return statSync(p).isDirectory() ? files(p) : /\.jsx$/.test(n) ? [p] : [];
 });
 // Own stylesheets: the marketing page and the printable timesheet.
-const OUT_OF_SCOPE = ["src/components/Landing.jsx", "src/components/TimesheetExport.jsx"];
+const OUT_OF_SCOPE = ["src/components/TimesheetExport.jsx"];
 const app = files(join(root, "src")).map((p) => relative(root, p)).filter((p) => !OUT_OF_SCOPE.includes(p));
 
 describe("tabular numerals", () => {

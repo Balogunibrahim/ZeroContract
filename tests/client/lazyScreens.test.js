@@ -51,8 +51,8 @@ describe("loadChunk", () => {
 describe("what stays in the first download", () => {
   const app = readFileSync(new URL("../../src/App.jsx", import.meta.url), "utf8");
 
-  it("Home, the add shift form, auth and landing are imported directly (no delay to first render, offline add works)", () => {
-    for (const eager of ['import HomeTab from "./tabs/HomeTab"', 'import AddShiftForm from "./components/AddShiftForm"', 'import AuthScreen from "./components/AuthScreen"', 'import Landing from "./components/Landing"']) {
+  it("Home, the add shift form and auth are imported directly (no delay to first render, offline add works)", () => {
+    for (const eager of ['import HomeTab from "./tabs/HomeTab"', 'import AddShiftForm from "./components/AddShiftForm"', 'import AuthScreen from "./components/AuthScreen"']) {
       expect(app).toContain(eager);
     }
   });
