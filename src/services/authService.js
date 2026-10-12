@@ -18,9 +18,37 @@ export function signInWithEmail(supabase, email, password) {
   return supabase.auth.signInWithPassword({ email, password });
 }
 
-/** Create an account with email and password. */
-export function signUpWithEmail(supabase, email, password) {
-  return supabase.auth.signUp({ email, password });
+/** The privacy policy version a new account agrees to (its "Last updated" month). */
+export const PRIVACY_POLICY_VERSION = "2026-10";
+export const TAX_REGIONS = ["rest_of_uk", "scotland", "skip"];
+
+/**
+ * What travels with the sign up request (Supabase user_metadata), so the
+ * profile can be created with the right first name and tax region even if
+ * the confirmation link opens in another tab. The consent flag records that
+ * this sign up request was sent with the privacy box ticked; it is supporting
+ * evidence only (user editable), not the authoritative consent record.
+ */
+export function signupMetadata({ firstName, taxRegion } = {}) {
+  return {
+    first_name: String(firstName || "").trim().slice(0, 100),
+    tax_region: TAX_REGIONS.includes(taxRegion) ? taxRegion : "rest_of_uk",
+    privacy_consent: true,
+    privacy_policy_version: PRIVACY_POLICY_VERSION,
+  };
+}
+
+/** Create an account with email and password. `details` is the sign up form. */
+export function signUpWithEmail(supabase, email, password, details) {
+  return supabase.auth.signUp(details ? { email, password, options: { data: signupMetadata(details) } } : { email, password });
+}
+
+/**
+ * Send the sign up confirmation email again. Supabase rate limits this and
+ * answers the same way whether or not the email has an account waiting.
+ */
+export function resendSignupEmail(supabase, email) {
+  return supabase.auth.resend({ type: "signup", email });
 }
 
 /** Google, Apple or Facebook sign in; comes back to this site. */

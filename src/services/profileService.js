@@ -97,6 +97,13 @@ export function profileFieldsFromUser(user, pending = null) {
     };
   }
   const meta = user?.user_metadata || {};
+  // Email sign up: the form's details travel with the sign up request, so
+  // they survive the confirmation link opening in another tab or browser.
+  const signupFirst = typeof meta.first_name === "string" ? meta.first_name.trim().slice(0, 100) : "";
+  if (signupFirst) {
+    const region = ["rest_of_uk", "scotland", "skip"].includes(meta.tax_region) ? meta.tax_region : "rest_of_uk";
+    return { first_name: signupFirst, last_name: "", profession: "", tax_region: region };
+  }
   const fullName = String(meta.full_name || meta.name || "").trim();
   const parts = fullName ? fullName.split(/\s+/) : [];
   const first = parts.shift() || (user?.email ? user.email.split("@")[0] : "there");

@@ -9,7 +9,7 @@ export default function PasswordInput({ label, hint, error, toggleLabel, ...inpu
   const [shown, setShown] = useState(false);
   const name = toggleLabel || `Show ${label.toLowerCase()}`;
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} hint={error ? undefined : hint} error={error}>
       {(a11y) => (
         <div className="zc-password">
           <input {...a11y} aria-label={label} {...inputProps} className="zc-input zc-password__input" type={shown ? "text" : "password"} />
