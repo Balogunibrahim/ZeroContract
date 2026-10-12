@@ -10,13 +10,13 @@
 -- What it does
 -- * public.privacy_consents: one row per account and policy version. The
 --   time comes from the database.
--- * How Supabase Auth creates an account (seen in the first local run, where
---   admin app metadata was missing at insert time; the local check prints
---   the order): in one transaction it inserts auth.users (user metadata only;
---   app metadata, including the provider, is written by a later UPDATE),
---   then inserts the account's auth.identities row (provider 'email',
---   'google', ...), then updates app metadata. So the provider is only
---   reliable on auth.identities, and app metadata only at commit.
+-- * How Supabase Auth creates an account (diagnostic in the local check, run
+--   3 on 12 Oct 2026): in one transaction it inserts auth.users with the
+--   user metadata and app metadata provider/providers, inserts the
+--   account's auth.identities row, then updates auth.users; any extra
+--   app_metadata (such as consent_source) only appears in those later
+--   updates. So the record is taken at commit, and the provider is read
+--   from auth.identities, the one place it is always explicit.
 -- * Check (immediate, on auth.identities insert): when an account is created
 --   with an email identity, its sign up details must carry
 --   privacy_consent = true and a supported privacy_policy_version, otherwise

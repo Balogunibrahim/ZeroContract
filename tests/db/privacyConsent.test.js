@@ -1,8 +1,9 @@
 // D6: server side privacy consent record (migration 20261012140000).
 // PGlite with the repo's Supabase stand in. Supabase Auth is simulated the
-// way it really writes an account, as supabase_auth_admin in one
-// transaction: insert auth.users (user metadata only), insert the
-// auth.identities row, then UPDATE app metadata (provider, consent_source).
+// way the local diagnostic showed it writes an account, as
+// supabase_auth_admin in one transaction: insert auth.users (user metadata,
+// provider), insert the auth.identities row, then UPDATE to add extra app
+// metadata (consent_source).
 // The real Supabase check is scripts/d6-local/verify.mjs (needs Docker).
 import { describe, it, expect, beforeAll } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
@@ -52,11 +53,14 @@ async function authTxn(db, sql) {
   catch (e) { await db.exec("rollback").catch(() => {}); throw e; }
   finally { await db.exec("reset role"); }
 }
-// Account creation exactly in Supabase Auth's order (see the migration header).
+// Account creation in Supabase Auth's order, as the local diagnostic showed:
+// user (with provider/providers), identity, then updates that add any extra
+// app metadata such as consent_source.
 const signup = (db, id, meta, { provider = "email", ...extraApp } = {}) => authTxn(db, `
-  insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${id}@t.test', ${lit(meta)});
+  insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
+    values ('${id}', '${id}@t.test', ${lit(meta)}, ${lit(JSON.stringify({ provider, providers: [provider] }))});
   insert into auth.identities (user_id, provider) values ('${id}', '${provider}');
-  update auth.users set raw_app_meta_data = ${lit(JSON.stringify({ provider, providers: [provider], ...extraApp }))} where id = '${id}';`);
+  update auth.users set raw_app_meta_data = raw_app_meta_data || ${lit(JSON.stringify(extraApp))} where id = '${id}';`);
 const deleteAccount = (db, id) => authAdmin(db, () => db.query("delete from auth.users where id = $1", [id]));
 const createProfile = (db, id) =>
   as(db, "authenticated", id, () => db.query("insert into public.profiles (id, first_name, last_name, profession, privacy_consent, privacy_consent_at) values ($1, 'Sam', '', '', true, '2001-01-01T00:00:00Z')", [id]));
@@ -92,7 +96,7 @@ describe("D6: legitimate sign ups", () => {
     expect(await consents(db, uid(3))).toEqual(first);
   });
 
-  it("Google sign up in Auth's real order (no provider at insert time): not blocked, no record (D9)", async () => {
+  it("Google sign up with app metadata written after the identity: not blocked, no record (D9)", async () => {
     const db = await withD6();
     await signup(db, uid(4), JSON.stringify({ full_name: "G User" }), { provider: "google" });
     expect(await consents(db, uid(4))).toHaveLength(0);

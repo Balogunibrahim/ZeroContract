@@ -24,12 +24,12 @@ Primary key `(user_id, policy_version)`: a future policy version can add a row w
 
 ### Recording
 
-**How Supabase Auth writes a new account.** In one transaction it:
-1. inserts `auth.users` with the sign up details (user metadata) only;
+**How Supabase Auth writes a new account** (diagnostic from the local check, run 3). In one transaction it:
+1. inserts `auth.users` with the sign up details (user metadata) and app metadata `provider`/`providers`;
 2. inserts the account's `auth.identities` row (`provider` = `email`, `google`, ...);
-3. **updates** app metadata (provider, providers, and anything passed as `app_metadata`).
+3. **updates** `auth.users` several times; any extra `app_metadata` passed to `admin.createUser` (such as `consent_source`) first appears in these updates.
 
-So the provider is only reliable on `auth.identities`, and app metadata only exists at commit. The first local run showed it: an admin created account was recorded as `signup` because `consent_source` wasn't there at insert time. The same order means the first version would have refused every Google sign up (no provider at insert time). The local check now prints this order in a diagnostic step.
+So `consent_source` only exists at commit, which is why the first version recorded an admin created account as `signup`. The record is therefore taken at commit, and the provider is read from `auth.identities`, where it is always explicit. (An earlier note here said the first version would have refused Google sign ups because the provider was missing at insert time. The diagnostic shows the provider *is* present at insert for email accounts and nothing was observed for Google, so that claim is withdrawn.)
 
 Two triggers on `auth.identities`:
 
@@ -86,9 +86,9 @@ Limitations: the record shows an administrator stated consent was given, not tha
 
 ### PGlite (in this repo, runs in CI)
 
-`tests/db/privacyConsent.test.js`, 38 tests. Supabase Auth is simulated in its real order, as `supabase_auth_admin` in one transaction (user, then identity, then app metadata update):
+`tests/db/privacyConsent.test.js`, 39 tests. Supabase Auth is simulated in the order the local diagnostic showed, as `supabase_auth_admin` in one transaction (user with provider, then identity, then an update adding extra app metadata):
 
-* **Sign ups:** valid sign up; profile takes the server time; confirmation and metadata edits change nothing; Google in Auth's real order (not blocked, no record); admin attested even though app metadata arrives after the insert (local failure 1); refusal without details; no self claimed admin attested; linking an email identity to a Google account (no check, no record).
+* **Sign ups:** valid sign up; profile takes the server time; confirmation and metadata edits change nothing; Google with app metadata arriving after the identity (not blocked, no record); admin attested even though app metadata arrives after the insert (local failure 1); refusal without details; no self claimed admin attested; linking an email identity to a Google account (no check, no record).
 * **Refusals:** an invalid sign up fails at the identity insert, before Auth goes on; consent removed before commit fails at commit; nine invalid consent/version cases each leave no account, profile or record; no metadata at all.
 * **Access:** `anon` and `authenticated` refused everything; `service_role` read only; owner update, delete and truncate refused; the four functions not callable by API roles; the lookup is limited to the caller.
 * **Account deletion:** removes user, profile, shifts and record, other accounts untouched; legacy accounts delete; **mutation check: without the cascade exemption, deletion fails**; deletion works with a non superuser table owner that can't read `auth` at all.
@@ -104,7 +104,7 @@ Limitations: the record shows an administrator stated consent was given, not tha
 |---|---|---|
 | 12 Oct 2026 (owner) | 16 passed, 2 failed (first version) | Admin attested recorded as `signup` (app metadata written after the insert). Account deletion failed through the Auth API with an empty error (`{}`). Both led to this version: triggers moved to `auth.identities`, the record taken at commit, deletion exemption without an `auth.users` read, and real errors and log lines in the script. The Google check in that run inserted the provider at insert time, which real Auth doesn't do; it's now simulated in Auth's order. |
 | 12 Oct 2026 (owner) | 26 passed, 1 failed (identities version) | Admin attested, Stage A, full rollback and re-apply pass. The direct SQL deletion probe as `supabase_auth_admin` passed, and `deleteUser` itself succeeded; the failure was the **next** call, `listUsers` (`AuthRetryableFetchError`, status 500, body `{}`). Cause: the script's own simulated Google user was inserted with the `auth.users` token columns (`confirmation_token`, `recovery_token`, `email_change`, `email_change_token_new`) left NULL. Their default is NULL, but Auth always writes `''` (no production user has a NULL there), and Auth fails to load a user list containing a NULL. Run 1's "deletion" failure was most likely the same artefact. Fixed in the script: the simulated row sets those columns to `''`; a separate check confirms Auth can still list users; deletion is verified by reading the database plus `getUserById` for that one user. **No migration change.** |
-| | | Rerun after the script fix: pending |
+| 12 Oct 2026 (owner) | **28 passed, 0 failed** (identities version, script fix) | All checks pass against the real Auth server, including admin attested, deletion through the Auth API (user, identity, profile and consent removed, verified in the database), "Auth can still list users", Stage A, recovery, export, full rollback and re-apply. Diagnostic: provider present at insert; `consent_source` appears only in a later update (line 13), after the identity insert. Only noise: a Node deprecation warning about `shell: true` (needed to run `npx` on Windows; harmless). |
 
 ## Local Supabase check
 
