@@ -54,6 +54,11 @@ describe("S2: log in", () => {
     expect(alertText()).toBe(registered);
   });
 
+  it("names the Forgot password link instead of saying where it is", () => {
+    expect(AUTH_MESSAGES.loginInvalid).toContain("Forgot password");
+    expect(AUTH_MESSAGES.loginInvalid).not.toMatch(/\b(below|above)\b/);
+  });
+
   it("never asks the database whether the email exists", async () => {
     signIn.mockResolvedValue({ data: {}, error: invalid() });
     await login("registered@example.com");
