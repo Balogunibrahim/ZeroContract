@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { updatePassword } from "../services/authService";
-import { passwordUpdateMessage } from "../lib/authErrors";
+import { AUTH_MESSAGES, passwordUpdateMessage, isRecoverySessionMissing } from "../lib/authErrors";
 import { COLORS, FONTS } from "../theme";
 import { LogoLockup } from "./brand";
 
@@ -45,32 +45,55 @@ const primaryBtn = {
   marginTop: "var(--zc-space-2)",
 };
 
-export default function ResetPassword({ onDone }) {
+const TIMED_OUT = Symbol("timed out");
+const withTimeout = (promise, ms) => {
+  let t;
+  return Promise.race([promise, new Promise((resolve) => { t = setTimeout(() => resolve(TIMED_OUT), ms); })]).finally(() => clearTimeout(t));
+};
+
+// hasSession: false when the recovery link gave no session (expired, already
+// used). onDone leaves to the ledger; onLogin goes back to log in.
+export default function ResetPassword({ onDone, onLogin, hasSession = true, timeoutMs = 20000, redirectMs = 1200 }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [expired, setExpired] = useState(!hasSession);
+  const inFlight = useRef(false); // blocks a second submit before the button re-renders disabled
+  const redirect = useRef(null);
+  useEffect(() => () => clearTimeout(redirect.current), []);
+
+  const goToLedger = () => { clearTimeout(redirect.current); onDone(); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (inFlight.current || done) return;
     setError("");
     if (password !== confirm) { setError("Passwords don't match."); return; }
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
+    inFlight.current = true;
     setBusy(true);
-    let error;
+    let result;
     try {
-      ({ error } = await updatePassword(supabase, password));
+      result = await withTimeout(updatePassword(supabase, password), timeoutMs);
     } catch (err) {
-      error = err;
+      result = { error: err };
     }
-    if (error) {
-      setError(passwordUpdateMessage(error));
-      setBusy(false);
-    } else {
-      setInfo("Password updated — taking you to your ledger…");
-      setTimeout(() => onDone(), 1800);
+    inFlight.current = false;
+    setBusy(false);
+    if (result === TIMED_OUT) { setError(AUTH_MESSAGES.passwordUpdateTimeout); return; }
+    const err = result?.error;
+    if (err) {
+      if (isRecoverySessionMissing(err)) setExpired(true);
+      else setError(passwordUpdateMessage(err));
+      return;
     }
+    // Supabase confirmed the update. Show it, then go to the ledger.
+    setDone(true);
+    setInfo("Password updated — taking you to your ledger…");
+    redirect.current = setTimeout(goToLedger, redirectMs);
   };
 
   return (
@@ -85,6 +108,12 @@ export default function ResetPassword({ onDone }) {
           <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>Almost done — choose a new password</p>
         </div>
 
+        {expired ? (
+          <div style={{ padding: "var(--zc-space-5) var(--zc-space-6) var(--zc-space-6)" }}>
+            <p role="alert" style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{AUTH_MESSAGES.resetLinkExpired}</p>
+            <button type="button" onClick={onLogin} style={primaryBtn}>Back to log in</button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} style={{ padding: "var(--zc-space-5) var(--zc-space-6) var(--zc-space-6)" }}>
           <div style={{ marginBottom: "var(--zc-space-3)" }}>
             <label style={flabel}>New password</label>
@@ -95,9 +124,14 @@ export default function ResetPassword({ onDone }) {
             <input aria-label="Confirm new password" className="zc-inp" type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={inp} />
           </div>
           {error && <p role="alert" style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{error}</p>}
-          {info && <p style={{ fontFamily: FONTS.body, color: COLORS.brand, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45, background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)" }}>{info}</p>}
-          <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Updating…" : "Set new password"}</button>
+          {info && <p role="status" style={{ fontFamily: FONTS.body, color: COLORS.brand, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45, background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)" }}>{info}</p>}
+          {done ? (
+            <button type="button" onClick={goToLedger} style={primaryBtn}>Go to your ledger</button>
+          ) : (
+            <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Updating…" : "Set new password"}</button>
+          )}
         </form>
+        )}
       </div>
     </main>
   );
