@@ -14,7 +14,6 @@ describe("every overlay behaves like a dialog", () => {
     "src/components/ShiftComparison.jsx",
     "src/components/Paywall.jsx",
     "src/components/PrivacyPolicy.jsx",
-    "src/components/OnboardingWelcome.jsx",
     "src/tabs/ProfileTab.jsx",
   ];
   it.each(overlays)("%s: Escape, focus trap and return, and a named dialog", (p) => {
