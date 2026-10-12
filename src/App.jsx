@@ -15,7 +15,6 @@ import { useNotice } from "./app/useNotice";
 import AddShiftForm from "./components/AddShiftForm";
 import ShiftDetails from "./components/work/ShiftDetails";
 import HomeTab from "./tabs/HomeTab";
-import OnboardingWelcome from "./components/OnboardingWelcome";
 import { Modal, Button, Toast, ToastRegion } from "./components/ui";
 import IntroSplash from "./components/IntroSplash";
 import Landing from "./components/Landing";
@@ -38,10 +37,10 @@ export default function App() {
   const offline = !useOnlineStatus();
   const recovery = useRecoveryRoute(); // reset email link: "type=recovery" in the hash
   const [introDone, setIntroDone] = useState(() => {
-    try { return sessionStorage.getItem("zc_intro") === "1"; } catch { return true; }
+    try { return localStorage.getItem("zc_intro") === "1"; } catch { return true; } // first visit on this device only
   });
   const intro = !introDone ? (
-    <IntroSplash onDone={() => { try { sessionStorage.setItem("zc_intro", "1"); } catch { /* ignore */ } setIntroDone(true); }} />
+    <IntroSplash onDone={() => { try { localStorage.setItem("zc_intro", "1"); } catch { /* ignore */ } setIntroDone(true); }} />
   ) : null;
   const [authEntry, setAuthEntry] = useState(null); // null = landing, "login" | "signup" = show auth
 
@@ -103,15 +102,12 @@ function MainApp({ session, onShowPrivacy, offline }) {
   const editor = useShiftEditor({ shiftData, employers: me.employers, addEmployer: me.addEmployer, notify: notice.show });
   // ZC 091: the latest payslip check this session, for Zero. Memory only.
   const [lastPayslipCheck, setLastPayslipCheck] = useState(null);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
 
   // The first screen waits for both. A failed first load shows the error
   // screen; a failed refresh later keeps the shifts on screen.
   const loaded = me.loaded && (shiftData.loaded || shiftData.error !== null);
   const loadError = me.error || (!shiftData.loaded && shiftData.error !== null);
   const retryLoad = () => { me.retry(); shiftData.refresh(); };
-  // Welcome for an account with no shifts when the app opened.
-  const showOnboarding = shiftData.initialCount === 0 && !onboardingDismissed;
   const detailShift = editor.details.id == null ? null : ledger.enriched.find((s) => s.id === editor.details.id) || null;
   const [timesheetShift, setTimesheetShift] = useState(null); // ZC 175: one shift's timesheet
 
@@ -212,17 +208,6 @@ function MainApp({ session, onShowPrivacy, offline }) {
       )}
       </Suspense>
       </ErrorBoundary>
-
-      {showOnboarding && (
-        <OnboardingWelcome
-          firstName={profile?.first_name || ""}
-          onAddShift={() => {
-            setOnboardingDismissed(true);
-            editor.openAdd();
-          }}
-          onDismiss={() => setOnboardingDismissed(true)}
-        />
-      )}
 
       {billing.paywall.open && <Suspense fallback={null}><Paywall reason={billing.paywall.reason} onClose={billing.closePaywall} /></Suspense>}
 

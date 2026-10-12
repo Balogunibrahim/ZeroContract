@@ -101,16 +101,21 @@ export function HomeRefreshError({ retrying, onRetry }) {
   );
 }
 
-/** No shifts recorded at all. */
+/**
+ * No shifts recorded at all. This is also the first run welcome: it shows
+ * while the account has no shifts and is replaced by the normal Home once
+ * the first one is saved, so there is nothing to dismiss or remember.
+ */
 export function HomeFirstShift({ onAddShift }) {
   return (
     <Card variant="tint" as="section" aria-labelledby="home-first-title">
       <Stack gap={4}>
         <span className="zc-state-icon" aria-hidden="true"><CalendarPlus size={22} /></span>
         <Stack gap={2}>
+          <p className="zc-eyebrow" style={{ margin: 0 }}>Welcome to ZeroContract</p>
           <h2 className="zc-h2" id="home-first-title">Add your first shift</h2>
           <p className="zc-text-muted" style={{ margin: 0 }}>
-            Log a shift you've worked or one coming up. Home will show your next shift, what you've earned this week and anything still unpaid.
+            ZeroContract keeps track of the shifts you work, what you've earned and what you're still owed. Log a shift you've worked or one coming up to get started.
           </p>
         </Stack>
         <Button block size="lg" raised iconLeft={<Plus size={20} aria-hidden="true" />} onClick={onAddShift}>
