@@ -24,6 +24,10 @@ export const AUTH_MESSAGES = {
   // S1: used once leaked password protection is on (Supabase rejects breached passwords).
   pwnedPassword: "This password has appeared in a data breach. Please choose a different one.",
   passwordUpdateFailed: "Couldn't update your password. Please try again, or request a new reset link.",
+  // Reset screen: no recovery session (link expired, already used, or opened elsewhere).
+  resetLinkExpired: "This reset link has expired or has already been used. Go back to log in and use Forgot password to get a new one.",
+  // Reset screen: Supabase didn't answer in time, so the outcome is unknown.
+  passwordUpdateTimeout: "We couldn't confirm your new password. Check your connection and try again, or log in with your new password.",
 };
 
 const USELESS = /^\s*(\{\s*\}|\[\s*\]|\[object \w+\]|undefined|null|nan|error|true|false)?\s*$/i;
@@ -102,4 +106,11 @@ export function passwordUpdateMessage(err) {
   if (code === "same_password" || /different from the old password|same as the old/.test(lower)) return "Choose a password you haven't used for this account before.";
   if (statusOf(err) >= 500 || !text || INTERNAL.test(text)) return AUTH_MESSAGES.passwordUpdateFailed;
   return text;
+}
+
+/** True when a password update failed because there is no recovery session. */
+export function isRecoverySessionMissing(err) {
+  if (!err || typeof err !== "object") return false;
+  const code = codeOf(err);
+  return err.name === "AuthSessionMissingError" || code === "session_not_found" || code === "session_expired" || /auth session missing/i.test(String(err.message || ""));
 }

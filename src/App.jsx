@@ -23,6 +23,7 @@ import { PlannerTab, ZeroTab, MoneyTab, TravelTab, ProfileTab, PrivacyPolicy, Pa
 import { usePrefetchScreens } from "./app/usePrefetchScreens";
 import { signOutThisDevice, signOutEverywhere, deleteMyAccount } from "./services/authService";
 import { useAuth } from "./features/auth/useAuth";
+import { useRecoveryRoute } from "./features/auth/useRecoveryRoute";
 import { useIdleSignOut } from "./features/auth/useIdleSignOut";
 import { useShiftData } from "./features/shifts/useShiftData";
 import { useShiftEditor } from "./features/shifts/useShiftEditor";
@@ -35,7 +36,7 @@ export default function App() {
   const { session, loading: authLoading } = useAuth();
   const [showPrivacy, setShowPrivacy] = useState(false);
   const offline = !useOnlineStatus();
-  const isPasswordReset = useState(() => window.location.hash.includes("type=recovery"))[0];
+  const recovery = useRecoveryRoute(); // reset email link: "type=recovery" in the hash
   const [introDone, setIntroDone] = useState(() => {
     try { return sessionStorage.getItem("zc_intro") === "1"; } catch { return true; }
   });
@@ -47,13 +48,13 @@ export default function App() {
 
   if (authLoading) return <>{intro}<Spinner /></>;
 
-  if (isPasswordReset && session) {
+  if (recovery.active) {
     return (
       <>
         {intro}
         <Suspense fallback={<Spinner />}>
           {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
-          <ResetPassword onDone={() => window.history.replaceState(null, "", window.location.pathname)} />
+          <ResetPassword hasSession={!!session} onDone={recovery.leave} onLogin={() => { recovery.leave(); setAuthEntry("login"); }} />
         </Suspense>
       </>
     );
