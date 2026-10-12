@@ -15,7 +15,7 @@ vi.mock("../../src/lib/supabaseClient", () => ({ supabase: { auth: {} } }));
 vi.mock("../../src/services/authService", () => ({ updatePassword: (...a) => updatePassword(...a) }));
 
 const { default: ResetPassword } = await import("../../src/components/ResetPassword.jsx");
-const { useRecoveryRoute, isRecoveryHash } = await import("../../src/features/auth/useRecoveryRoute.js");
+const { useRecoveryRoute, isRecoveryHash, isFailedRecoveryLink } = await import("../../src/features/auth/useRecoveryRoute.js");
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
@@ -42,7 +42,7 @@ const render = (props = {}) => act(async () => root.render(<ResetPassword onDone
 function RecoveryHarness({ session = true }) {
   const recovery = useRecoveryRoute();
   if (!recovery.active) return <p data-testid="ledger">ledger</p>;
-  return <ResetPassword hasSession={session} onDone={recovery.leave} onLogin={recovery.leave} redirectMs={5} />;
+  return <ResetPassword hasSession={session && !recovery.linkFailed} onDone={recovery.leave} onLogin={recovery.leave} redirectMs={5} />;
 }
 
 describe("successful reset", () => {
@@ -202,9 +202,41 @@ describe("recovery route", () => {
     expect(isRecoveryHash("")).toBe(false);
   });
 
+  it("a link Supabase rejected is recognised only on the reset path", () => {
+    const err = "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired";
+    expect(isFailedRecoveryLink("/reset-password", err, "")).toBe(true);
+    expect(isFailedRecoveryLink("/reset-password/", err, "")).toBe(true);
+    expect(isFailedRecoveryLink("/reset-password", "", "?error=access_denied&error_code=otp_expired")).toBe(true);
+    expect(isFailedRecoveryLink("/", err, "")).toBe(false);
+    expect(isFailedRecoveryLink("/reset-password", "", "")).toBe(false);
+    expect(isFailedRecoveryLink("/reset-password", "#access_token=a&type=recovery", "")).toBe(false);
+  });
+
   it("App leaves through the hook, not by only rewriting the URL", () => {
     const app = readFileSync(resolve("src/App.jsx"), "utf8");
     expect(app).toMatch(/onDone=\{recovery\.leave\}/);
+    expect(app).toMatch(/hasSession=\{!!session && !recovery\.linkFailed\}/);
     expect(app).not.toMatch(/useState\(\(\) => window\.location\.hash\.includes\("type=recovery"\)\)\[0\]/);
+  });
+});
+
+describe("expired or used link (Supabase redirects back with an error)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("shows the expired message even when already signed in, then clears the URL", async () => {
+    window.history.replaceState(null, "", "/reset-password#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
+    await act(async () => root.render(<RecoveryHarness session={true} />));
+    expect(host.querySelector("form")).toBeNull();
+    expect(alertText()).toBe(AUTH_MESSAGES.resetLinkExpired);
+    await act(async () => { button().click(); });
+    expect(host.querySelector('[data-testid="ledger"]')).not.toBeNull();
+    expect(window.location.hash).toBe("");
+    expect(updatePassword).not.toHaveBeenCalled();
+  });
+
+  it("an error on any other page doesn't open the reset screen", async () => {
+    window.history.replaceState(null, "", "/#error=access_denied&error_code=otp_expired");
+    await act(async () => root.render(<RecoveryHarness />));
+    expect(host.querySelector('[data-testid="ledger"]')).not.toBeNull();
   });
 });

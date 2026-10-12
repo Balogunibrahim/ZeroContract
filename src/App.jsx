@@ -54,7 +54,7 @@ export default function App() {
         {intro}
         <Suspense fallback={<Spinner />}>
           {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
-          <ResetPassword hasSession={!!session} onDone={recovery.leave} onLogin={() => { recovery.leave(); setAuthEntry("login"); }} />
+          <ResetPassword hasSession={!!session && !recovery.linkFailed} onDone={recovery.leave} onLogin={() => { recovery.leave(); setAuthEntry("login"); }} />
         </Suspense>
       </>
     );
