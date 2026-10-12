@@ -102,8 +102,10 @@ export function passwordUpdateMessage(err) {
   if (isNetwork(err, lower)) return AUTH_MESSAGES.loginNetwork.replace("log you in", "update your password");
   if (isPwned(err, lower)) return AUTH_MESSAGES.pwnedPassword;
   const code = codeOf(err);
-  if (code === "weak_password" || (err && typeof err === "object" && err.name === "AuthWeakPasswordError") || /password should be|password is too|weak password|at least \d+ characters/.test(lower)) return AUTH_MESSAGES.weakPassword;
+  // Before the weak check: Supabase's "New password should be different from
+  // the old password." also matches /password should be/.
   if (code === "same_password" || /different from the old password|same as the old/.test(lower)) return "Choose a password you haven't used for this account before.";
+  if (code === "weak_password" || (err && typeof err === "object" && err.name === "AuthWeakPasswordError") || /password should be|password is too|weak password|at least \d+ characters/.test(lower)) return AUTH_MESSAGES.weakPassword;
   if (statusOf(err) >= 500 || !text || INTERNAL.test(text)) return AUTH_MESSAGES.passwordUpdateFailed;
   return text;
 }
