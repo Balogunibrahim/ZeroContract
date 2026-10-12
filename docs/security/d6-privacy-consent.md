@@ -1,6 +1,6 @@
 # D6: server side privacy consent record
 
-**Status: NOT APPLIED.** Migration `supabase/migrations/20261012140000_d6_privacy_consents.sql`. Production changes need the owner's explicit APPLY after the checks in "Before APPLY".
+**Status: APPLIED IN PRODUCTION (12 Oct 2026).** Migration `supabase/migrations/20261012140000_d6_privacy_consents.sql` is recorded in production as version `20261012140000`. The deployment and post-deployment checks below were performed after explicit owner approval.
 
 ## Why
 
@@ -131,16 +131,39 @@ Runs only against a local stack; the script refuses any non local API URL.
    Failed API calls show name, status, code and message, plus matching error lines from the local Auth and database logs (emails, tokens and keys redacted).
 5. Send `d6-local-results.txt` (written in the repo folder; don't commit it). Then `npx supabase@2 stop` in the empty folder.
 
-## Before APPLY
+## Production application and verification
 
-1. D11: at least a day after PR 73, verify a real production sign up sends `privacy_consent` and `privacy_policy_version` (read only check of the newest account's metadata).
-2. D13: local Supabase check passes, results recorded above.
-3. Owner runs `npx supabase db push --dry-run` and confirms only `20261012140000_d6_privacy_consents` would be applied.
-4. Owner says APPLY, then runs `npx supabase db push`.
-5. Read only checks: the two `auth.identities` triggers and the profiles trigger exist; `has_table_privilege` matches the permissions above; `select count(*) from public.privacy_consents` is 0; profiles unchanged.
-6. Live: one sign up with a new test address gives one record; Home greets by first name; account deletion of that test account removes the record.
-7. Move the migration from `PENDING` to `PRODUCTION_HISTORY` in `tests/db/migrationHistory.test.js` and update its header to APPLIED.
+**Applied 12 Oct 2026** after owner approval.
 
+### Pre-apply checks
+
+* D11: a real production signup was inspected read only. Its user metadata contained `privacy_consent: true` and `privacy_policy_version: "2026-10"`; email confirmation and profile fields (including Scotland tax region) were verified.
+* D13: local Supabase/Auth verification completed with **28 passed, 0 failed**.
+* `npx supabase db push --dry-run` listed only `20261012140000_d6_privacy_consents.sql`.
+
+### Post-apply checks (read only)
+
+All seven checks passed:
+
+1. Migration version `20261012140000` is recorded in production as `d6_privacy_consents`.
+2. Both `auth.identities` consent triggers exist and are enabled: immediate validation and deferred record creation.
+3. `public.profiles.protect_privacy_consent` exists and is enabled.
+4. RLS is enabled on `public.privacy_consents`, with zero policies; immutability and no-TRUNCATE triggers are enabled.
+5. `anon` and `authenticated` have no table privileges; `service_role` has SELECT only. API roles cannot execute the consent trigger functions.
+6. `public.privacy_consents` was empty immediately after applying the migration.
+7. The 20 existing profiles were unchanged: the before/after consent fingerprint was identical (`1684284aa7d9a6dbc6b8c447cdf8a72d`).
+
+### Live production behaviour
+
+* A fresh email signup with valid consent succeeded after email confirmation.
+* Read-only verification found exactly one `2026-10` row for the test account, with `accepted = true`, `source = 'signup'`, and a database-generated `recorded_at`. The profile consent fields matched the record's timestamp.
+* The test account was then deleted through the app's normal account deletion flow. Read-only verification confirmed its Auth user, identity, profile, and consent row were all gone.
+* The separate unconfirmed account referenced as `14eb85fc` remains untouched. It still has its one consent row and has not signed in. It was not used for the successful live test and was not deleted.
+* The deletion check found no database errors in the observed window. The corresponding Auth deletion log entry was not available at the time and remains unverified; database state was used as the evidence.
+
+### Current status
+
+D6 is applied and the reported schema, permissions, existing-profile preservation, signup recording, and account-deletion cascade checks passed. The unconfirmed account above remains separate and untouched.
 ## Rollback
 
 `supabase db push` **does not** run anything in `supabase/rollbacks`. It only applies migration files production hasn't recorded. A rollback is run deliberately, in one of the two ways below, with the owner's approval.

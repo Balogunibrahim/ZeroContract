@@ -9,7 +9,7 @@ const dir = new URL("../../supabase/migrations/", import.meta.url);
 const rollbacks = new URL("../../supabase/rollbacks/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 
-// supabase_migrations.schema_migrations in production, read on 10 Oct 2026.
+// supabase_migrations.schema_migrations in production, read on 12 Oct 2026 after D6 was applied.
 const PRODUCTION_HISTORY = [
   "20260720194509_add_settings_to_profiles",
   "20260720201311_add_employer_to_shifts",
@@ -22,10 +22,10 @@ const PRODUCTION_HISTORY = [
   "20261008154434_zc175_shift_timesheet",
   "20261008182514_auth_user_delete_cascade",
   "20261010060000_s2_revoke_email_exists",
+  "20261012140000_d6_privacy_consents",
 ];
-// Written but not yet applied (each needs APPLY). Add here when proposing one;
-// move it into PRODUCTION_HISTORY once applied.
-const PENDING = ["20261012140000_d6_privacy_consents"];
+// No migrations are pending in production as of 12 Oct 2026.
+const PENDING = [];
 
 describe("S4: migration history matches production", () => {
   it("the repo holds exactly production's history plus the pending migrations, in order", () => {

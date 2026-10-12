@@ -1,8 +1,9 @@
 -- D6: server side privacy consent record.
 --
--- NOT APPLIED. Needs explicit approval (APPLY) before running in production.
--- Before APPLY: the local Supabase check (scripts/d6-local/verify.mjs) must
--- pass, and the signup flow from PR 73 must be verified on production (D11).
+-- APPLIED IN PRODUCTION on 12 Oct 2026 (version 20261012140000).
+-- Local Supabase verification: 28 passed, 0 failed. Production read-only
+-- schema/permission/profile checks and signup/deletion live tests passed.
+-- Details: docs/security/d6-privacy-consent.md.
 -- Design, evidence and rollback: docs/security/d6-privacy-consent.md
 -- Rollbacks: supabase/rollbacks/20261012140000_d6_privacy_consents.down.sql (full)
 --            supabase/rollbacks/20261012140000_d6_privacy_consents.stage_a.down.sql (emergency)
