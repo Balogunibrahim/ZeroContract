@@ -5,10 +5,16 @@ import { createProfile, profileFieldsFromUser } from "../services/profileService
 import { signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset } from "../services/authService";
 import { AUTH_MESSAGES, signupErrorMessage, loginErrorMessage } from "../lib/authErrors";
 import { COLORS, FONTS } from "../theme";
-import { LogoLockup } from "./brand";
+import { Button, Input } from "./ui";
+import AuthLayout from "./auth/AuthLayout";
+import PasswordInput from "./auth/PasswordInput";
 
-const SHELL_BG = "radial-gradient(120% 70% at 50% 0%,#123f30,#0d2c22 60%,#0a211a)";
+// Google and Apple sign in are not enabled in Supabase yet, so the buttons
+// are hidden. The provider code and authService.signInWithProvider stay as
+// they are; set this to true once a provider is turned on.
+const SHOW_SOCIAL_SIGN_IN = false;
 
+// Sign up form fields (rebuilt in a later change); other screens use the shared Input.
 const STYLE = `
   .zc-inp{width:100%;min-height:var(--zc-touch);padding:var(--zc-space-3);border:1px solid ${COLORS.border};border-radius:var(--zc-radius-control);
     background:var(--zc-card);font-family:'Inter',sans-serif;font-size:14px;color:${COLORS.ink};outline:none;
@@ -121,33 +127,11 @@ function SocialRow() {
 
 function ErrorMsg({ msg }) {
   if (!msg) return null;
-  return <p role="alert" style={{ fontFamily: FONTS.body, color: COLORS.danger, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45 }}>{msg}</p>;
+  return <p role="alert" className="zc-auth__alert">{msg}</p>;
 }
 function InfoMsg({ msg }) {
   if (!msg) return null;
-  return <p style={{ fontFamily: FONTS.body, color: COLORS.brand, fontSize: 12.5, margin: "0 0 var(--zc-space-3)", lineHeight: 1.45, background: COLORS.tint, borderRadius: "var(--zc-radius-sm)", padding: "var(--zc-space-2) var(--zc-space-3)" }}>{msg}</p>;
-}
-
-// Card with the branded green header on top and a scrollable body below.
-function AuthShell({ title, subtitle, children }) {
-  return (
-    <main style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--zc-space-6) var(--zc-space-4)", fontFamily: FONTS.body, textAlign: "left" }}>
-      <style>{STYLE}</style>
-      <div style={{ width: "100%", maxWidth: 420, background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", overflow: "hidden", boxShadow: "var(--zc-shadow-float)", display: "flex", flexDirection: "column", maxHeight: "94vh" }}>
-        <div style={{ background: "linear-gradient(150deg,#0B4835,#0B3D2E 75%,#092b21)", padding: "var(--zc-space-8) var(--zc-space-6) var(--zc-space-6)", color: "#fff", position: "relative", overflow: "hidden", flexShrink: 0 }}>
-          <div style={{ position: "absolute", right: -30, top: -40, width: 150, height: 150, background: "radial-gradient(circle,rgba(224,160,43,.22),transparent 70%)", borderRadius: "50%" }} />
-          <div style={{ position: "relative" }}>
-            <LogoLockup size={28} dark />
-          </div>
-          <h1 className="zc-h2" style={{ color: "inherit", margin: "var(--zc-space-4) 0 var(--zc-space-1)", position: "relative" }}>{title}</h1>
-          <p style={{ fontSize: 12.5, color: "#BFE0D3", position: "relative", margin: 0 }}>{subtitle}</p>
-        </div>
-        <div className="zc-scroll" style={{ overflowY: "auto", padding: "var(--zc-space-5) var(--zc-space-6) var(--zc-space-6)" }}>
-          {children}
-        </div>
-      </div>
-    </main>
-  );
+  return <p role="status" className="zc-auth__info">{msg}</p>;
 }
 
 export default function AuthScreen({ onShowPrivacy, initialMode }) {
@@ -192,32 +176,24 @@ function LoginForm({ onSwitch, onShowPrivacy, email, setEmail }) {
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Log in to see your earnings">
+    <AuthLayout title="Welcome back" subtitle="Log in to see your earnings">
       <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "var(--zc-space-3)" }}>
-          <label style={flabel}>Email</label>
-          <input aria-label="Email" className="zc-inp" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-        </div>
-        <div style={{ marginBottom: "var(--zc-space-1)" }}>
-          <label style={flabel}>Password</label>
-          <input aria-label="Password" className="zc-inp" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <div style={{ textAlign: "right", marginBottom: "var(--zc-space-3)" }}>
-          <button type="button" onClick={() => onSwitch("forgot")} style={{ ...linkBtn, color: COLORS.inkSoft, fontWeight: 400, fontSize: 12 }}>
-            Forgot password?
-          </button>
+        <Input label="Email" aria-label="Email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+        <PasswordInput label="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="zc-auth__forgot">
+          <button type="button" className="zc-auth__link zc-auth__link--quiet" onClick={() => onSwitch("forgot")}>Forgot password?</button>
         </div>
         <ErrorMsg msg={error} />
-        <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Logging in…" : "Log in"}</button>
-        <SocialRow />
-        <p style={{ textAlign: "center", fontSize: 12.5, color: COLORS.inkSoft, marginTop: "var(--zc-space-4)" }}>
-          New here? <button type="button" onClick={() => onSwitch("signup")} style={linkBtn}>Create an account</button>
-        </p>
-        <p style={{ textAlign: "center", fontSize: 12, marginTop: "var(--zc-space-2)" }}>
-          <button type="button" onClick={onShowPrivacy} style={{ ...linkBtn, fontWeight: 400, color: COLORS.label, fontSize: 12 }}>Privacy Policy</button>
-        </p>
+        <Button type="submit" block size="lg" raised disabled={busy}>{busy ? "Logging in…" : "Log in"}</Button>
       </form>
-    </AuthShell>
+      {SHOW_SOCIAL_SIGN_IN && <SocialRow />}
+      <p className="zc-auth__footer">
+        New here? <button type="button" className="zc-auth__link" onClick={() => onSwitch("signup")}>Create an account</button>
+      </p>
+      <p className="zc-auth__footer">
+        <button type="button" className="zc-auth__link zc-auth__link--quiet" onClick={onShowPrivacy}>Privacy Policy</button>
+      </p>
+    </AuthLayout>
   );
 }
 
@@ -280,8 +256,9 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail }) {
   };
 
   return (
-    <AuthShell title="Create account" subtitle="Start tracking in two minutes">
-      <form onSubmit={handleSubmit}>
+    <AuthLayout title="Create account" subtitle="Start tracking in two minutes">
+      <style>{STYLE}</style>
+      <form onSubmit={handleSubmit} style={{ display: "block" }}>
         <div style={{ display: "flex", gap: "var(--zc-space-2)", marginBottom: "var(--zc-space-3)" }}>
           <div style={{ flex: 1 }}>
             <label style={flabel}>First name</label>
@@ -327,16 +304,20 @@ function SignupForm({ onSwitch, onShowPrivacy, email, setEmail }) {
         </label>
         <ErrorMsg msg={error} />
         <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Creating account…" : "Create account"}</button>
-        <SocialRow />
-        <p style={{ textAlign: "center", fontSize: 11.5, color: COLORS.label, marginTop: "var(--zc-space-3)", lineHeight: 1.5 }}>
-          By continuing with Google or Apple you agree to the{" "}
-          <button type="button" onClick={onShowPrivacy} style={{ ...linkBtn, fontSize: 11.5 }}>Privacy Policy</button>.
-        </p>
+        {SHOW_SOCIAL_SIGN_IN && (
+          <>
+            <SocialRow />
+            <p style={{ textAlign: "center", fontSize: 11.5, color: COLORS.label, marginTop: "var(--zc-space-3)", lineHeight: 1.5 }}>
+              By continuing with Google or Apple you agree to the{" "}
+              <button type="button" onClick={onShowPrivacy} style={{ ...linkBtn, fontSize: 11.5 }}>Privacy Policy</button>.
+            </p>
+          </>
+        )}
         <p style={{ textAlign: "center", fontSize: 12.5, color: COLORS.inkSoft, marginTop: "var(--zc-space-3)" }}>
           Already have an account? <button type="button" onClick={() => onSwitch("login")} style={linkBtn}>Log in</button>
         </p>
       </form>
-    </AuthShell>
+    </AuthLayout>
   );
 }
 
@@ -356,47 +337,39 @@ function ForgotForm({ onSwitch, email, setEmail }) {
   };
 
   return (
-    <AuthShell title="Reset password" subtitle="We'll email you a secure link">
+    <AuthLayout title="Reset password" subtitle="We'll email you a secure link">
       <form onSubmit={handleSubmit}>
-        <p style={{ fontSize: 13, color: COLORS.inkSoft, lineHeight: 1.6, marginBottom: "var(--zc-space-4)" }}>
+        <p className="zc-auth__intro">
           Enter the email you signed up with and we'll send a link to set a new password.
         </p>
-        <div style={{ marginBottom: "var(--zc-space-4)" }}>
-          <label style={flabel}>Email</label>
-          <input aria-label="Email" className="zc-inp" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-        </div>
+        <Input label="Email" aria-label="Email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
         <ErrorMsg msg={error} />
         <InfoMsg msg={info} />
-        <button type="submit" disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.7 : 1 }}>{busy ? "Sending…" : "Send reset link"}</button>
-        <p style={{ textAlign: "center", fontSize: 12.5, color: COLORS.inkSoft, marginTop: "var(--zc-space-4)" }}>
-          <button type="button" onClick={() => onSwitch("login")} style={linkBtn}>← Back to log in</button>
-        </p>
+        <Button type="submit" block size="lg" raised disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
       </form>
-    </AuthShell>
+      <p className="zc-auth__footer">
+        <button type="button" className="zc-auth__link" onClick={() => onSwitch("login")}>← Back to log in</button>
+      </p>
+    </AuthLayout>
   );
 }
 
 function ConfirmScreen({ onSwitch }) {
   return (
-    <div style={{ minHeight: "100vh", background: SHELL_BG, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--zc-space-6) var(--zc-space-4)", fontFamily: FONTS.body }}>
-      <div style={{ width: "100%", maxWidth: 420, background: COLORS.bg, borderRadius: "var(--zc-radius-sheet)", overflow: "hidden", boxShadow: "var(--zc-shadow-float)" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "var(--zc-space-12) var(--zc-space-8)" }}>
-          <div style={{ width: 76, height: 76, borderRadius: "var(--zc-radius-sheet)", background: COLORS.tint, display: "grid", placeItems: "center", color: COLORS.brand, marginBottom: "var(--zc-space-5)" }}>
-            <Mail size={36} strokeWidth={1.8} />
-          </div>
-          <h2 className="zc-h2" style={{ marginBottom: "var(--zc-space-2)" }}>Check your email</h2>
-          <p role="status" style={{ fontSize: 13.5, color: COLORS.ink, fontWeight: 600, lineHeight: 1.6, margin: "0 0 var(--zc-space-2)" }}>
-            {AUTH_MESSAGES.confirmEmail}
-          </p>
-          <p style={{ fontSize: 13.5, color: COLORS.inkSoft, lineHeight: 1.6, margin: 0 }}>
-            We've sent a confirmation link to your inbox. Tap it to activate your account, then come back and log in.
-          </p>
-          <p style={{ fontSize: 12, color: COLORS.label, marginTop: "var(--zc-space-3)", marginBottom: "var(--zc-space-6)" }}>
-            Can't find it? Check your spam or junk folder.
-          </p>
-          <button onClick={() => onSwitch("login")} style={{ ...primaryBtn, maxWidth: 220, marginTop: 0 }}>Back to log in</button>
-        </div>
+    <AuthLayout title="Check your email" subtitle="One more step to finish">
+      <div className="zc-auth__center">
+        <span className="zc-auth__icon" aria-hidden="true"><Mail size={34} strokeWidth={1.8} /></span>
+        <p role="status" style={{ fontSize: "var(--zc-text-body)", color: COLORS.ink, fontWeight: 600, lineHeight: 1.5, margin: 0 }}>
+          {AUTH_MESSAGES.confirmEmail}
+        </p>
+        <p className="zc-auth__intro">
+          We've sent a confirmation link to your inbox. Tap it to activate your account, then come back and log in.
+        </p>
+        <p className="zc-auth__intro">
+          Can't find it? Check your spam or junk folder.
+        </p>
       </div>
-    </div>
+      <Button block size="lg" raised onClick={() => onSwitch("login")}>Back to log in</Button>
+    </AuthLayout>
   );
 }

@@ -72,10 +72,13 @@ describe("landmarks, headings and links", () => {
     expect(l).toMatch(/<div className="phonewrap" aria-hidden="true">/);
   });
   it("sign in and reset password: a main landmark and a level one heading", () => {
+    // Both screens render through the shared auth layout, which owns them.
+    const layout = read("src/components/auth/AuthLayout.jsx");
+    expect(layout).toMatch(/<main className="zc-auth">/);
+    expect(layout).toMatch(/<h1 className="zc-h2 zc-auth__title">/);
     for (const p of ["src/components/AuthScreen.jsx", "src/components/ResetPassword.jsx"]) {
-      const s = read(p);
-      expect(s, p).toMatch(/<main style=/);
-      expect(s, p).toMatch(/<h1 className="zc-h2"/);
+      expect(read(p), p).toMatch(/import AuthLayout from "\.\/auth\/AuthLayout"/);
+      expect(read(p), p).not.toMatch(/<main\b/);
     }
   });
   it("form errors are announced", () => {
