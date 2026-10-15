@@ -73,6 +73,19 @@ describe("successful reset", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it("the manual button after the automatic redirect has fired doesn't navigate a second time", async () => {
+    // A slow machine can let the timer fire before the user (or a test) clicks.
+    updatePassword.mockResolvedValue({ data: {}, error: null });
+    const onDone = vi.fn();
+    await render({ onDone, redirectMs: 5 });
+    await fill();
+    await submit();
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    await act(async () => { button().click(); });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("failures reset the loading state", () => {

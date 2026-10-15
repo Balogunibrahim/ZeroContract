@@ -25,7 +25,15 @@ export default function ResetPassword({ onDone, onLogin, hasSession = true, time
   const redirect = useRef(null);
   useEffect(() => () => clearTimeout(redirect.current), []);
 
-  const goToLedger = () => { clearTimeout(redirect.current); onDone(); };
+  // Leave once only: the automatic redirect may already have fired by the time
+  // the button is pressed (clearTimeout can't undo a timer that has run).
+  const left = useRef(false);
+  const goToLedger = () => {
+    if (left.current) return;
+    left.current = true;
+    clearTimeout(redirect.current);
+    onDone();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();

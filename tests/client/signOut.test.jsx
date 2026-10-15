@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { signOutThisDevice, signOutEverywhere } from "../../src/services/authService.js";
 import ProfileTab from "../../src/tabs/ProfileTab.jsx";
+import { fromRoot } from "../helpers/paths.js";
 
 /**
  * A stand in for Supabase Auth with the same scope rules: the server keeps
@@ -87,7 +88,7 @@ describe("no code relies on the global default", () => {
     const p = join(dir, n);
     return statSync(p).isDirectory() ? files(p) : /\.(jsx?|ts)$/.test(n) ? [p] : [];
   });
-  const src = files(new URL("../../src", import.meta.url).pathname);
+  const src = files(fromRoot("src"));
 
   it("every signOut call in the app passes an explicit scope", () => {
     const bare = src.filter((p) => /auth\.signOut\(\s*\)/.test(readFileSync(p, "utf8")));

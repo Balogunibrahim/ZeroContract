@@ -4,8 +4,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { allowedOrigins, isAllowedOrigin, corsHeaders, withCors, DEFAULT_ALLOWED_ORIGINS } from "../../supabase/functions/_shared/cors.ts";
 import { json } from "../../supabase/functions/_shared/http.ts";
+import { ROOT } from "../helpers/paths.js";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
 const FN = join(ROOT, "supabase/functions");
 const list = allowedOrigins();
 const handler = withCors(async () => json({ ok: true }), list);

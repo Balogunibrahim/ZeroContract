@@ -4,11 +4,11 @@
 // built bundle.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { build } from "vite";
 import { env } from "node:process";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
 
 function files(dir, exts) {
   const out = [];
@@ -35,7 +35,7 @@ describe("ZC 113: no server credentials in client code", () => {
     const hits = [];
     for (const p of files(join(ROOT, "src"), [".js", ".jsx", ".ts", ".tsx"])) {
       const s = readFileSync(p, "utf8");
-      for (const re of SECRET_PATTERNS) if (re.test(s)) hits.push(`${relative(ROOT, p)}: ${re}`);
+      for (const re of SECRET_PATTERNS) if (re.test(s)) hits.push(`${relFromRoot(p)}: ${re}`);
     }
     expect(hits).toEqual([]);
   });

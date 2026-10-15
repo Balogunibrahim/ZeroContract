@@ -2,9 +2,10 @@
 // call through the auth service.
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { createAuthStore } from "../../src/features/auth/authStore.js";
 import { signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset, updatePassword } from "../../src/services/authService.js";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
 /** Supabase Auth stand in: resolve the stored session and emit auth events by hand. */
 function fakeAuth() {
@@ -128,12 +129,12 @@ describe("auth actions pass Supabase's result through unchanged", () => {
 
 describe("one place for authentication", () => {
   it("only the auth service and the auth store call Supabase Auth", () => {
-    const root = new URL("../../", import.meta.url).pathname;
+    const root = ROOT;
     const files = (dir) => readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
       return statSync(p).isDirectory() ? files(p) : /\.jsx?$/.test(n) ? [p] : [];
     });
-    const hits = files(join(root, "src")).filter((p) => /supabase\.auth\./.test(readFileSync(p, "utf8"))).map((p) => relative(root, p)).sort();
+    const hits = files(join(root, "src")).filter((p) => /supabase\.auth\./.test(readFileSync(p, "utf8"))).map(relFromRoot).sort();
     expect(hits).toEqual(["src/features/auth/authStore.js", "src/services/authService.js"]);
   });
 

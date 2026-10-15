@@ -6,10 +6,12 @@
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { scanForSecrets, taxYearCoverage, migrationsWithoutRollback, undocumented, envNamesIn } from "./releaseChecks.js";
 import { TAX_YEARS } from "../src/lib/tax.js";
 
-const root = new URL("..", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: pathname is not a valid path on Windows.
+const root = fileURLToPath(new URL("..", import.meta.url));
 const results = [];
 const record = (status, area, message) => { results.push({ status, area, message }); console.log(`${status.padEnd(4)} ${area}: ${message}`); };
 const run = (cmd) => execSync(cmd, { cwd: root, stdio: "pipe", encoding: "utf8" });
