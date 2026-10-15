@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { saveProfileUpdates, splitProfileUpdates, newProfileRow, getProfile, createProfile, profileFieldsFromUser, EDITABLE_COLUMNS } from "../../src/services/profileService.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { ROOT, toPosix } from "../helpers/paths.js";
 
 // Records what the app would send to Supabase.
 function fakeSupabase({ updateResult = { data: { id: "u1" }, error: null }, rpcResult = { data: { id: "u1", settings: {} }, error: null } } = {}) {
@@ -189,12 +190,12 @@ describe("ZC 012: sensitive fields", () => {
   });
 
   it("no component queries the profiles table directly", () => {
-    const root = new URL("../../", import.meta.url).pathname;
+    const root = ROOT;
     const files = (dir) => readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
       return statSync(p).isDirectory() ? files(p) : /\.jsx?$/.test(n) ? [p] : [];
     });
-    const hits = files(join(root, "src")).filter((p) => !p.endsWith("services/profileService.js") && /from\(\s*["'`]profiles["'`]\s*\)/.test(readFileSync(p, "utf8")));
+    const hits = files(join(root, "src")).filter((p) => !toPosix(p).endsWith("services/profileService.js") && /from\(\s*["'`]profiles["'`]\s*\)/.test(readFileSync(p, "utf8")));
     expect(hits).toEqual([]);
   });
 });

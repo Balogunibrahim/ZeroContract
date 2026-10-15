@@ -1,8 +1,9 @@
 // ZC 011: shift reads and writes go through one testable service.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { rowToShift, shiftToRow, listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid } from "../../src/services/shiftService.js";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
 /** A Supabase stand in that records each query and returns `result` (or throws). */
 function fakeSupabase(result = { data: null, error: null }) {
@@ -141,9 +142,9 @@ describe("no raw shift queries outside the service", () => {
     return statSync(p).isDirectory() ? files(p) : /\.(jsx?)$/.test(n) ? [p] : [];
   });
   it("only src/services/shiftService.js uses the shifts table", () => {
-    const root = new URL("../../", import.meta.url).pathname;
+    const root = ROOT;
     const src = files(join(root, "src"));
-    const hits = src.filter((p) => /from\(\s*["'`]shifts["'`]\s*\)/.test(readFileSync(p, "utf8"))).map((p) => relative(root, p));
+    const hits = src.filter((p) => /from\(\s*["'`]shifts["'`]\s*\)/.test(readFileSync(p, "utf8"))).map(relFromRoot);
     expect(hits).toEqual([]); // no component queries the table directly
     expect(readFileSync(join(root, "src/services/shiftService.js"), "utf8")).toMatch(/const TABLE = "shifts";/);
   });

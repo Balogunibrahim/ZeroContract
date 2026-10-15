@@ -4,8 +4,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { ROOT } from "../helpers/paths.js";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
 const config = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8"));
 const global = config.headers.find((h) => h.source === "/(.*)");
 const header = (k) => global.headers.find((h) => h.key.toLowerCase() === k.toLowerCase())?.value;

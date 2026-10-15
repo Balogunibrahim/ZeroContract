@@ -2,9 +2,10 @@
 // of the shared type roles (docs/design/typography.md).
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
-const root = new URL("../../", import.meta.url).pathname;
+const root = ROOT;
 const read = (p) => readFileSync(join(root, p), "utf8");
 const files = (dir) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n);
@@ -12,7 +13,7 @@ const files = (dir) => readdirSync(dir).flatMap((n) => {
 });
 // Own stylesheets: the marketing page and the printable timesheet.
 const OUT_OF_SCOPE = ["src/components/TimesheetExport.jsx"];
-const app = files(join(root, "src")).map((p) => relative(root, p)).filter((p) => !OUT_OF_SCOPE.includes(p));
+const app = files(join(root, "src")).map(relFromRoot).filter((p) => !OUT_OF_SCOPE.includes(p));
 
 describe("tabular numerals", () => {
   const css = read("src/index.css");

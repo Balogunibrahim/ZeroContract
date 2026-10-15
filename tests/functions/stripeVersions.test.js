@@ -5,8 +5,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { STRIPE_API_VERSION, STRIPE_API_VERSION_CHECKOUT } from "../../supabase/functions/_shared/stripeConfig.ts";
 import { applyStripeEvent } from "../../supabase/functions/_shared/webhook.ts";
+import { fromRoot } from "../helpers/paths.js";
 
-const FN = new URL("../../supabase/functions/", import.meta.url).pathname;
+const FN = fromRoot("supabase/functions");
 
 describe("S7: one place for Stripe versions", () => {
   it("keeps the live versions exactly", () => {

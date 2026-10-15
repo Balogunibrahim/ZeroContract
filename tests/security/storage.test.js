@@ -5,9 +5,9 @@
 // owner scoped policies) instead of slipping in.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { ROOT, relFromRoot, readText } from "../helpers/paths.js";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
 
 function files(dir, exts) {
   const out = [];
@@ -28,7 +28,7 @@ describe("ZC 111: no file storage", () => {
     for (const p of source) {
       const s = read(p);
       for (const re of [/\.storage\b(?!\s*\.\s*(getItem|setItem|removeItem))/, /getPublicUrl\s*\(/, /createSignedUrl/, /\.upload\s*\(/, /storage\.buckets|storage\.objects/]) {
-        if (re.test(s)) hits.push(`${relative(ROOT, p)}: ${re}`);
+        if (re.test(s)) hits.push(`${relFromRoot(p)}: ${re}`);
       }
     }
     expect(hits).toEqual([]);
@@ -36,7 +36,7 @@ describe("ZC 111: no file storage", () => {
 
   it("no migration creates a storage bucket or storage policy", () => {
     const hits = files(join(ROOT, "supabase/migrations"), [".sql"]).filter((p) => /storage\.(buckets|objects)/i.test(read(p)));
-    expect(hits.map((p) => relative(ROOT, p))).toEqual([]);
+    expect(hits.map(relFromRoot)).toEqual([]);
   });
 });
 
@@ -64,7 +64,7 @@ describe("ZC 111: payslip PDFs are not kept", () => {
   });
 
   it("the service worker caches pages and fonts only, never API or function responses", () => {
-    const cfg = read(join(ROOT, "vite.config.js"));
+    const cfg = readText(join(ROOT, "vite.config.js"));
     const patterns = [...cfg.matchAll(/urlPattern:\s*([^\n]+)/g)].map((m) => m[1]);
     // ZC 120 added Google Fonts; nothing that carries user data.
     expect(patterns).toEqual([

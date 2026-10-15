@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { openIndexedDbStore, pickShiftFields, clearPendingShifts, resetPendingStoreForTests, SHIFT_FIELDS, DB_NAME, STORE } from "../../src/lib/offline/pendingShifts.js";
 import { findOverlap } from "../../src/lib/offline/overlap.js";
 import { createOfflineShifts } from "../../src/features/shifts/offlineShifts.js";
@@ -11,6 +11,7 @@ import { createShiftData } from "../../src/features/shifts/shiftData.js";
 import * as service from "../../src/services/shiftService.js";
 import { signOutThisDevice, signOutEverywhere } from "../../src/services/authService.js";
 import { createAuthStore } from "../../src/features/auth/authStore.js";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
 const USER = "u1";
 const FORM = { date: "2026-10-09", start: "09:00", end: "17:00", rate: "12.50", payday: "", paid: false, notes: "", travelCost: "3", workAddress: "Tesco Glasgow", distanceKm: 5, employer: "Tesco", travelMode: "driving" };
@@ -342,11 +343,11 @@ describe("9. sign out clears pending shifts", () => {
   });
 });
 
-const root = new URL("../../", import.meta.url).pathname;
+const root = ROOT;
 const read = (p) => readFileSync(join(root, p), "utf8");
 const srcFiles = (dir = join(root, "src")) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n);
-  return statSync(p).isDirectory() ? srcFiles(p) : /\.jsx?$/.test(n) ? [relative(root, p)] : [];
+  return statSync(p).isDirectory() ? srcFiles(p) : /\.jsx?$/.test(n) ? [relFromRoot(p)] : [];
 });
 
 describe("10 and 11. only shift fields ever reach IndexedDB", () => {

@@ -4,8 +4,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { scanForSecrets, taxYearCoverage, migrationsWithoutRollback, undocumented, envNamesIn } from "../../scripts/releaseChecks.js";
 import { TAX_YEARS } from "../../src/lib/tax.js";
+import { ROOT, readText } from "../helpers/paths.js";
 
-const root = new URL("../../", import.meta.url).pathname;
+const root = ROOT;
 const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const jwt = (payload) => `${b64({ alg: "HS256", typ: "JWT" })}.${b64(payload)}.c2lnbmF0dXJlc2lnbmF0dXJl`;
 
@@ -59,7 +60,7 @@ describe("migrations need rollbacks", () => {
 });
 
 describe("the checklist covers every function and secret", () => {
-  const checklist = readFileSync(join(root, "docs/release/checklist.md"), "utf8");
+  const checklist = readText(join(root, "docs/release/checklist.md"));
   const fnDir = join(root, "supabase/functions");
   const functions = readdirSync(fnDir).filter((d) => !d.startsWith("_") && statSync(join(fnDir, d)).isDirectory());
   const sources = [];

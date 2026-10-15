@@ -4,8 +4,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { ROOT } from "../helpers/paths.js";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
 const html = readFileSync(join(ROOT, "docs/email/confirm-signup.html"), "utf8");
 const readme = readFileSync(join(ROOT, "docs/email/README.md"), "utf8");
 const withoutComments = html.replace(/<!--[\s\S]*?-->/g, ""); // what Go html/template sends

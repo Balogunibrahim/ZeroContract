@@ -2,8 +2,9 @@
 // refresh states, that hides Supabase from components.
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { createShiftData } from "../../src/features/shifts/shiftData.js";
+import { ROOT, relFromRoot } from "../helpers/paths.js";
 
 const SHIFT = (id) => ({ id, date: "2026-10-01", start: "09:00", end: "17:00", hours: 8, rate: 12.5, paid: false });
 
@@ -139,12 +140,12 @@ describe("components don't know about Supabase", () => {
   });
 
   it("only the shift data layer imports the shift service", () => {
-    const root = new URL("../../", import.meta.url).pathname;
+    const root = ROOT;
     const files = (dir) => readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
       return statSync(p).isDirectory() ? files(p) : /\.jsx?$/.test(n) ? [p] : [];
     });
-    const hits = files(join(root, "src")).filter((p) => /services\/shiftService/.test(readFileSync(p, "utf8"))).map((p) => relative(root, p));
+    const hits = files(join(root, "src")).filter((p) => /services\/shiftService/.test(readFileSync(p, "utf8"))).map(relFromRoot);
     // ZC 121: the offline sync (wired in useShiftData) and the pending shift
     // display helper (row mapping only) also use it; still no component does.
     expect(hits.sort()).toEqual(["src/features/shifts/pendingAsShift.js", "src/features/shifts/shiftData.js", "src/features/shifts/useShiftData.js"]);
