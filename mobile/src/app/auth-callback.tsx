@@ -15,7 +15,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const url = Linking.useLinkingURL();
-  const { supabase, beginRecovery, endRecovery } = useAuth();
+  const { supabase, session, beginRecovery, endRecovery } = useAuth();
   const result = useMemo(() => parseCallback(params, url), [params, url]);
   const recovery = result.flow === "recovery";
   const [failed, setFailed] = useState(false);
@@ -23,10 +23,16 @@ export default function AuthCallbackScreen() {
 
   useEffect(() => {
     if (result.kind === "none") {
-      if (url) router.replace("/"); // opened without a link to finish
-      return; // on a cold start, wait for the URL
+      if (url) {
+        router.replace("/"); // opened without a link to finish
+        return undefined;
+      }
+      // On a cold start the URL can arrive a moment later; if it never does,
+      // leave rather than show the spinner forever.
+      const t = setTimeout(() => router.replace("/"), 3000);
+      return () => clearTimeout(t);
     }
-    if (result.kind !== "code" || handled.current) return;
+    if (result.kind !== "code" || handled.current) return undefined;
     handled.current = true;
     // Mark recovery before the session exists, so the app never opens
     // between the exchange and the new password screen.
@@ -38,6 +44,7 @@ export default function AuthCallbackScreen() {
     exchangeCode(supabase, result.code)
       .then(({ error }) => (error ? fail() : router.replace(recovery ? "/reset-password" : "/")))
       .catch(fail);
+    return undefined;
   }, [result, recovery, url, supabase, beginRecovery, endRecovery, router]);
 
   // An expired or used link comes back with error details instead of a code.
@@ -55,7 +62,10 @@ export default function AuthCallbackScreen() {
       {problem.recovery ? (
         <Button block size="lg" raised onPress={() => router.replace("/forgot-password")}>Get a new reset link</Button>
       ) : null}
-      <Button block size="lg" variant={problem.recovery ? "outline" : "primary"} onPress={() => router.replace("/sign-in")}>Back to log in</Button>
+      {/* Signed in already (e.g. a reset link that couldn't finish): back to the app. */}
+      <Button block size="lg" variant={problem.recovery ? "outline" : "primary"} onPress={() => router.replace(session ? "/" : "/sign-in")}>
+        {session ? "Back to the app" : "Back to log in"}
+      </Button>
     </AuthLayout>
   );
 }

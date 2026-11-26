@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { AppText, Screen } from "@/components/ui";
 import { radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAnnounce } from "@/theme/announce";
 
 /** The Zero Contract ring, as in the app icon and web logo. */
 function BrandMark() {
@@ -39,6 +40,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 export function FormMessage({ tone, children }: { tone: "error" | "info"; children: string }) {
   const { colors } = useTheme();
   const error = tone === "error";
+  useAnnounce(children); // iOS has no live regions
   return (
     <View
       accessibilityRole={error ? "alert" : "text"}

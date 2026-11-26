@@ -8,6 +8,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } f
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
+import { homeFor } from "@/auth/routing";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -31,8 +32,7 @@ export function RootStack() {
   if (!ready) return null;
 
   const signedIn = !!session;
-  // Where a guarded route sends the user instead.
-  const home = recovering ? "/reset-password" : signedIn ? "/" : "/sign-in";
+  const home = homeFor({ signedIn, recovering });
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />

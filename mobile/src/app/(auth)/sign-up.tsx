@@ -9,6 +9,7 @@ import { signUp, type TaxRegion } from "@/auth/authApi";
 import { MIN_PASSWORD, signupErrorMessage, validateSignup } from "@/shared";
 import { radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAnnounce } from "@/theme/announce";
 
 type Errors = Partial<Record<"firstName" | "email" | "password" | "confirm" | "consent", string>>;
 
@@ -32,7 +33,11 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [summary, setSummary] = useState("");
   const inFlight = useRef(false);
+  // Several fields can fail at once; iOS would only speak the last one, so
+  // say them together (after the fields' own announcements, so it wins).
+  useAnnounce(summary);
   const emailRef = useRef<TextInputHandle>(null);
   const passwordRef = useRef<TextInputHandle>(null);
   const confirmRef = useRef<TextInputHandle>(null);
@@ -47,7 +52,9 @@ export default function SignUpScreen() {
     setError("");
     const found: Errors = validateSignup({ firstName, email, password, confirm, consent });
     setErrors(found);
-    if (Object.values(found).some(Boolean)) return;
+    const messages = Object.values(found).filter(Boolean);
+    setSummary(messages.length > 1 ? `${messages.length} things to fix. ${messages.join(" ")}` : "");
+    if (messages.length) return;
     inFlight.current = true;
     setBusy(true);
     let result;
@@ -153,7 +160,7 @@ export default function SignUpScreen() {
             <Button variant="tertiary" size="sm" onPress={() => router.push("/privacy")} style={styles.policyLink}>Privacy Policy</Button>
           </View>
         </View>
-        {errors.consent ? <AppText variant="micro" style={{ color: colors.danger }}>{errors.consent}</AppText> : null}
+        {errors.consent ? <AppText variant="micro" accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{errors.consent}</AppText> : null}
       </View>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       <Button block size="lg" raised loading={busy} onPress={submit}>{busy ? "Creating account…" : "Create account"}</Button>

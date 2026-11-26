@@ -2,6 +2,7 @@
 // fake Supabase client (no network, no real accounts).
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
+import { AccessibilityInfo, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { AuthProvider } from "@/auth/AuthProvider";
@@ -36,6 +37,8 @@ jest.mock("lucide-react-native", () => {
 });
 jest.mock("@/shared", () => ({ ...jest.requireActual("@/shared"), RESEND_COOLDOWN: 2 }));
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn(async () => {}), hideAsync: jest.fn(async () => {}) }));
+
+afterEach(() => jest.restoreAllMocks());
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -313,6 +316,65 @@ describe("email links", () => {
     expect(await screen.findByText(LINK_MESSAGES.resetOtherDevice)).toBeTruthy();
     await press("Back to log in");
     expect(await screen.findByRole("header", { name: "Welcome back" })).toBeTruthy();
+  });
+});
+
+describe("races and announcements", () => {
+  it("a link that opens the app while the saved session is still loading is handled once it loads", async () => {
+    const fake = fakeSupabase({ initialDelay: true });
+    await start("/auth-callback?flow=signup&code=one-time", fake);
+    expect(fake.called("exchangeCodeForSession")).toHaveLength(0);
+    await act(async () => fake.releaseInitial());
+    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(fake.called("exchangeCodeForSession")).toHaveLength(1);
+  });
+
+  it("a signed in user who opens a reset link gets the reset screen for the linked account", async () => {
+    const fake = await start("/auth-callback?flow=recovery&code=one-time", fakeSupabase({ session: SESSION }));
+    expect(await screen.findByRole("header", { name: "Set a new password" })).toBeTruthy();
+    expect(fake.called("exchangeCodeForSession")).toHaveLength(1);
+  });
+
+  it("if that reset link fails, the signed in user is back in the app, not stuck", async () => {
+    const fake = fakeSupabase({ session: SESSION });
+    fake.results.exchangeCodeForSession = { data: { session: null }, error: { message: "invalid flow state", status: 404 } };
+    await start("/auth-callback?flow=recovery&code=one-time", fake);
+    expect(await screen.findByText(LINK_MESSAGES.resetOtherDevice)).toBeTruthy();
+    await press("Back to the app");
+    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+  });
+
+  it("the link screen opened with nothing to finish doesn't spin forever", async () => {
+    await start("/auth-callback");
+    expect(screen.getByLabelText("Checking your link")).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(3100); });
+    expect(await screen.findByRole("header", { name: "Welcome back" })).toBeTruthy();
+  });
+
+  it("VoiceOver hears a log in error", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    announce.mockClear();
+    const fake = fakeSupabase();
+    fake.results.signInWithPassword = { data: { session: null }, error: { message: "Invalid login credentials", status: 400 } };
+    await start("/sign-in", fake);
+    await type("Email", "ada@example.com");
+    await type("Password", "x");
+    await press("Log in");
+    await screen.findByText(AUTH_MESSAGES.loginInvalid);
+    expect(announce).toHaveBeenCalledWith(AUTH_MESSAGES.loginInvalid);
+  });
+
+  it("several sign up errors are spoken together, last", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    announce.mockClear();
+    await start("/sign-up");
+    await press("Create account");
+    await screen.findByText("Enter your first name.");
+    const last = announce.mock.calls.at(-1)?.[0] as string;
+    expect(last).toMatch(/^5 things to fix\. Enter your first name\./);
+    expect(last).toContain("You need to accept the privacy policy to create an account.");
   });
 });
 

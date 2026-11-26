@@ -1,7 +1,8 @@
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 import { parseCallback } from "@/auth/links";
+import { homeFor } from "@/auth/routing";
 import { privacyPolicy } from "@/legal/privacyPolicy.generated";
 
 describe("email link parsing", () => {
@@ -43,5 +44,31 @@ describe("privacy policy", () => {
     expect(privacyPolicy.updated).toBe("October 2026");
     expect(privacyPolicy.sections.map((s) => s.title)).toContain("Your rights under UK GDPR");
     expect(JSON.stringify(privacyPolicy)).toContain("Consent record");
+  });
+});
+
+describe("guard redirects", () => {
+  it.each([
+    [false, false, "/sign-in"],
+    [false, true, "/sign-in"], // reset link still being exchanged: never the reset screen (loop)
+    [true, false, "/"],
+    [true, true, "/reset-password"],
+  ] as const)("signed in %s, recovering %s -> %s", (signedIn, recovering, home) => {
+    expect(homeFor({ signedIn, recovering })).toBe(home);
+  });
+});
+
+describe("consent is recorded by the database, not written by the app", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(n) ? [p] : [];
+    });
+  it("the app never writes profiles or privacy_consents, or sets consent fields itself", () => {
+    for (const f of files(join(__dirname, "../src"))) {
+      const src = readFileSync(f, "utf8");
+      expect([f, /from\(["'](profiles|privacy_consents)["']\)/.test(src)]).toEqual([f, false]);
+      expect([f, /privacy_consent_at|privacy_consent\s*:/.test(src)]).toEqual([f, false]);
+    }
   });
 });
