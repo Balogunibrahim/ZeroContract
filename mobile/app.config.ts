@@ -6,10 +6,9 @@ import type { ExpoConfig } from "expo/config";
 // service role key or any other secret in this app.
 const BRAND_GREEN = "#0B3D2E";
 
-// Set once by the owner after `eas init` (it prints the project ID; the
-// dynamic app.config.ts can't be edited by the CLI). Not a secret.
-const EAS_PROJECT_ID: string | undefined = undefined;
-const CREAM = "#F7F5EF";
+// EAS project @balooop/zero-contract (linked with `eas init`). Not secrets.
+const EAS_OWNER = "balooop";
+const EAS_PROJECT_ID = "3b72f229-65cb-4035-b97f-daa03be8fd04";
 
 const config: ExpoConfig = {
   name: "Zero Contract",
@@ -19,7 +18,6 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
-  backgroundColor: CREAM,
   ios: {
     bundleIdentifier: "io.zerocontract.app",
     supportsTablet: false,
@@ -51,7 +49,8 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true },
-  ...(EAS_PROJECT_ID ? { extra: { eas: { projectId: EAS_PROJECT_ID } } } : {}),
+  owner: EAS_OWNER,
+  extra: { eas: { projectId: EAS_PROJECT_ID } },
 };
 
 export default config;
