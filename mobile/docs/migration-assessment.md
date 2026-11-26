@@ -1,6 +1,6 @@
 # Zero Contract mobile: migration assessment
 
-Audited against `main` at `0294d34` (26 Nov 2026). Status: Phase 1 complete, awaiting decisions D1 to D5 before Phase 2.
+Audited against `main` at `0294d34` (26 Nov 2026). Status: Phase 1 complete; decisions recorded 26 Nov 2026 (section 10); Phase 2 foundation built.
 
 ## 1. Current architecture
 
@@ -118,12 +118,12 @@ TypeScript strict. Shared logic is imported from `../src` via Metro `watchFolder
 
 Phase 2 creates only files under `mobile/`. It changes no web file, no workflow and no database. Later phases may add one web side guard test (`tests/release/sharedModules.test.js`) to protect the shared modules; it changes no web behaviour.
 
-## 10. Decisions needed
+## 10. Decisions
 
-| ID | Decision | Recommendation |
+| ID | Decision | Outcome |
 |---|---|---|
-| D1 | How mobile reuses web logic | Import the pure modules from `../src` (no copies, no web refactor now) |
-| D2 | Zero+ purchases in the app | v1 shows Zero+ status from the server only, with no purchase or upgrade link; in app purchase is a later, separate project |
-| D3 | Auth email links | v1 keeps confirmation and reset on the website, so no Auth settings change; app deep links later with approval |
-| D4 | App identifiers | `io.zerocontract.app` for iOS bundle and Android package, URL scheme `zerocontract` |
-| D5 | Push notifications | Defer to Phase 6 with its own migration and `send-reminders` change, each approved separately |
+| D1 | How mobile reuses web logic | Agreed: import the pure modules from `../src` through `src/shared/index.ts` |
+| D2 | Zero+ purchases in the app | Agreed: v1 shows Zero+ status from the server only, with no purchase or upgrade link |
+| D3 | Auth email links | Agreed: open in the app. Needs `zerocontract://` redirect URLs added to Supabase Auth before Phase 4 ships; the owner makes that change |
+| D4 | App identifiers | Agreed: `io.zerocontract.app`, URL scheme `zerocontract` |
+| D5 | Push notifications | Deferred to Phase 6, with its own migration and `send-reminders` change, each approved separately |

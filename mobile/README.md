@@ -1,65 +1,89 @@
 # Zero Contract mobile app
 
-This directory is the home for the native iOS and Android application.
+Native iOS and Android app for Zero Contract, built with Expo (SDK 58), React Native, TypeScript (strict) and Expo Router. It uses the same Supabase project, tables, RLS policies and Edge Functions as the web app, and reuses the web app's business logic rather than copying it. It is not a WebView.
 
-## Product decisions
+The web app (Vite, repository root) is unaffected: it builds, tests and deploys exactly as before. The only web file touched is `eslint.config.js`, which now ignores `mobile/`.
 
-- Platforms: iOS and Android.
-- Runtime: React Native with Expo and TypeScript.
-- Navigation: Expo Router.
-- Backend: reuse the existing Supabase project and Edge Functions.
-- Product design: preserve Zero Contract's existing visual identity and feature behaviour; implement native layouts and interactions rather than embedding the website in a WebView.
-- The existing Vite web application remains in place and must not be disrupted by mobile work.
+Audit, risks and decisions: [docs/migration-assessment.md](docs/migration-assessment.md).
 
-## Existing web application audit
+## Run it
 
-The current application is a React 19 + Vite 8 web app. Its package manifest includes Supabase JS, a PWA plugin, Vitest and browser-oriented dependencies.
+1. Install Node 22 or later.
+2. `cd mobile`
+3. `npm ci`
+4. Copy `.env.example` to `.env` and fill in the Supabase URL and publishable key (Supabase: Project Settings, API). Never use the secret or service role key; the app refuses to start with one.
+5. `npm start`, then press `i` (iOS simulator), `a` (Android emulator), or scan the QR code with Expo Go.
 
-Important existing architecture:
-- `src/App.jsx` orchestrates authentication and signed-in application state.
-- Feature logic is separated into `src/features` (including auth, shifts, profile, billing and money).
-- Shared service functions live in `src/services`.
-- Finance calculations live in `src/lib/finance`.
-- `src/components/layout/AppShell.jsx` defines the existing five destinations: Home, Work, Money, Zero and Profile.
-- The web app has an offline/PWA implementation. Native offline behaviour must be reimplemented deliberately; browser service-worker code is not reusable in React Native.
+## Scripts
 
-## Brand tokens to preserve
+| Command | What it does |
+|---|---|
+| `npm start` | Start the Expo dev server |
+| `npm test` | Jest tests (jest-expo) |
+| `npm run typecheck` | TypeScript, strict |
+| `npm run lint` | ESLint with the Expo config |
+| `npm run check` | Typecheck, lint and tests together |
 
-The web source of truth is `src/styles/tokens.css` and `docs/zero-contract-ui-spec.md`.
+## Environment variables
 
-- Brand green: `#0B3D2E` (web theme colour); supporting palette includes green `#09261f`, `#0e342b`, `#175447`, `#2d7664`.
-- Gold accent: `#d8a84e`.
-- Cream background: `#f7f5ef`.
-- Display typeface: Space Grotesk.
-- Body typeface: Inter.
-- Preserve light/dark theme semantics, spacing, radii, accessibility contrast and the Zero Contract logo.
+| Name | Purpose |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (public by design; protected by RLS) |
 
-## Migration rules
+`EXPO_PUBLIC_*` values are built into the app, so only public values may go here. For EAS builds, set them as EAS environment variables for the `development`, `preview` and `production` environments.
 
-1. Do not copy DOM-dependent React components directly into React Native. Port feature behaviour and domain logic; rebuild UI with native primitives.
-2. Reuse pure JavaScript/TypeScript modules where they have no DOM, browser storage, service-worker or web-only dependency.
-3. Audit every browser API use (`window`, `document`, `localStorage`, `sessionStorage`, `navigator`, file input, URL/hash routing) and replace it with an appropriate native API.
-4. Reuse the existing Supabase project. Configure the mobile client with environment variables and persistent native session storage. Never commit credentials or service-role keys.
-5. Preserve database contracts, RLS policies, Edge Function request/response shapes and existing user data.
-6. Keep mobile work isolated under `mobile/`; do not change the web build or deployment pipeline as part of mobile setup.
-7. Treat payments/subscriptions, OAuth/deep links, push notifications, document uploads and offline shift capture as explicit integration work with platform-specific testing.
+## Structure
 
-## Delivery sequence
+```
+mobile/
+  app.config.ts          name, identifiers (io.zerocontract.app), scheme (zerocontract), splash, plugins
+  eas.json               development, preview and production build profiles
+  metro.config.js        lets the app import shared logic from ../src
+  assets/                icon, Android adaptive icon, splash (from the web logo)
+  src/app/               Expo Router routes: (tabs)/ Home, Work, Money, Zero, Profile
+  src/components/        shared UI (AppText, Screen, ...)
+  src/lib/               Supabase client, secure session storage, env
+  src/shared/index.ts    the only door to the web app's logic (see below)
+  src/theme/             tokens mirrored from src/styles/tokens.css, theme provider
+  tests/                 Jest tests
+```
 
-1. Foundation: Expo + TypeScript app, app identity, brand tokens, navigation shell, environment configuration and Supabase client.
-2. Authentication: sign-in, sign-up, recovery/deep links, session persistence and sign-out.
-3. Core workflow: Home, Work/calendar, shift create/edit/details and offline-safe shift capture.
-4. Money and travel: earnings, ledger, tax calculations and travel expenses.
-5. Zero and account: assistant, profile, privacy, settings and account deletion.
-6. Billing and platform services: subscriptions, push notifications, camera/document picker and secure storage.
-7. Quality and release: unit tests for shared calculations, device testing on iOS/Android, accessibility, crash reporting, EAS builds and store submission.
+## Shared business logic
 
-## Initial acceptance criteria
+Finance formulas, validation, formatting and auth helpers come from the web app's `src/` through `src/shared/index.ts`, so mobile and web calculations cannot drift apart. Rules:
 
-- The web app continues to build and deploy unchanged.
-- A fresh Expo app starts on iOS and Android.
-- The app uses the Zero Contract brand palette and typography.
-- A mobile Supabase session persists across app restarts.
-- Authentication deep links return users to the correct screen.
-- No secrets are committed to Git.
-- Core calculations and database behaviour match the web application.
+1. Import web logic only through `src/shared/index.ts`, never directly.
+2. Only modules with no DOM, browser storage, service worker or React imports may be shared. `tests/shared.test.ts` enforces this for every module the bridge reaches.
+3. Changing a shared module changes both apps: run the web tests and `npm run check` here.
+
+## Security
+
+1. The Supabase session is stored in the iOS Keychain and Android Keystore (`expo-secure-store`), split into chunks because a session is larger than one SecureStore value.
+2. No secrets in the app or in Git: `.env` is ignored, and `src/lib/env.ts` rejects secret and service role keys.
+3. All data access goes through RLS with the signed in user's token, exactly as on the web.
+
+## Status (26 Nov 2026)
+
+| Area | State |
+|---|---|
+| Phase 1 audit and decisions | Done |
+| Phase 2 foundation: Expo app, TypeScript strict, Router with five tabs, brand tokens, fonts, icon and splash, secure Supabase client, env, EAS profiles | Done; tested as listed below |
+| Phase 3 design system components | Not started (AppText and Screen exist) |
+| Phase 4 authentication | Not started; needs the Supabase Auth redirect URLs (decision D3) |
+| Phase 5 Home, Work, Money, Zero, Profile | Not started; each tab shows an "In development" card with no figures |
+| Phase 6 native capabilities (offline queue, push, share, documents) | Not started |
+| Phase 8 store builds | Not started; needs the owner's Apple and Google developer accounts |
+
+### Verified
+
+1. `npm run typecheck`, `npm run lint`: pass.
+2. `npm test`: 5 suites, 24 tests pass (tokens match the web CSS, secure storage, env, shared logic, tab navigation).
+3. `npx expo export --platform android --platform ios`: both Hermes bundles build, including the shared web logic.
+4. Web app with `mobile/` present: web lint and build pass.
+
+### Not verified yet
+
+1. Running on a real device, simulator or emulator (none available in the build environment).
+2. Two `expo-doctor` checks that need the Expo API (18 of 20 pass offline).
+3. EAS cloud builds.

@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'mobile']), // mobile/ has its own lint (npm run lint in mobile/)
   {
     files: ['**/*.{js,jsx}'],
     extends: [

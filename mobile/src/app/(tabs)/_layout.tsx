@@ -1,0 +1,34 @@
+import { Tabs } from "expo-router";
+import { Text, type ColorValue } from "react-native";
+import { CalendarDays, Home, UserRound, Wallet } from "lucide-react-native";
+import { fonts, touch } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+
+// The same five destinations, in the same order, as the web AppShell.
+// Tab tint colours are always strings from the theme.
+const tint = (c: ColorValue): string => (typeof c === "string" ? c : "");
+
+function ZeroMark({ color }: { color: string }) {
+  return <Text style={{ fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 24, color }}>Z</Text>;
+}
+
+export default function TabsLayout() {
+  const { colors } = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accentText,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: touch + 16 },
+        tabBarLabelStyle: { fontFamily: fonts.bodySemibold, fontSize: 11 },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color }) => <Home size={21} color={tint(color)} /> }} />
+      <Tabs.Screen name="work" options={{ title: "Work", tabBarIcon: ({ color }) => <CalendarDays size={21} color={tint(color)} /> }} />
+      <Tabs.Screen name="money" options={{ title: "Money", tabBarIcon: ({ color }) => <Wallet size={21} color={tint(color)} /> }} />
+      <Tabs.Screen name="zero" options={{ title: "Zero", tabBarIcon: ({ color }) => <ZeroMark color={tint(color)} /> }} />
+      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: ({ color }) => <UserRound size={21} color={tint(color)} /> }} />
+    </Tabs>
+  );
+}
