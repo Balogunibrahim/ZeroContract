@@ -3,7 +3,7 @@ import { AppState, Linking } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { router } from "expo-router";
 import { getSupabase } from "@/lib/supabase";
-import { signInWithEmail, signUpWithEmail, signupMetadata } from "@/shared";
+import { signInWithEmail, signUpWithEmail } from "@/shared";
 
 type AuthContextValue = {
   session: Session | null;
@@ -17,19 +17,25 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function authError(error: unknown): never {
-  throw error instanceof Error ? error : new Error("Something went wrong. Please try again.");
-}
-
 async function handleAuthUrl(url: string) {
-  const hash = url.includes("#") ? url.split("#")[1] : "";
-  const params = new URLSearchParams(hash || url.split("?")[1] || "");
+  const fragment = url.includes("#") ? url.split("#")[1] : "";
+  const query = url.includes("?") ? url.split("?")[1].split("#")[0] : "";
+  const params = new URLSearchParams(fragment || query);
   const accessToken = params.get("access_token");
   const refreshToken = params.get("refresh_token");
+  const tokenHash = params.get("token_hash");
+  const type = params.get("type");
   if (accessToken && refreshToken) {
     const { error } = await getSupabase().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-    if (error) authError(error);
-    if (params.get("type") === "recovery") router.replace("/reset-password");
+    if (error) throw error;
+    if (type === "recovery") router.replace("/(auth)/reset-password");
+    return;
+  }
+  if (tokenHash && (type === "signup" || type === "recovery" || type === "email")) {
+    const { error } = await getSupabase().auth.verifyOtp({ token_hash: tokenHash, type });
+    if (error) throw error;
+    if (type === "recovery") router.replace("/(auth)/reset-password");
+    else router.replace("/(auth)/sign-in");
   }
 }
 
@@ -67,29 +73,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(() => ({
-    session,
-    loading,
+    session, loading,
     async signIn(email, password) {
       const { error } = await signInWithEmail(getSupabase(), email.trim(), password);
-      if (error) authError(error);
+      if (error) throw error;
     },
     async signUp(email, password, firstName, taxRegion) {
-      const details = { firstName: firstName.trim(), taxRegion, ...signupMetadata({ firstName: firstName.trim(), taxRegion }) };
-      const { data, error } = await signUpWithEmail(getSupabase(), email.trim(), password, details);
-      if (error) authError(error);
+      const { data, error } = await signUpWithEmail(getSupabase(), email.trim(), password, { firstName: firstName.trim(), taxRegion });
+      if (error) throw error;
       return !data.session;
     },
     async signOut() {
-      const { error } = await getSupabase().auth.signOut();
-      if (error) authError(error);
+      const { error } = await getSupabase().auth.signOut({ scope: "local" });
+      if (error) throw error;
     },
     async sendPasswordReset(email) {
       const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: "zerocontract://reset-password" });
-      if (error) authError(error);
+      if (error) throw error;
     },
     async updatePassword(password) {
       const { error } = await getSupabase().auth.updateUser({ password });
-      if (error) authError(error);
+      if (error) throw error;
     },
   }), [session, loading]);
 
