@@ -16,6 +16,10 @@ export function getSupabase(): SupabaseClient {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false, // no browser URL on a phone
+      // PKCE: email links carry a one time code that only this install can
+      // exchange (its verifier is in secure storage), so a link opened by
+      // another app or on another device can't sign anyone in.
+      flowType: "pkce",
     },
   });
   // Refresh tokens only while the app is in the foreground.

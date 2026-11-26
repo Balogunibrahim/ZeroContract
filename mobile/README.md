@@ -76,6 +76,27 @@ Finance formulas, validation, formatting and auth helpers come from the web app'
 2. Only modules with no DOM, browser storage, service worker or React imports may be shared. `tests/shared.test.ts` enforces this for every module the bridge reaches.
 3. Changing a shared module changes both apps: run the web tests and `npm run check` here.
 
+## Authentication
+
+Same Supabase project, rules and user metadata as the web app; no second auth system.
+
+| Flow | How it works in the app |
+|---|---|
+| Log in, create account | Email and password. Sign up sends the shared `signupMetadata` (first name, tax region, privacy consent, policy version `2026-10`), which the D6 database check requires. Fields, defaults, rules and messages come from the web (`validateSignup`, `AUTH_MESSAGES`, `signupErrorMessage`) |
+| Email links | PKCE: links carry a one time code that only this install can exchange. They open `zerocontract://auth-callback?flow=signup` or `?flow=recovery` (`src/app/auth-callback.tsx`) |
+| Confirmation | "Check your email" screen with the web's neutral wording and a 60 second resend cooldown |
+| Password reset | Request screen, email link, then a new password screen that the app can't be used around until a password is set |
+| Session | Stored in the Keychain/Keystore (`src/lib/secureStorage.ts`), restored on launch behind the splash screen, refreshed while the app is open |
+| Routes | `src/app/_layout.tsx` uses `Stack.Protected`: signed out users only reach `(auth)`, signed in users only reach `(tabs)`, and a reset session only reaches `reset-password` |
+| Log out | This device only, like the web (temporary button on the Profile placeholder until Phase 5) |
+| Privacy Policy | `src/app/privacy.tsx`, generated word for word from the web policy by `scripts/privacy-policy.mjs`; a test fails if they drift |
+
+### Release dependencies (owner)
+
+1. Supabase, Auth, URL Configuration, Redirect URLs: add `zerocontract://**`. Without it Supabase silently sends email links to the website instead of the app.
+2. For testing in Expo Go the links use `exp://…/--/auth-callback`; use a development build (`eas build --profile development`) rather than adding `exp://` URLs to the production project.
+3. The privacy policy text describes browser storage and web push. It needs app accurate wording (sessions in Keychain/Keystore, no browser) before store release, and the stores need it at a public URL.
+
 ## Security
 
 1. The Supabase session is stored in the iOS Keychain and Android Keystore (`expo-secure-store`), split into chunks because a session is larger than one SecureStore value.
@@ -89,7 +110,7 @@ Finance formulas, validation, formatting and auth helpers come from the web app'
 | Phase 1 audit and decisions | Done |
 | Phase 2 foundation: Expo app, TypeScript strict, Router with five tabs, brand tokens, fonts, icon and splash, secure Supabase client, env, EAS profiles | Done; tested as listed below |
 | Phase 3 design system | Done (26 Nov 2026); awaiting review |
-| Phase 4 authentication | Not started; needs the Supabase Auth redirect URLs (decision D3) |
+| Phase 4 authentication | Done in code and tests (26 Nov 2026); not yet run on a device; release dependencies above |
 | Phase 5 Home, Work, Money, Zero, Profile | Not started; each tab shows an "In development" card with no figures |
 | Phase 6 native capabilities (offline queue, push, share, documents) | Not started |
 | Phase 8 store builds | Not started; needs the owner's Apple and Google developer accounts |
@@ -97,7 +118,7 @@ Finance formulas, validation, formatting and auth helpers come from the web app'
 ### Verified
 
 1. `npm run typecheck`, `npm run lint`: pass.
-2. `npm test`: 8 suites, 61 tests pass (tokens match the web CSS, no purple in the palette, secure storage, env, shared logic, tab navigation, every design system component, the preview in both themes).
+2. `npm test`: 10 suites, 94 tests pass (tokens, brand, secure storage, env, shared logic, navigation, design system, preview, and authentication through the real routes against a fake Supabase client).
 3. `npx expo export --platform android --platform ios`: both Hermes bundles build, including the shared web logic.
 4. Web app with `mobile/` present: web lint and build pass.
 5. Design system previewed through Expo's web target in light and dark mode (browser render, close to but not identical to iOS and Android).

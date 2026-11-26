@@ -1,106 +1,65 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AppState, Linking } from "react-native";
-import type { Session } from "@supabase/supabase-js";
-import { router } from "expo-router";
+// Session state for the whole app. The root layout reads it to decide which
+// routes exist (Stack.Protected), so screens never navigate on sign in or
+// sign out themselves and there is no redirect loop.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
-import { signInWithEmail, signUpWithEmail } from "@/shared";
+import { signOutThisDevice } from "./authApi";
 
-type AuthContextValue = {
+type AuthState = {
+  /** false until the saved session has been read from secure storage. */
+  ready: boolean;
   session: Session | null;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, firstName: string, taxRegion: "rest_of_uk" | "scotland" | "skip") => Promise<boolean>;
+  /** true after a password reset link: the user must choose a new password before using the app. */
+  recovering: boolean;
+  supabase: SupabaseClient;
+  beginRecovery: () => void;
+  endRecovery: () => void;
   signOut: () => Promise<void>;
-  sendPasswordReset: (email: string) => Promise<void>;
-  updatePassword: (password: string) => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<AuthState | null>(null);
 
-async function handleAuthUrl(url: string) {
-  const fragment = url.includes("#") ? url.split("#")[1] : "";
-  const query = url.includes("?") ? url.split("?")[1].split("#")[0] : "";
-  const params = new URLSearchParams(fragment || query);
-  const accessToken = params.get("access_token");
-  const refreshToken = params.get("refresh_token");
-  const tokenHash = params.get("token_hash");
-  const type = params.get("type");
-  if (accessToken && refreshToken) {
-    const { error } = await getSupabase().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-    if (error) throw error;
-    if (type === "recovery") router.replace("/(auth)/reset-password");
-    return;
-  }
-  if (tokenHash && (type === "signup" || type === "recovery" || type === "email")) {
-    const { error } = await getSupabase().auth.verifyOtp({ token_hash: tokenHash, type });
-    if (error) throw error;
-    if (type === "recovery") router.replace("/(auth)/reset-password");
-    else router.replace("/(auth)/sign-in");
-  }
-}
-
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, client }: { children: ReactNode; client?: SupabaseClient }) {
+  const [supabase] = useState(() => client ?? getSupabase());
+  const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabase();
-    let mounted = true;
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      if (error) console.warn("Unable to restore session", error.message);
-      setSession(data.session);
-      setLoading(false);
+    // INITIAL_SESSION arrives once the stored session has been read (and
+    // refreshed if needed); later events follow sign in, refresh and sign out.
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === "SIGNED_OUT") setRecovering(false);
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "INITIAL_SESSION") setReady(true);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setLoading(false);
-    });
-    Linking.getInitialURL().then((url) => url && handleAuthUrl(url)).catch((error) => console.warn("Auth link error", error));
-    const linkSubscription = Linking.addEventListener("url", ({ url }) => {
-      handleAuthUrl(url).catch((error) => console.warn("Auth link error", error));
-    });
-    const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") supabase.auth.startAutoRefresh();
-      else supabase.auth.stopAutoRefresh();
-    });
-    return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
-      linkSubscription.remove();
-      appState.remove();
-    };
-  }, []);
+    return () => data.subscription.unsubscribe();
+  }, [supabase]);
 
-  const value = useMemo<AuthContextValue>(() => ({
-    session, loading,
-    async signIn(email, password) {
-      const { error } = await signInWithEmail(getSupabase(), email.trim(), password);
-      if (error) throw error;
-    },
-    async signUp(email, password, firstName, taxRegion) {
-      const { data, error } = await signUpWithEmail(getSupabase(), email.trim(), password, { firstName: firstName.trim(), taxRegion });
-      if (error) throw error;
-      return !data.session;
-    },
-    async signOut() {
-      const { error } = await getSupabase().auth.signOut({ scope: "local" });
-      if (error) throw error;
-    },
-    async sendPasswordReset(email) {
-      const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: "zerocontract://reset-password" });
-      if (error) throw error;
-    },
-    async updatePassword(password) {
-      const { error } = await getSupabase().auth.updateUser({ password });
-      if (error) throw error;
-    },
-  }), [session, loading]);
+  const signOut = useCallback(async () => {
+    await signOutThisDevice(supabase);
+    setRecovering(false);
+  }, [supabase]);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      ready,
+      session,
+      recovering,
+      supabase,
+      beginRecovery: () => setRecovering(true),
+      endRecovery: () => setRecovering(false),
+      signOut,
+    }),
+    [ready, session, recovering, supabase, signOut],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthState {
   const value = useContext(AuthContext);
   if (!value) throw new Error("useAuth must be used inside AuthProvider");
   return value;

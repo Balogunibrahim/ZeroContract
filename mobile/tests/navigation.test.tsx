@@ -8,6 +8,9 @@ import Work from "@/app/(tabs)/work";
 import Money from "@/app/(tabs)/money";
 import Zero from "@/app/(tabs)/zero";
 import Profile from "@/app/(tabs)/profile";
+import { Slot } from "expo-router";
+import { AuthProvider } from "@/auth/AuthProvider";
+import { fakeSupabase, SESSION } from "./fakeSupabase";
 
 jest.mock("lucide-react-native", () => {
   const { Text } = jest.requireActual("react-native");
@@ -21,7 +24,13 @@ jest.mock("lucide-react-native", () => {
   return { Home: icon("home icon"), CalendarDays: icon("calendar icon"), Wallet: icon("wallet icon"), UserRound: icon("user icon") };
 });
 
+// Signed in (the tabs only exist with a session; see tests/auth.test.tsx).
+function SignedIn() {
+  return <AuthProvider client={fakeSupabase({ session: SESSION }).client}><Slot /></AuthProvider>;
+}
+
 const routes = {
+  _layout: SignedIn,
   "(tabs)/_layout": TabsLayout,
   "(tabs)/index": Home,
   "(tabs)/work": Work,

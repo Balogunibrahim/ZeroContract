@@ -10,7 +10,8 @@ export { estimatePayPeriod, periodBounds, periodNumber, PAY_FREQUENCIES, STUDENT
 export { formatterFor, formatAmount, formatWholeAmount, formatHours, formatLongDate, formatShortDate, formatWeekday, formatDateRange, formatMonthYear } from "@web/lib/format";
 export { setCurrency, currencyCode, currencySymbol } from "@web/lib/currency";
 export { validateShift, normaliseForSave, firstInvalid, parseMoney, LONG_SHIFT_HOURS, HIGH_RATE } from "@web/lib/shiftValidation";
-export { AUTH_MESSAGES, errorText, signupErrorMessage, loginErrorMessage, passwordUpdateMessage } from "@web/lib/authErrors";
+export { AUTH_MESSAGES, errorText, signupErrorMessage, loginErrorMessage, passwordUpdateMessage, isRecoverySessionMissing } from "@web/lib/authErrors";
+export { validateSignup, MIN_PASSWORD, RESEND_COOLDOWN } from "@web/components/auth/signup";
 export {
   signInWithEmail,
   signUpWithEmail,
@@ -28,5 +29,6 @@ export const SHARED_MODULES = [
   "lib/currency.js",
   "lib/shiftValidation.js",
   "lib/authErrors.js",
+  "components/auth/signup.js",
   "services/authService.js",
 ] as const;

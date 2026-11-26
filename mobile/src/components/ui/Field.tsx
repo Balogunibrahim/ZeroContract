@@ -1,11 +1,14 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
-import { AlertCircle, AlertTriangle, ChevronDown } from "lucide-react-native";
+import { AlertCircle, AlertTriangle, ChevronDown, Eye, EyeOff } from "lucide-react-native";
 import { control, fonts, fontSize, radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "../AppText";
 import { Sheet } from "./Overlay";
 import { ListRow } from "./ListRow";
+
+/** What a ref to a text input points at (use with inputRef to move focus). */
+export type TextInputHandle = ComponentRef<typeof TextInput>;
 
 type FieldMessages = {
   label: string;
@@ -44,10 +47,10 @@ export function Field({ label, hint, error, warning, optional, nativeID, childre
   );
 }
 
-type InputProps = FieldMessages & Omit<TextInputProps, "style"> & { prefix?: string };
+type InputProps = FieldMessages & Omit<TextInputProps, "style"> & { prefix?: string; trailing?: ReactNode; inputRef?: Ref<TextInputHandle> };
 
 /** Text input. `prefix` shows a fixed symbol such as "£". 16pt text, 52pt tall. */
-export function Input({ label, hint, error, warning, optional, prefix, editable = true, multiline, onFocus, onBlur, ...rest }: InputProps) {
+export function Input({ label, hint, error, warning, optional, prefix, trailing, inputRef, editable = true, multiline, onFocus, onBlur, ...rest }: InputProps) {
   const { colors } = useTheme();
   const id = `field-${useId().replace(/:/g, "")}`;
   const [focused, setFocused] = useState(false);
@@ -65,6 +68,7 @@ export function Input({ label, hint, error, warning, optional, prefix, editable 
       >
         {prefix ? <AppText muted style={styles.prefix}>{prefix}</AppText> : null}
         <TextInput
+          ref={inputRef}
           accessibilityLabel={a11yLabel}
           accessibilityState={{ disabled: !editable }}
           editable={editable}
@@ -75,8 +79,35 @@ export function Input({ label, hint, error, warning, optional, prefix, editable 
           style={[styles.input, multiline && styles.inputMultiline, { color: editable ? colors.text : colors.textMuted }]}
           {...rest}
         />
+        {trailing}
       </View>
     </Field>
+  );
+}
+
+/** Password input with a show/hide button, like the web PasswordInput. */
+export function PasswordInput(props: Omit<InputProps, "secureTextEntry" | "trailing">) {
+  const { colors } = useTheme();
+  const [shown, setShown] = useState(false);
+  return (
+    <Input
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
+      {...props}
+      secureTextEntry={!shown}
+      trailing={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={shown ? "Hide password" : "Show password"}
+          onPress={() => setShown((v) => !v)}
+          hitSlop={8}
+          style={styles.reveal}
+        >
+          {shown ? <EyeOff size={20} color={colors.textMuted} /> : <Eye size={20} color={colors.textMuted} />}
+        </Pressable>
+      }
+    />
   );
 }
 
@@ -159,4 +190,5 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: control.input - 2, fontFamily: fonts.body, fontSize: fontSize.body },
   inputMultiline: { minHeight: 72, paddingTop: 0 },
   selectText: { minHeight: 0, lineHeight: fontSize.body * 1.4 },
+  reveal: { width: 44, height: 44, marginRight: -space[3], alignItems: "center", justifyContent: "center" },
 });

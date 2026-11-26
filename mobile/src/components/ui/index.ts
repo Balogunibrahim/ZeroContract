@@ -5,7 +5,7 @@ export { Screen } from "../Screen";
 export { Button, IconButton, type ButtonVariant, type ButtonSize } from "./Button";
 export { Card, StatCard, Eyebrow, type CardVariant } from "./Card";
 export { Badge, StatusChip, Chip, type BadgeTone, type Status } from "./Badge";
-export { Field, Input, MoneyInput, Textarea, Select, type SelectOption } from "./Field";
+export { Field, Input, PasswordInput, MoneyInput, Textarea, Select, type SelectOption, type TextInputHandle } from "./Field";
 export { MoneyDisplay, Metric, type MoneySize } from "./Money";
 export { ListRow } from "./ListRow";
 export { SectionHeader, PageHeader } from "./SectionHeader";
