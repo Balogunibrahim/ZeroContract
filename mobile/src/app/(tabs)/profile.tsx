@@ -1,11 +1,11 @@
-import { AppText } from "@/components/AppText";
+import { PageHeader } from "@/components/ui";
 import { BuildingNotice } from "@/components/BuildingNotice";
 import { Screen } from "@/components/Screen";
 
 export default function ProfileScreen() {
   return (
     <Screen>
-      <AppText variant="h1" accessibilityRole="header">Profile</AppText>
+      <PageHeader title="Profile" />
       <BuildingNotice title="Profile is on its way" summary="Your details, appearance, notifications, privacy and account settings." />
     </Screen>
   );

@@ -1,10 +1,11 @@
 import { Text, type TextProps, type TextStyle } from "react-native";
 import { fonts, fontSize, lineHeight } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useOnHero } from "@/theme/onHero";
 
-type Variant = "display" | "h1" | "h2" | "h3" | "body" | "bodyLg" | "small" | "micro" | "label";
+export type TextVariant = "display" | "h1" | "h2" | "h3" | "body" | "bodyLg" | "small" | "micro" | "label";
 
-const variants: Record<Variant, TextStyle> = {
+const variants: Record<TextVariant, TextStyle> = {
   display: { fontFamily: fonts.displayBold, fontSize: fontSize.display, lineHeight: fontSize.display * lineHeight.tight, letterSpacing: -0.72 },
   h1: { fontFamily: fonts.displayBold, fontSize: fontSize.h1, lineHeight: fontSize.h1 * lineHeight.tight, letterSpacing: -0.56 },
   h2: { fontFamily: fonts.displaySemibold, fontSize: fontSize.h2, lineHeight: fontSize.h2 * lineHeight.snug },
@@ -16,7 +17,9 @@ const variants: Record<Variant, TextStyle> = {
   label: { fontFamily: fonts.bodySemibold, fontSize: fontSize.micro, lineHeight: fontSize.micro * lineHeight.body, letterSpacing: 0.72, textTransform: "uppercase" },
 };
 
-export function AppText({ variant = "body", muted = false, style, ...rest }: TextProps & { variant?: Variant; muted?: boolean }) {
+export function AppText({ variant = "body", muted = false, style, ...rest }: TextProps & { variant?: TextVariant; muted?: boolean }) {
   const { colors } = useTheme();
-  return <Text {...rest} style={[variants[variant], { color: muted ? colors.textMuted : colors.text }, style]} />;
+  const hero = useOnHero();
+  const color = hero ? (muted ? colors.onHeroMuted : colors.onHero) : muted ? colors.textMuted : colors.text;
+  return <Text {...rest} style={[variants[variant], { color }, style]} />;
 }

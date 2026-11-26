@@ -1,0 +1,92 @@
+import { StyleSheet, View, type TextStyle } from "react-native";
+import { fonts, fontSize, space } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useOnHero } from "@/theme/onHero";
+import { currencyCode, formatAmount, formatterFor } from "@/shared";
+import { AppText } from "../AppText";
+import { Badge } from "./Badge";
+
+export type MoneySize = "xl" | "lg" | "md" | "sm";
+
+const SIZE: Record<MoneySize, TextStyle> = {
+  xl: { fontSize: fontSize.display, fontFamily: fonts.displayBold },
+  lg: { fontSize: fontSize.h1, fontFamily: fonts.displayBold },
+  md: { fontSize: fontSize.h3, fontFamily: fonts.displayBold },
+  sm: { fontSize: fontSize.body, fontFamily: fonts.displaySemibold },
+};
+
+type MoneyProps = {
+  amount: number;
+  currency?: string;
+  size?: MoneySize;
+  /** Adds a visible Estimate label: estimates never look like confirmed figures. */
+  estimated?: boolean;
+  /** Rounds to whole pounds and drops pence, for estimates. Display only. */
+  wholePounds?: boolean;
+  /** Shows "+" for positives. Negatives always carry a minus sign. */
+  signed?: boolean;
+  /** "auto": green positive, red negative (the sign still carries the meaning). */
+  tone?: "neutral" | "auto";
+};
+
+/**
+ * A money figure, formatted by the web app's own formatter (shared), with
+ * the same rules: pence smaller on large sizes, true minus sign, and a
+ * spoken label that says "about" and "estimate" where they apply.
+ */
+export function MoneyDisplay({ amount, currency, size = "lg", estimated = false, wholePounds = false, signed = false, tone = "neutral" }: MoneyProps) {
+  const { colors } = useTheme();
+  const hero = useOnHero();
+  const code = currency ?? currencyCode();
+  const n = wholePounds ? Math.round(Number(amount) || 0) : Number(amount) || 0;
+  const parts: Intl.NumberFormatPart[] = formatterFor(code).formatToParts(Math.abs(n));
+  const pick = (...types: string[]) => parts.filter((p) => types.includes(p.type)).map((p) => p.value).join("");
+  const symbol = pick("currency");
+  const whole = pick("integer", "group");
+  const pence = wholePounds ? "" : pick("decimal", "fraction");
+  const sign = n < 0 ? "−" : signed && n > 0 ? "+" : "";
+  const split = size === "xl" || size === "lg";
+  const base = SIZE[size];
+  const color = hero ? colors.onHero : tone === "auto" && n < 0 ? colors.danger : tone === "auto" && n > 0 ? colors.success : colors.text;
+  const spoken = `${wholePounds ? `about ${formatAmount(n, code, { signed }).replace(/\.00$/, "")}` : formatAmount(n, code, { signed })}${estimated ? ", estimate" : ""}`;
+  const small = { fontSize: (base.fontSize ?? 16) * 0.62, fontFamily: fonts.displaySemibold };
+
+  const figure = (
+    <AppText accessibilityLabel={spoken} accessibilityRole="text" style={[styles.money, base, { color, lineHeight: (base.fontSize ?? 16) * 1.15 }]}>
+      {sign}
+      {split ? <AppText style={[small, { color }]}>{symbol}</AppText> : symbol}
+      {whole}
+      {pence ? split ? <AppText style={[small, { color }]}>{pence}</AppText> : pence : null}
+    </AppText>
+  );
+  if (!estimated) return figure;
+  return (
+    <View style={styles.wrap}>
+      {figure}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Badge tone="outline">Estimate</Badge>
+      </View>
+    </View>
+  );
+}
+
+/** Small labelled figure for rows of two or three metrics. */
+export function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  const { colors } = useTheme();
+  const hero = useOnHero();
+  const muted = hero ? colors.onHeroMuted : colors.textMuted;
+  return (
+    <View style={styles.metric} accessible accessibilityLabel={[value, label, hint].filter(Boolean).join(", ")}>
+      <AppText style={[styles.metricValue, { color: hero ? colors.onHero : colors.text }]}>{value}</AppText>
+      <AppText variant="micro" style={{ color: muted }}>{label}</AppText>
+      {hint ? <AppText variant="micro" style={{ color: muted }}>{hint}</AppText> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  money: { letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  wrap: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[2] },
+  metric: { gap: 2, minWidth: 0 },
+  metricValue: { fontFamily: fonts.displayBold, fontSize: fontSize.h3, lineHeight: fontSize.h3 * 1.1, fontVariant: ["tabular-nums"] },
+});

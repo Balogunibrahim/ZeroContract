@@ -7,7 +7,7 @@
 // web app's IndexedDB queue, so the app gets its own versions (Phase 4).
 
 export { estimatePayPeriod, periodBounds, periodNumber, PAY_FREQUENCIES, STUDENT_LOAN_PLANS } from "@web/lib/finance/paye";
-export { formatAmount, formatHours, formatLongDate, formatShortDate, formatWeekday, formatDateRange, formatMonthYear } from "@web/lib/format";
+export { formatterFor, formatAmount, formatWholeAmount, formatHours, formatLongDate, formatShortDate, formatWeekday, formatDateRange, formatMonthYear } from "@web/lib/format";
 export { setCurrency, currencyCode, currencySymbol } from "@web/lib/currency";
 export { validateShift, normaliseForSave, firstInvalid, parseMoney, LONG_SHIFT_HOURS, HIGH_RATE } from "@web/lib/shiftValidation";
 export { AUTH_MESSAGES, errorText, signupErrorMessage, loginErrorMessage, passwordUpdateMessage } from "@web/lib/authErrors";

@@ -166,3 +166,16 @@ export const radius = { xs: 6, sm: 10, md: 12, control: 14, card: 20, sheet: 24,
 export const touch = 44;
 
 export const duration = { fast: 150, base: 200, slow: 220 } as const;
+
+/** Control heights (web: .zc-btn, .zc-btn--lg, .zc-input). */
+export const control = { height: touch, heightLg: 52, input: 52, badge: 24 } as const;
+
+/**
+ * Elevation. The web uses surface contrast first and shadows only for
+ * floating things; same here. iOS uses shadow*, Android uses elevation.
+ */
+export const shadow = {
+  float: { shadowColor: palette.green950, shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  primary: { shadowColor: palette.green700, shadowOpacity: 0.35, shadowRadius: 11, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  sheet: { shadowColor: palette.green950, shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: -8 }, elevation: 16 },
+} as const;

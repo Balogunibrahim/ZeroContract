@@ -6,6 +6,7 @@ import { useFonts } from "expo-font";
 import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { ToastProvider } from "@/components/ui";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -16,6 +17,7 @@ function RootStack() {
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="design-system" options={{ headerShown: true, title: "Preview", headerTintColor: colors.accentText, headerStyle: { backgroundColor: colors.surface } }} />
       </Stack>
     </>
   );
@@ -41,7 +43,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <RootStack />
+      <ToastProvider>
+        <RootStack />
+      </ToastProvider>
     </ThemeProvider>
   );
 }
