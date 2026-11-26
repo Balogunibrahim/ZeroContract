@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "rea
 import { AlertCircle, AlertTriangle, ChevronDown, Eye, EyeOff } from "lucide-react-native";
 import { control, fonts, fontSize, radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAnnounce } from "@/theme/announce";
 import { AppText } from "../AppText";
 import { Sheet } from "./Overlay";
 import { ListRow } from "./ListRow";
@@ -23,6 +24,7 @@ type FieldMessages = {
 /** Label, control, then error, warning and hint: every control has a visible label. */
 export function Field({ label, hint, error, warning, optional, nativeID, children }: FieldMessages & { nativeID: string; children: ReactNode }) {
   const { colors } = useTheme();
+  useAnnounce(error ? `${label}: ${error}` : warning ? `${label}: ${warning}` : null);
   return (
     <View style={styles.field}>
       <AppText nativeID={nativeID} style={[styles.label, { color: colors.text }]}>

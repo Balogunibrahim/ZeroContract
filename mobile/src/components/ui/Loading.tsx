@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View, type DimensionValue } from "react-native";
-import { radius, space } from "@/theme/tokens";
+import { heroOverlay, radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useOnHero } from "@/theme/onHero";
 import { AppText } from "../AppText";
@@ -53,7 +53,7 @@ export function Skeleton({
     return () => loop.stop();
   }, [pulse, reduced]);
 
-  const bg = hero ? "rgba(255, 255, 255, 0.12)" : colors.skeleton;
+  const bg = hero ? heroOverlay.skeleton : colors.skeleton;
   const shape = (w: DimensionValue, key?: number) => {
     const h = height ?? (variant === "text" ? 14 : variant === "circle" ? 40 : 16);
     return (

@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View, KeyboardAvoidingView, Platform } from "react-native";
+import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View, KeyboardAvoidingView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react-native";
-import { radius, shadow, space, touch } from "@/theme/tokens";
+import { fonts, heroOverlay, radius, shadow, space, touch } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAnnounce } from "@/theme/announce";
 import { AppText } from "../AppText";
 import { IconButton } from "./Button";
 
@@ -24,7 +25,7 @@ function Dialog({ open, onClose, title, description, children, footer, dismissib
   const close = () => { if (dismissible) onClose(); };
   return (
     <RNModal visible={open} transparent animationType={sheet ? "slide" : "fade"} onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.overlay, sheet ? styles.overlaySheet : styles.overlayCentre]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.overlay, sheet ? styles.overlaySheet : styles.overlayCentre]}>
         <Pressable
           accessibilityLabel={dismissible ? "Close" : undefined}
           accessibilityRole={dismissible ? "button" : undefined}
@@ -80,14 +81,15 @@ type ToastItem = { id: number; tone: ToastTone; message: string; action?: ToastA
 export function Toast({ tone = "default", message, action, onClose }: { tone?: ToastTone; message: string; action?: ToastAction; onClose?: () => void }) {
   const { colors } = useTheme();
   const Icon = tone === "success" ? CheckCircle2 : tone === "danger" ? AlertCircle : Info;
+  useAnnounce(message);
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: colors.hero }, shadow.float]}>
-      <Icon size={18} color={tone === "danger" ? "#f6b0ad" : colors.gold} />
+      <Icon size={18} color={tone === "danger" ? heroOverlay.dangerIcon : colors.gold} />
       <View style={styles.toastBody}>
         <AppText variant="small" style={{ color: colors.onHero }}>{message}</AppText>
         {action ? (
           <Pressable accessibilityRole="button" onPress={action.run} style={[styles.toastAction, { borderColor: colors.onHero }]}>
-            <AppText variant="small" style={{ color: colors.onHero, fontWeight: "600" }}>{action.label}</AppText>
+            <AppText variant="small" style={{ color: colors.onHero, fontFamily: fonts.bodySemibold }}>{action.label}</AppText>
           </Pressable>
         ) : null}
       </View>

@@ -12,7 +12,9 @@ export function Badge({ tone = "neutral", icon, children }: { tone?: BadgeTone; 
   const { colors } = useTheme();
   const hero = useOnHero();
   const look = {
-    neutral: { bg: colors.surfaceSunken, fg: colors.textMuted, border: "transparent" },
+    // Muted text on the sunken surface is only 4.20:1 in light mode (web has
+    // the same gap); full text colour keeps it readable and still neutral.
+    neutral: { bg: colors.surfaceSunken, fg: colors.text, border: "transparent" },
     accent: { bg: colors.infoBg, fg: colors.info, border: "transparent" },
     info: { bg: colors.infoBg, fg: colors.info, border: "transparent" },
     success: { bg: colors.successBg, fg: colors.success, border: "transparent" },
@@ -55,7 +57,7 @@ export type Status = keyof typeof STATUS;
 export function StatusChip({ status, children }: { status: Status; children?: string }) {
   const { colors } = useTheme();
   const s = STATUS[status] ?? STATUS.completed!;
-  const fg = { neutral: colors.textMuted, accent: colors.info, info: colors.info, success: colors.success, danger: colors.danger, warning: colors.warning, gold: palette.green950, outline: colors.textMuted }[s.tone];
+  const fg = { neutral: colors.text, accent: colors.info, info: colors.info, success: colors.success, danger: colors.danger, warning: colors.warning, gold: palette.green950, outline: colors.textMuted }[s.tone];
   return <Badge tone={s.tone} icon={<s.Icon size={13} strokeWidth={2.4} color={fg} />}>{children ?? s.text}</Badge>;
 }
 

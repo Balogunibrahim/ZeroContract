@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { WifiOff } from "lucide-react-native";
-import { radius, space } from "@/theme/tokens";
+import { fonts, radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAnnounce } from "@/theme/announce";
 import { AppText } from "../AppText";
 import { Button } from "./Button";
 
@@ -45,6 +46,7 @@ export function ErrorState({
 }) {
   const { colors } = useTheme();
   const text = description ?? (offline ? "You're offline. Connect to the internet, then try again." : "Something went wrong while loading. Try again in a moment.");
+  useAnnounce(`${title}. ${text}`);
   return (
     <View accessibilityRole="alert">
       <EmptyState
@@ -64,9 +66,10 @@ export function ErrorState({
  */
 export function OfflineBanner({ message = "No internet connection." }: { message?: string }) {
   const { colors } = useTheme();
+  useAnnounce(message);
   return (
     <View accessibilityRole="alert" style={[styles.banner, { backgroundColor: colors.warningBg }]}>
-      <AppText variant="small" style={[styles.center, { color: colors.warning, fontWeight: "600" }]}>
+      <AppText variant="small" style={[styles.center, { color: colors.warning, fontFamily: fonts.bodySemibold }]}>
         {message}
       </AppText>
     </View>

@@ -130,6 +130,16 @@ export const colors: Record<ColorScheme, SemanticColors> = {
   },
 };
 
+/**
+ * Fixed overlays on the deep green hero surface and the toast, identical
+ * in both themes (web: .zc-btn--on-hero, .zc-skeleton--on-hero, .zc-toast--danger).
+ */
+export const heroOverlay = {
+  border: "rgba(255, 255, 255, 0.35)",
+  skeleton: "rgba(255, 255, 255, 0.12)",
+  dangerIcon: "#f6b0ad",
+} as const;
+
 /** Font family names as registered by expo-font in the root layout. */
 export const fonts = {
   displayMedium: "SpaceGrotesk_500Medium",

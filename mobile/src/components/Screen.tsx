@@ -1,19 +1,21 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { pageX, sectionGap, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 /**
  * A screen: safe area, page padding and the cream (or dark) background.
- * Forms stay above the keyboard (iOS padding, Android resizes the window),
- * and a tap on a button while the keyboard is open works first time.
+ * Forms stay above the keyboard on both platforms: Expo apps are edge to
+ * edge on Android, so the window no longer resizes for the keyboard and
+ * KeyboardAvoidingView needs a behavior there too. A tap on a button while
+ * the keyboard is open works first time.
  */
 export function Screen({ children, edges = ["top"] }: { children: ReactNode; edges?: ("top" | "bottom")[] }) {
   const { colors } = useTheme();
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.bg }]}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.root} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           {children}
         </ScrollView>

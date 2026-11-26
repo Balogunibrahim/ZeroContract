@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
-import { control, fonts, fontSize, radius, shadow, space, touch } from "@/theme/tokens";
+import { control, fonts, fontSize, heroOverlay, radius, shadow, space, touch } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "../AppText";
 
@@ -44,7 +44,7 @@ export function Button({
     outline: { bg: colors.surface, fg: colors.accentText, border: colors.border },
     tertiary: { bg: "transparent", fg: colors.accentText, border: "transparent" },
     danger: { bg: colors.dangerBg, fg: colors.danger, border: "transparent" },
-    onHero: { bg: "transparent", fg: colors.onHero, border: "rgba(255, 255, 255, 0.35)" },
+    onHero: { bg: "transparent", fg: colors.onHero, border: heroOverlay.border },
   }[variant];
 
   return (
