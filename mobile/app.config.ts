@@ -5,6 +5,10 @@ import type { ExpoConfig } from "expo/config";
 // EXPO_PUBLIC_* environment variables (see .env.example). Never put a
 // service role key or any other secret in this app.
 const BRAND_GREEN = "#0B3D2E";
+
+// Set once by the owner after `eas init` (it prints the project ID; the
+// dynamic app.config.ts can't be edited by the CLI). Not a secret.
+const EAS_PROJECT_ID: string | undefined = undefined;
 const CREAM = "#F7F5EF";
 
 const config: ExpoConfig = {
@@ -47,6 +51,7 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true },
+  ...(EAS_PROJECT_ID ? { extra: { eas: { projectId: EAS_PROJECT_ID } } } : {}),
 };
 
 export default config;

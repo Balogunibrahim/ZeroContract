@@ -14,6 +14,10 @@ Audit, risks and decisions: [docs/migration-assessment.md](docs/migration-assess
 4. Copy `.env.example` to `.env` and fill in the Supabase URL and publishable key (Supabase: Project Settings, API). Never use the secret or service role key; the app refuses to start with one.
 5. `npm start`, then press `i` (iOS simulator), `a` (Android emulator), or scan the QR code with Expo Go.
 
+## Development builds (your phone)
+
+The app uses native modules (secure storage, fonts, email links), so it runs in a development build, not Expo Go. Builds run on EAS from the owner's computer; see `docs/development-builds.md`.
+
 ## Scripts
 
 | Command | What it does |
