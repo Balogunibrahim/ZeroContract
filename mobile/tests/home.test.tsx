@@ -82,7 +82,7 @@ describe("Home", () => {
     await renderHome(fakeDb({ shifts: [] }));
     expect(await screen.findByText("Add your first shift")).toBeTruthy();
     await fireEvent.press(screen.getByText("Add a shift"));
-    expect(mockNavigate).toHaveBeenCalledWith("/work");
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/work", params: { add: expect.any(String) } });
   });
 
   it("says nothing is planned when every shift is in the past", async () => {

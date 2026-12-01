@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { createProfile, createShiftData, enrichShifts, getProfile, profileFieldsFromUser, setCurrency } from "@/shared";
+import { createProfile, createShiftData, enrichShifts, getProfile, profileFieldsFromUser, saveProfileUpdates, setCurrency } from "@/shared";
 
 export type Shift = {
   id: string;
@@ -33,11 +33,17 @@ export type Profile = {
 };
 
 type ShiftState = { shifts: Shift[]; loading: boolean; loaded: boolean; error: string | null; initialCount: number | null };
+/** What a change resolves to (web shiftData): `error` when it failed, `refreshError` when it saved but the list didn't reload. */
+export type ChangeResult = { error: string | null; refreshError?: string | null; row?: Record<string, unknown> | null };
 type ShiftStore = {
   subscribe: (l: () => void) => () => void;
   getSnapshot: () => ShiftState;
   load: () => Promise<{ error: string | null }>;
   refresh: () => Promise<{ error: string | null }>;
+  create: (form: Record<string, unknown>) => Promise<ChangeResult>;
+  update: (id: string, form: Record<string, unknown>) => Promise<ChangeResult>;
+  remove: (id: string) => Promise<ChangeResult>;
+  setPaid: (id: string, paid: boolean) => Promise<ChangeResult>;
 };
 
 type ProfileState = { profile: Profile | null; loaded: boolean; error: boolean };
@@ -49,11 +55,22 @@ export type UserData = {
   shiftsLoading: boolean;
   shiftsError: string | null;
   refreshShifts: () => Promise<{ error: string | null }>;
+  createShift: ShiftStore["create"];
+  updateShift: ShiftStore["update"];
+  removeShift: ShiftStore["remove"];
+  setShiftPaid: ShiftStore["setPaid"];
   profile: Profile | null;
   profileLoaded: boolean;
   profileError: boolean;
   retryProfile: () => Promise<void>;
+  /** Saved employers (profile settings), as on the web. */
+  employers: Employer[];
+  /** Remember an employer for next time. Resolves to an error message or null. */
+  addEmployer: (e: Employer) => Promise<string | null>;
 };
+
+export type Employer = { id?: string; name: string; rate: number; [key: string]: unknown };
+const NO_EMPLOYERS: Employer[] = [];
 
 const DataContext = createContext<UserData | null>(null);
 
@@ -103,6 +120,19 @@ export function DataProvider({ supabase, user, children }: { supabase: SupabaseC
     };
   }, [store, supabase, userId]);
 
+  const employers = (prof.profile?.settings?.employers as Employer[] | undefined) ?? NO_EMPLOYERS;
+  // The server merges a settings patch atomically (update_my_settings), so a
+  // stale copy can't overwrite other settings, including the Zero+ ones.
+  const addEmployer = useCallback(
+    async (emp: Employer) => {
+      const r = await saveProfileUpdates(supabase, userRef.current.id, { settingsPatch: { employers: [...employers, emp] } });
+      if (r.error) return r.error as string;
+      if (r.profile) setProf((p) => ({ ...p, profile: r.profile as Profile }));
+      return null;
+    },
+    [supabase, employers],
+  );
+
   // Money is shown in the currency chosen in the profile (web useAppearance).
   const currency = prof.profile?.settings?.currency || "GBP";
   setCurrency(currency);
@@ -116,12 +146,18 @@ export function DataProvider({ supabase, user, children }: { supabase: SupabaseC
       shiftsLoading: state.loading,
       shiftsError: state.error,
       refreshShifts: store.refresh,
+      createShift: store.create,
+      updateShift: store.update,
+      removeShift: store.remove,
+      setShiftPaid: store.setPaid,
       profile: prof.profile,
       profileLoaded: prof.loaded,
       profileError: prof.error,
       retryProfile: fetchProfile,
+      employers,
+      addEmployer,
     }),
-    [shifts, state.loaded, state.loading, state.error, store, prof, fetchProfile],
+    [shifts, state.loaded, state.loading, state.error, store, prof, fetchProfile, employers, addEmployer],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

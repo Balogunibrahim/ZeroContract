@@ -26,13 +26,12 @@ import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
 // Where Zero's suggestions and the Home buttons lead. Adding and viewing
-// shifts live on Work.
+// shifts live on Work (see go below).
 const ROUTES: Record<string, Href> = {
   work: "/work",
   money: "/money",
   travel: "/work",
   zero: "/zero",
-  addShift: "/work",
 };
 
 /** London time, updated every minute so "In progress" and the greeting stay right. */
@@ -63,7 +62,9 @@ export default function HomeScreen() {
     return { next, week, unpaid, insight };
   }, [shifts, today, clock.minutes, weekStart]);
 
-  const go = (target: string) => router.navigate(ROUTES[target] ?? "/work");
+  // A fresh stamp each time, so Work opens the form for every tap.
+  const go = (target: string) =>
+    target === "addShift" ? router.navigate({ pathname: "/work", params: { add: String(Date.now()) } }) : router.navigate(ROUTES[target] ?? "/work");
   const addShift = () => go("addShift");
   const retry = async () => {
     setRetrying(true);
@@ -95,7 +96,7 @@ export default function HomeScreen() {
             <>
               {data.next ? (
                 <>
-                  <NextShiftCard shift={data.next} clock={clock} onView={() => go("work")} />
+                  <NextShiftCard shift={data.next} clock={clock} onView={() => router.navigate({ pathname: "/work", params: { shift: data.next!.id } })} />
                   <Button block size="lg" raised iconLeft={<Plus size={20} color={colors.onAccent} />} onPress={addShift}>
                     Add shift
                   </Button>

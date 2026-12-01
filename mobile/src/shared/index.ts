@@ -24,7 +24,9 @@ export {
 
 // Phase 5: shift maths, Home figures and the data services. The services
 // take the Supabase client as a parameter, so they run on the app's client.
-export { enrichShifts, summariseShifts, calcHours, realHourlyRate } from "@web/lib/finance/shifts";
+export { enrichShifts, summariseShifts, calcHours, realHourlyRate, shiftEarnings } from "@web/lib/finance/shifts";
+export { recentEmployers, initialNewShift, formFromShift, applyEmployer, quickDates } from "@web/lib/shiftDefaults";
+export { newId } from "@web/lib/ids";
 export {
   londonClock,
   nextUpcomingShift,
@@ -36,6 +38,8 @@ export {
   greetingFor,
 } from "@web/lib/finance/home";
 export { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid, isNetworkFailure, shiftToRow } from "@web/services/shiftService";
+export { shiftStatus, workSections, weekView, totalsFor, FILTERS } from "@web/lib/finance/work";
+export { shiftTimesheet, describeDifference, paidHours } from "@web/lib/finance/timesheet";
 export { createShiftData } from "@web/features/shifts/shiftData";
 export { getProfile, createProfile, profileFieldsFromUser, saveProfileUpdates } from "@web/services/profileService";
 
@@ -52,5 +56,9 @@ export const SHARED_MODULES = [
   "lib/finance/home.js",
   "services/shiftService.js",
   "features/shifts/shiftData.js",
+  "lib/finance/work.js",
+  "lib/shiftDefaults.js",
+  "lib/ids.js",
+  "lib/finance/timesheet.js",
   "services/profileService.js",
 ] as const;

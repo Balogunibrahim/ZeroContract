@@ -1,3 +1,5 @@
+// Must run before any shared web code formats dates (Hermes on iOS).
+import "@/lib/intlPolyfill";
 import { useEffect } from "react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";

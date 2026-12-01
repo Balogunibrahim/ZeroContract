@@ -49,7 +49,7 @@ describe("tab navigation", () => {
   });
 
   it.each([
-    ["Work", "Work is on its way"],
+    ["Work", "No shifts yet"],
     ["Money", "Money is on its way"],
     ["Zero", "Zero is on its way"],
     ["Profile", "Profile is on its way"],
