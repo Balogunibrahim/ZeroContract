@@ -50,7 +50,7 @@ describe("tab navigation", () => {
 
   it.each([
     ["Work", "No shifts yet"],
-    ["Money", "Money is on its way"],
+    ["Money", "Your money starts with your first shift"],
     ["Zero", "Zero is on its way"],
     ["Profile", "Profile is on its way"],
   ])("the %s tab opens its screen", async (tab: string, heading: string) => {

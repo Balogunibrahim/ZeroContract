@@ -1,6 +1,6 @@
 // Brand guard: no purple anywhere in the native palette, and the core
 // brand colours are present exactly as specified.
-import { colors, palette } from "@/theme/tokens";
+import { colors, palette, splitColors } from "@/theme/tokens";
 
 function hue(hex: string): { h: number; s: number } | null {
   const m = hex.match(/^#([0-9a-f]{6})$/i);
@@ -13,7 +13,7 @@ function hue(hex: string): { h: number; s: number } | null {
   return { h: (h * 60 + 360) % 360, s: d / (1 - Math.abs(2 * l - 1)) };
 }
 
-const all = [...Object.values(palette), ...Object.values(colors.light), ...Object.values(colors.dark)];
+const all = [...Object.values(palette), ...Object.values(colors.light), ...Object.values(colors.dark), ...Object.values(splitColors)];
 
 it("no purple or violet colour (hue 250 to 330) in the palette", () => {
   const purple = all.filter((c) => {

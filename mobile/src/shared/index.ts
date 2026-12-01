@@ -38,6 +38,10 @@ export {
   greetingFor,
 } from "@web/lib/finance/home";
 export { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid, isNetworkFailure, shiftToRow } from "@web/services/shiftService";
+export { PERIODS, resolvePeriod, shiftsInPeriod, moneySummary, allPaydays, defaultPayday, weekRangeAt, monthRange } from "@web/lib/finance/money";
+export { earningsBreakdown, takeHomeSplit } from "@web/lib/finance/breakdown";
+export { taxEstimateForShifts } from "@web/lib/finance/tax";
+export { taxYearFor, todayISO } from "@web/lib/finance/dates";
 export { shiftStatus, workSections, weekView, totalsFor, FILTERS } from "@web/lib/finance/work";
 export { shiftTimesheet, describeDifference, paidHours } from "@web/lib/finance/timesheet";
 export { createShiftData } from "@web/features/shifts/shiftData";
@@ -57,6 +61,10 @@ export const SHARED_MODULES = [
   "services/shiftService.js",
   "features/shifts/shiftData.js",
   "lib/finance/work.js",
+  "lib/finance/money.js",
+  "lib/finance/breakdown.js",
+  "lib/finance/tax.js",
+  "lib/finance/dates.js",
   "lib/shiftDefaults.js",
   "lib/ids.js",
   "lib/finance/timesheet.js",

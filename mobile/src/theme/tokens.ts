@@ -140,6 +140,18 @@ export const heroOverlay = {
   dangerIcon: "#f6b0ad",
 } as const;
 
+/**
+ * Take home split bar on the hero card (web .zc-split__seg--*). The web's
+ * student loan segment is lilac; the app uses sand instead (no purple).
+ */
+export const splitColors = {
+  home: "#6fd3a8",
+  tax: "#f08a7e",
+  ni: palette.gold500,
+  loan: "#e8dcc0",
+  pension: "#7cc8d8",
+} as const;
+
 /** Font family names as registered by expo-font in the root layout. */
 export const fonts = {
   displayMedium: "SpaceGrotesk_500Medium",
