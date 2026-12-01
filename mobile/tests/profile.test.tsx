@@ -7,10 +7,12 @@ import { fakeSupabase, SESSION } from "./fakeSupabase";
 import { renderUi } from "./render";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ ...jest.requireActual("expo-router"), useRouter: () => ({ push: mockPush, navigate: jest.fn() }) }));
+jest.mock("expo-router", () => ({ ...jest.requireActual("expo-router"), useRouter: () => ({ push: mockPush, navigate: jest.fn(), back: jest.fn() }) }));
 
 // eslint-disable-next-line import/first
 import ProfileScreen from "@/app/(tabs)/profile";
+// eslint-disable-next-line import/first
+import AccountScreen from "@/app/(tabs)/account";
 
 type Row = Record<string, unknown>;
 
@@ -46,16 +48,17 @@ function setup(profile: Row, { deleteResult = { data: { deleted: true }, error: 
   return { fake, client, db, invoke };
 }
 
-async function renderProfile(s: ReturnType<typeof setup>) {
+async function renderProfile(s: ReturnType<typeof setup>, Screen = ProfileScreen) {
   await renderUi(
     <AuthProvider client={s.client}>
       <DataProvider supabase={s.client} user={SESSION.user as never}>
-        <ProfileScreen />
+        <Screen />
       </DataProvider>
     </AuthProvider>,
   );
   await act(async () => {});
 }
+const renderAccount = (s: ReturnType<typeof setup>) => renderProfile(s, AccountScreen);
 
 const base = { id: "user-1", first_name: "Ada", last_name: "Lovelace", tax_region: "scotland", settings: {} };
 
@@ -78,18 +81,37 @@ describe("Profile", () => {
     expect(await screen.findByText("Chef")).toBeTruthy();
   });
 
-  it("saves preferences as columns plus a settings patch", async () => {
+  it("saves preferences as a settings patch", async () => {
     const s = setup(base);
     await renderProfile(s);
-    await fireEvent.press(await screen.findByText("Preferences and tax"));
-    await fireEvent.press(screen.getByRole("button", { name: "Dark" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Plan 4 (Scotland)" }));
+    await fireEvent.press(await screen.findByText("Preferences"));
+    await fireEvent.press(screen.getByRole("radio", { name: "Dark" }));
     await act(async () => {
       await fireEvent.press(screen.getByText("Save"));
     });
     await waitFor(() => expect(s.db.some((c) => c.op === "rpc")).toBe(true));
-    expect(s.db.find((c) => c.op === "rpc")!.arg).toMatchObject({ theme: "dark", studentLoan: "plan4", currency: "GBP", weekStart: "Mon" });
+    expect(s.db.find((c) => c.op === "rpc")!.arg).toEqual({ theme: "dark", currency: "GBP", weekStart: "Mon" });
+    expect(s.db.some((c) => c.op === "update")).toBe(false);
+  });
+
+  it("saves tax details as columns plus a settings patch", async () => {
+    const s = setup(base);
+    await renderProfile(s);
+    await fireEvent.press(await screen.findByText("Tax details"));
+    await fireEvent.press(screen.getByRole("radio", { name: "Plan 4 (Scotland)" }));
+    await act(async () => {
+      await fireEvent.press(screen.getByText("Save"));
+    });
+    await waitFor(() => expect(s.db.some((c) => c.op === "rpc")).toBe(true));
+    expect(s.db.find((c) => c.op === "rpc")!.arg).toMatchObject({ studentLoan: "plan4", employment: "employed" });
     expect(s.db.find((c) => c.op === "update")!.arg).toEqual({ tax_region: "scotland", other_income: 0 });
+  });
+
+  it("keeps sign out everywhere and delete account off the main screen", async () => {
+    await renderProfile(setup(base));
+    expect(await screen.findByText("Account and data")).toBeTruthy();
+    expect(screen.queryByText("Delete account")).toBeNull();
+    expect(screen.queryByText("Sign out everywhere")).toBeNull();
   });
 
   it("shows Zero+ as status only, with no price or upgrade", async () => {
@@ -100,8 +122,8 @@ describe("Profile", () => {
 
   it("signs out everywhere only after confirming", async () => {
     const s = setup(base);
-    await renderProfile(s);
-    await fireEvent.press(await screen.findByText("Sign out everywhere"));
+    await renderAccount(s);
+    await fireEvent.press(await screen.findByRole("button", { name: "Sign out everywhere" }));
     expect(s.fake.called("signOut")).toHaveLength(0);
     await act(async () => {
       await fireEvent.press(screen.getAllByText("Sign out everywhere").at(-1)!);
@@ -111,8 +133,8 @@ describe("Profile", () => {
 
   it("deletes the account only after the typed confirmation, then signs out", async () => {
     const s = setup(base);
-    await renderProfile(s);
-    await fireEvent.press(await screen.findByText("Delete account"));
+    await renderAccount(s);
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
     await fireEvent.press(screen.getByText("Continue"));
     const del = screen.getByRole("button", { name: "Delete account permanently" });
     expect(del).toBeDisabled();
@@ -126,8 +148,8 @@ describe("Profile", () => {
 
   it("keeps the account and explains when deletion fails", async () => {
     const s = setup(base, { deleteResult: { data: null, error: { name: "FunctionsFetchError" } } });
-    await renderProfile(s);
-    await fireEvent.press(await screen.findByText("Delete account"));
+    await renderAccount(s);
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
     await fireEvent.press(screen.getByText("Continue"));
     await fireEvent.changeText(screen.getByLabelText(/^Type DELETE/), "DELETE");
     await act(async () => {

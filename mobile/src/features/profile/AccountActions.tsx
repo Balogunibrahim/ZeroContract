@@ -10,19 +10,39 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 export const CONFIRM_WORD = "DELETE";
 
-export function AccountActions({
+/** Sign out of this device: the everyday action, kept on Profile. */
+export function SignOutCard({ onSignOut }: { onSignOut: () => Promise<void> }) {
+  const { colors } = useTheme();
+  const [signingOut, setSigningOut] = useState(false);
+  const signOut = async () => {
+    setSigningOut(true);
+    await onSignOut(); // the local session is always removed, even offline
+    setSigningOut(false);
+  };
+  return (
+    <Card onPress={signOut} accessibilityLabel="Sign out of this device">
+      <View style={styles.center}>
+        <AppText style={[styles.title, { color: colors.danger }]}>{signingOut ? "Signing out…" : "Sign out"}</AppText>
+        <AppText variant="small" muted>Sign out of this device</AppText>
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * Sign out everywhere and delete account, on their own screen and styled as
+ * danger, so neither is one stray tap away from the everyday Sign out.
+ */
+export function ManageAccount({
   isPlus,
-  onSignOut,
   onSignOutEverywhere,
   onDeleteAccount,
 }: {
   isPlus: boolean;
-  onSignOut: () => Promise<void>;
   onSignOutEverywhere: () => Promise<string | null>;
   onDeleteAccount: () => Promise<string | null>;
 }) {
   const { colors } = useTheme();
-  const [signingOut, setSigningOut] = useState(false);
   const [everywhere, setEverywhere] = useState(false);
   const [everywhereBusy, setEverywhereBusy] = useState(false);
   const [everywhereErr, setEverywhereErr] = useState("");
@@ -32,11 +52,6 @@ export function AccountActions({
   const [deleteErr, setDeleteErr] = useState("");
   const ready = typed.trim().toUpperCase() === CONFIRM_WORD;
 
-  const signOut = async () => {
-    setSigningOut(true);
-    await onSignOut(); // the local session is always removed, even offline
-    setSigningOut(false);
-  };
   const signOutEverywhere = async () => {
     setEverywhereErr("");
     setEverywhereBusy(true);
@@ -58,14 +73,20 @@ export function AccountActions({
 
   return (
     <View style={styles.stack}>
-      <Card onPress={signOut} accessibilityLabel="Sign out of this device">
-        <View style={styles.center}>
-          <AppText style={[styles.title, { color: colors.danger }]}>{signingOut ? "Signing out…" : "Sign out"}</AppText>
-          <AppText variant="small" muted>Sign out of this device</AppText>
+      <Card>
+        <View style={styles.list}>
+          <AppText style={styles.title}>Sign out everywhere</AppText>
+          <AppText variant="small" muted>Sign out on every phone, tablet and computer, for example after losing a device.</AppText>
+          <Button variant="outline" onPress={() => { setEverywhereErr(""); setEverywhere(true); }}>Sign out everywhere</Button>
         </View>
       </Card>
-      <Button variant="tertiary" onPress={() => { setEverywhereErr(""); setEverywhere(true); }}>Sign out everywhere</Button>
-      <Button variant="tertiary" onPress={() => { setDeleteErr(""); setTyped(""); setStep("explain"); }}>Delete account</Button>
+      <Card>
+        <View style={styles.list}>
+          <AppText style={[styles.title, { color: colors.danger }]}>Delete account</AppText>
+          <AppText variant="small" muted>{"Permanently delete your account, shifts and settings. This can't be undone."}</AppText>
+          <Button variant="danger" onPress={() => { setDeleteErr(""); setTyped(""); setStep("explain"); }}>Delete account</Button>
+        </View>
+      </Card>
 
       <Modal
         open={everywhere}
@@ -142,7 +163,7 @@ export function AccountActions({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: space[2] },
+  stack: { gap: space[4] },
   center: { alignItems: "center", gap: 2 },
   title: { fontFamily: fonts.displayBold },
   footer: { gap: space[2] },

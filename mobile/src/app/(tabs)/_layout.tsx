@@ -60,6 +60,8 @@ function TabBar() {
       <Tabs.Screen name="money" options={{ title: "Money", tabBarIcon: ({ color }) => <Wallet size={21} color={tint(color)} /> }} />
       <Tabs.Screen name="zero" options={{ title: "Zero", tabBarIcon: ({ color }) => <ZeroMark color={tint(color)} /> }} />
       <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: ({ color }) => <UserRound size={21} color={tint(color)} /> }} />
+      {/* Reached from Profile, not shown in the tab bar. */}
+      <Tabs.Screen name="account" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { AppText, Badge, Button, Card, Chip, Eyebrow, IconButton, Input, MoneyDisplay } from "@/components/ui";
+import { AppText, Badge, Button, Card, Chip, ChipGroup, Eyebrow, IconButton, Input, MoneyDisplay } from "@/components/ui";
 import { formatAmount, formatShortDate, formatWholeAmount, PERIODS, takeHomeSplit, taxYearFor } from "@/shared";
 import { fonts, heroOverlay, radius, space, splitColors } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -70,11 +70,7 @@ export function PeriodControls({
   const unit = kind === "week" ? "week" : "month";
   return (
     <View style={styles.stack3}>
-      <View style={styles.chips} accessibilityLabel="Period">
-        {(PERIODS as { id: PeriodKind; label: string }[]).map((p) => (
-          <Chip key={p.id} selected={kind === p.id} onPress={() => setKind(p.id)}>{p.label}</Chip>
-        ))}
-      </View>
+      <ChipGroup label="Period" value={kind} options={PERIODS as { id: PeriodKind; label: string }[]} onChange={setKind} />
       {kind === "week" || kind === "month" ? (
         <View style={styles.nav}>
           <IconButton label={`Previous ${unit}`} onPress={onPrev}>

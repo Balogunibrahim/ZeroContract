@@ -3,7 +3,7 @@
 // settings patch of only the changed keys, merged on the server.
 import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, Chip, Eyebrow, Input, MoneyInput, Sheet } from "@/components/ui";
+import { AppText, Button, ChipGroup, Eyebrow, Input, MoneyInput, Sheet } from "@/components/ui";
 import type { Profile } from "@/data/DataProvider";
 import { fonts, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -13,12 +13,8 @@ const num = (v: string) => parseFloat(v) || 0;
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <View style={styles.group}>
-      <AppText variant="small" style={styles.legend}>{label}</AppText>
-      <View style={styles.chips} accessibilityLabel={label}>
-        {options.map((o) => (
-          <Chip key={o.value} selected={value === o.value} onPress={() => onChange(o.value)}>{o.label}</Chip>
-        ))}
-      </View>
+      <AppText variant="small" style={styles.legend} importantForAccessibility="no" accessibilityElementsHidden>{label}</AppText>
+      <ChipGroup label={label} value={value} options={options.map((o) => ({ id: o.value, label: o.label }))} onChange={onChange} />
     </View>
   );
 }
@@ -104,30 +100,32 @@ export function initialPrefs(profile: Profile | null): Prefs {
 export function PrefsEditor({ profile, onSave, onClose }: { profile: Profile | null; onSave: (u: Record<string, unknown>) => Promise<string | null>; onClose: () => void }) {
   const [v, setV] = useState<Prefs>(() => initialPrefs(profile));
   const set = (patch: Partial<Prefs>) => setV((p) => ({ ...p, ...patch }));
-  const { saving, error, run } = useSave(
-    () =>
-      onSave({
-        tax_region: v.taxRegion,
-        other_income: num(v.otherIncome),
-        settingsPatch: {
-          currency: v.currency,
-          weekStart: v.weekStart,
-          theme: v.theme,
-          taxCode: v.taxCode.trim(),
-          employment: v.employment,
-          studentLoan: v.studentLoan,
-          pensionPct: num(v.pensionPct),
-        },
-      }),
-    onClose,
-  );
+  const { saving, error, run } = useSave(() => onSave({ settingsPatch: { currency: v.currency, weekStart: v.weekStart, theme: v.theme } }), onClose);
   return (
     <EditorSheet title="Preferences" error={error} saving={saving} onSave={run} onClose={onClose}>
       <Choice label="Currency" value={v.currency} onChange={(currency) => set({ currency })} options={[{ value: "GBP", label: "£ GBP" }, { value: "EUR", label: "€ EUR" }, { value: "USD", label: "$ USD" }]} />
       <Choice label="Week starts on" value={v.weekStart} onChange={(weekStart) => set({ weekStart })} options={[{ value: "Mon", label: "Monday" }, { value: "Sun", label: "Sunday" }]} />
       <Choice label="Theme" value={v.theme} onChange={(theme) => set({ theme })} options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+    </EditorSheet>
+  );
+}
 
-      <Eyebrow>For an accurate tax estimate</Eyebrow>
+/** Tax details: these change every tax and take home estimate on Money. */
+export function TaxEditor({ profile, onSave, onClose }: { profile: Profile | null; onSave: (u: Record<string, unknown>) => Promise<string | null>; onClose: () => void }) {
+  const [v, setV] = useState<Prefs>(() => initialPrefs(profile));
+  const set = (patch: Partial<Prefs>) => setV((p) => ({ ...p, ...patch }));
+  const { saving, error, run } = useSave(
+    () =>
+      onSave({
+        tax_region: v.taxRegion,
+        other_income: num(v.otherIncome),
+        settingsPatch: { taxCode: v.taxCode.trim(), employment: v.employment, studentLoan: v.studentLoan, pensionPct: num(v.pensionPct) },
+      }),
+    onClose,
+  );
+  return (
+    <EditorSheet title="Tax details" error={error} saving={saving} onSave={run} onClose={onClose}>
+      <Eyebrow>Used for your tax and take home estimates</Eyebrow>
       <Choice
         label="Tax region"
         value={v.taxRegion}
@@ -159,6 +157,5 @@ const styles = StyleSheet.create({
   form: { gap: space[5], paddingBottom: space[2] },
   group: { gap: space[2] },
   legend: { fontFamily: fonts.bodySemibold },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
   footer: { gap: space[3] },
 });

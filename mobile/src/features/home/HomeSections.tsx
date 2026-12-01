@@ -3,7 +3,7 @@
 // value comes from the web finance engine (lib/finance/home.js).
 import { StyleSheet, View } from "react-native";
 import { Car, CalendarPlus, CheckCircle2, History, MoonStar, Plus } from "lucide-react-native";
-import { AppText, Badge, Button, Card, Eyebrow, Metric, MoneyDisplay, SectionHeader, Skeleton, StatusChip } from "@/components/ui";
+import { AppText, Badge, Button, Card, Eyebrow, Metric, MetricRow, MoneyDisplay, SectionHeader, Skeleton, StatusChip } from "@/components/ui";
 import { dayLabel, formatAmount, formatHours, formatShortDate, isOvernight } from "@/shared";
 import type { Shift } from "@/data/DataProvider";
 import { fonts, palette, radius, space } from "@/theme/tokens";
@@ -78,7 +78,7 @@ export function ThisWeek({ week }: { week: Week }) {
       <SectionHeader eyebrow="This week" title="What you've earned" />
       <Card>
         <View style={styles.stack4}>
-          <View style={styles.metrics}>
+          <MetricRow>
             <Metric label="Earned" value={formatAmount(week.earned)} />
             <Metric label="Hours worked" value={formatHours(week.hours)} />
             <Metric
@@ -86,7 +86,7 @@ export function ThisWeek({ week }: { week: Week }) {
               value={week.realRate === null ? "—" : formatAmount(week.realRate)}
               hint={week.realRate === null ? undefined : "after travel"}
             />
-          </View>
+          </MetricRow>
           <AppText variant="small" muted>
             {`${formatShortDate(week.start)} to ${formatShortDate(week.end)} · before tax`}
             {week.scheduledCount > 0 ? ` · ${formatAmount(week.scheduledEarnings)} more scheduled` : ""}
@@ -237,7 +237,6 @@ const styles = StyleSheet.create({
   top: { alignItems: "flex-start", flexWrap: "nowrap" },
   flex: { flex: 1 },
   strong: { fontFamily: fonts.bodySemibold },
-  metrics: { flexDirection: "row", gap: space[3] },
   insight: { fontFamily: fonts.bodyMedium },
   alignStart: { alignItems: "flex-start", marginLeft: -space[3] },
   zMark: { width: 28, height: 28, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },

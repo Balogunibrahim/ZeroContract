@@ -1,4 +1,5 @@
-import { StyleSheet, View, type TextStyle } from "react-native";
+import { Children, type ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View, type TextStyle } from "react-native";
 import { fonts, fontSize, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useOnHero } from "@/theme/onHero";
@@ -86,6 +87,22 @@ export function MoneyDisplay({ amount, currency, size = "lg", estimated = false,
   );
 }
 
+/**
+ * Two or three Metrics side by side. At large text sizes they stack, so
+ * amounts like £1,234.56 never wrap or clip in a third of the screen.
+ */
+export function MetricRow({ children }: { children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale >= 1.3;
+  return (
+    <View testID="metric-row" style={stacked ? styles.metricStack : styles.metricRow}>
+      {Children.toArray(children).map((child, i) => (
+        <View key={i} style={stacked ? undefined : styles.metricCell}>{child}</View>
+      ))}
+    </View>
+  );
+}
+
 /** Small labelled figure for rows of two or three metrics. */
 export function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   const { colors } = useTheme();
@@ -104,5 +121,8 @@ const styles = StyleSheet.create({
   money: { letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
   wrap: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[2] },
   metric: { gap: 2, minWidth: 0 },
+  metricRow: { flexDirection: "row", gap: space[3] },
+  metricCell: { flex: 1, minWidth: 0 },
+  metricStack: { gap: space[3] },
   metricValue: { fontFamily: fonts.displayBold, fontSize: fontSize.h3, lineHeight: fontSize.h3 * 1.1, fontVariant: ["tabular-nums"] },
 });

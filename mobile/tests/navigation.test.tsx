@@ -51,7 +51,7 @@ describe("tab navigation", () => {
   it.each([
     ["Work", "No shifts yet"],
     ["Money", "Your money starts with your first shift"],
-    ["Zero", "Zero is on its way"],
+    ["Zero", "A smarter Zero is on the way"],
     ["Profile", "Your details"],
   ])("the %s tab opens its screen", async (tab: string, heading: string) => {
     await renderRouter(routes, { initialUrl: "/" });

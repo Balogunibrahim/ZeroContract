@@ -73,6 +73,14 @@ describe("Money", () => {
     expect(screen.getByText(`Gross earnings, ${year}`)).toBeTruthy();
   });
 
+  it("opens the breakdown on the key rows, with the rest a tap away", async () => {
+    await renderMoney([row({ date: today })]);
+    expect(await screen.findByText("Gross pay")).toBeTruthy();
+    expect(screen.queryByText("Hours")).toBeNull();
+    await fireEvent.press(screen.getByText("See full breakdown"));
+    expect(screen.getByText("Hours")).toBeTruthy();
+  });
+
   it("skips tax estimates when the user chose not to give a tax region", async () => {
     await renderMoney([row({ date: today })], { id: "user-1", tax_region: "skip", settings: {} });
     expect(await screen.findByText("Set your tax region in Profile to estimate tax and take home for this period.")).toBeTruthy();
@@ -83,9 +91,9 @@ describe("Money", () => {
     await screen.findByText("This month");
     await fireEvent.press(screen.getByLabelText("Previous month"));
     expect(screen.getByText("Back to this month")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Week" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Week" }));
     expect(screen.getByText("This week")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Pay period" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Pay period" }));
     expect(screen.getByText(/No paydays recorded yet/)).toBeTruthy();
   });
 

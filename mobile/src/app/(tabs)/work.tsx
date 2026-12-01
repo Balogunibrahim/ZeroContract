@@ -7,8 +7,8 @@
 import { useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react-native";
-import { AppText, Button, Chip, EmptyState, ErrorState, IconButton, Input, LoadingBlock, Metric, PageHeader, Screen, SectionHeader, StatusChip, useToast } from "@/components/ui";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react-native";
+import { AppText, Button, ChipGroup, EmptyState, ErrorState, IconButton, Input, Metric, MetricRow, PageHeader, Screen, SectionHeader, Skeleton, StatusChip, useToast } from "@/components/ui";
 import { useUserData, type ChangeResult, type Shift } from "@/data/DataProvider";
 import { FILTERS, formatAmount, formatHours, formatShortDate, londonClock, newId, weekView, workSections } from "@/shared";
 import { ShiftRow } from "@/features/work/ShiftRow";
@@ -61,6 +61,11 @@ export default function WorkScreen() {
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_STEP);
   const [weekOffset, setWeekOffset] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+  };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Shift | null>(null);
@@ -102,11 +107,16 @@ export default function WorkScreen() {
     else if (r.refreshError) toast.show(REFRESH_ERROR, { tone: "danger", action: { label: "Refresh", run: () => void refreshShifts() } });
   };
 
-  const togglePaid = async (s: Shift) => {
+  const togglePaid = async (s: Shift, undo = true) => {
     setBusyId(s.id);
     const r = await data.setShiftPaid(s.id, !s.paid);
     setBusyId(null);
-    report(r, () => void togglePaid(s));
+    report(r, () => void togglePaid(s, undo));
+    // A wrong tap is easy to make, so every change offers an undo.
+    if (!r.error && !r.refreshError && undo) {
+      const back = { ...s, paid: !s.paid };
+      toast.show(s.paid ? "Marked as unpaid." : "Marked as paid.", { tone: "success", action: { label: "Undo", run: () => void togglePaid(back, false) } });
+    }
   };
 
   const remove = async (s: Shift) => {
@@ -160,7 +170,11 @@ export default function WorkScreen() {
   if (!shiftsLoaded && shiftsError) {
     body = <ErrorState title="Couldn't load your shifts" description="Something went wrong while loading. Your shifts are safe; try again in a moment." retrying={refreshing} onRetry={refresh} />;
   } else if (!shiftsLoaded) {
-    body = <LoadingBlock label="Loading your shifts" />;
+    body = (
+      <View style={styles.list} accessibilityLabel="Loading your shifts" accessibilityState={{ busy: true }}>
+        {[0, 1, 2].map((i) => <Skeleton key={i} height={96} />)}
+      </View>
+    );
   } else if (shifts.length === 0) {
     body = (
       <EmptyState
@@ -189,11 +203,11 @@ export default function WorkScreen() {
             <ChevronRight size={20} color={colors.text} />
           </IconButton>
         </View>
-        <View style={styles.metrics}>
+        <MetricRow>
           <Metric label={week.totals.count === 1 ? "shift" : "shifts"} value={String(week.totals.count)} />
           <Metric label="hours" value={formatHours(week.totals.hours)} />
           <Metric label="est. gross" value={formatAmount(week.totals.gross)} />
-        </View>
+        </MetricRow>
         {week.days.map((d) => (
           <View key={d.date} style={styles.section}>
             <View style={styles.dayHead}>
@@ -213,31 +227,36 @@ export default function WorkScreen() {
     body = (
       <View style={styles.stack5}>
         <View style={styles.stack3}>
-          <Input
-            label="Search shifts"
-            placeholder="Search employer, notes or date"
-            value={query}
-            onChangeText={(v) => {
-              setQuery(v);
-              setCompletedLimit(COMPLETED_STEP);
-            }}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-          />
-          <View style={styles.chips} accessibilityLabel="Filter shifts">
-            {(FILTERS as { id: string; label: string }[]).map((f) => (
-              <Chip
-                key={f.id}
-                selected={filter === f.id}
-                onPress={() => {
-                  setFilter(f.id);
+          <View style={styles.filterRow}>
+            <View style={styles.flex}>
+              <ChipGroup
+                label="Filter shifts"
+                value={filter}
+                options={FILTERS as { id: string; label: string }[]}
+                onChange={(id) => {
+                  setFilter(id);
                   setCompletedLimit(COMPLETED_STEP);
                 }}
-              >
-                {f.label}
-              </Chip>
-            ))}
+              />
+            </View>
+            <IconButton label={searchOpen ? "Close search" : "Search shifts"} onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}>
+              {searchOpen ? <X size={20} color={colors.text} /> : <Search size={20} color={colors.text} />}
+            </IconButton>
           </View>
+          {searchOpen ? (
+            <Input
+              label="Search shifts"
+              placeholder="Search employer, notes or date"
+              value={query}
+              autoFocus
+              onChangeText={(v) => {
+                setQuery(v);
+                setCompletedLimit(COMPLETED_STEP);
+              }}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+            />
+          ) : null}
           <AppText variant="small" muted accessibilityLiveRegion="polite">
             {`${sections.totals.count} shift${sections.totals.count === 1 ? "" : "s"} · ${formatHours(sections.totals.hours)} · ${formatAmount(sections.totals.gross)} before tax`}
           </AppText>
@@ -252,7 +271,7 @@ export default function WorkScreen() {
                   variant="outline"
                   onPress={() => {
                     setFilter("all");
-                    setQuery("");
+                    closeSearch();
                   }}
                 >
                   Show all shifts
@@ -296,11 +315,7 @@ export default function WorkScreen() {
         action={<Button onPress={openAdd} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add shift</Button>}
       />
       {shiftsLoaded && shifts.length ? (
-        <View style={styles.chips} accessibilityLabel="View">
-          {VIEWS.map((v) => (
-            <Chip key={v.id} selected={view === v.id} onPress={() => setView(v.id)}>{v.label}</Chip>
-          ))}
-        </View>
+        <ChipGroup label="View" value={view} options={VIEWS} onChange={setView} />
       ) : null}
       {body}
 
@@ -341,8 +356,8 @@ const styles = StyleSheet.create({
   stack5: { gap: space[5] },
   section: { gap: space[3] },
   list: { gap: space[3] },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2] },
-  metrics: { flexDirection: "row", gap: space[3] },
+  filterRow: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
+  flex: { flex: 1 },
   weekNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] },
   weekTitle: { flex: 1, alignItems: "center" },
   dayHead: { flexDirection: "row", alignItems: "center", gap: space[2] },

@@ -128,7 +128,7 @@ describe("Work list", () => {
   it("filters to unpaid completed shifts", async () => {
     await renderWork(fakeDb([row({ date: addDaysISO(today, 2), employer: "Bistro" }), row({ date: addDaysISO(today, -2), employer: "Cafe" })]));
     await screen.findByText("Bistro");
-    await fireEvent.press(screen.getByRole("button", { name: "Unpaid" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Unpaid" }));
     expect(screen.queryByText("Bistro")).toBeNull();
     expect(screen.getByText("Cafe")).toBeTruthy();
   });
@@ -141,6 +141,11 @@ describe("Work list", () => {
     });
     await waitFor(() => expect(db.calls).toContainEqual({ op: "update", id: "old", arg: { paid: true } }));
     expect(await screen.findByText("Mark unpaid")).toBeTruthy();
+    // Every change can be undone from the toast.
+    await act(async () => {
+      await fireEvent.press(await screen.findByText("Undo"));
+    });
+    await waitFor(() => expect(db.calls).toContainEqual({ op: "update", id: "old", arg: { paid: false } }));
   });
 
   it("opens details and deletes only after confirming", async () => {
@@ -160,7 +165,7 @@ describe("Work list", () => {
   it("shows a week with its totals", async () => {
     await renderWork(fakeDb([row({ employer: "Acme" })]));
     await screen.findByText("Acme");
-    await fireEvent.press(screen.getByRole("button", { name: "Week" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Week" }));
     expect(screen.getByText("This week")).toBeTruthy();
     expect(screen.getByLabelText("£100.00, est. gross")).toBeTruthy();
   });

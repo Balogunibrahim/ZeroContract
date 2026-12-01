@@ -61,13 +61,17 @@ export function StatusChip({ status, children }: { status: Status; children?: st
   return <Badge tone={s.tone} icon={<s.Icon size={13} strokeWidth={2.4} color={fg} />}>{children ?? s.text}</Badge>;
 }
 
-/** One tap choice (filters, periods, quick picks). Selected state is announced, not colour alone. */
-export function Chip({ selected = false, onPress, children }: { selected?: boolean; onPress?: () => void; children: string }) {
+/**
+ * One tap choice (filters, periods, quick picks). Selected state is
+ * announced, not colour alone. Inside a ChipGroup each chip is a radio
+ * button, so screen readers hear "1 of 4" and which one is chosen.
+ */
+export function Chip({ selected = false, onPress, children, radio = false }: { selected?: boolean; onPress?: () => void; children: string; radio?: boolean }) {
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole={radio ? "radio" : "button"}
+      accessibilityState={radio ? { checked: selected } : { selected }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
@@ -83,7 +87,19 @@ export function Chip({ selected = false, onPress, children }: { selected?: boole
   );
 }
 
+/** A row of chips where exactly one is chosen (view, filter, period). */
+export function ChipGroup<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { id: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.group}>
+      {options.map((o) => (
+        <Chip key={o.id} radio selected={value === o.id} onPress={() => onChange(o.id)}>{o.label}</Chip>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  group: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   badge: {
     flexDirection: "row",
     alignItems: "center",

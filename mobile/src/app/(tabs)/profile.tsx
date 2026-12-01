@@ -6,19 +6,21 @@
 // (Stripe webhook); the app never writes it and never treats it as proof of
 // payment.
 //
+// Sign out everywhere and delete account live on Account and data
+// (app/(tabs)/account.tsx), away from the everyday Sign out.
+//
 // Not in the app yet: workplaces and home address (need postcode lookup),
 // employer tax settings, shift reminders (Phase 6, with approval), and the
 // pay rate and overtime editors.
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ChevronRight, FileText, Settings, Sparkles, UserRound } from "lucide-react-native";
+import { ChevronRight, FileText, Landmark, Settings, ShieldAlert, Sparkles, UserRound } from "lucide-react-native";
 import { AppText, Badge, Card, ListRow, PageHeader, Screen, SectionHeader } from "@/components/ui";
 import { useAuth } from "@/auth/AuthProvider";
-import { deleteMyAccount, signOutEverywhere } from "@/auth/authApi";
 import { useUserData } from "@/data/DataProvider";
-import { AccountActions } from "@/features/profile/AccountActions";
-import { DetailsEditor, initialPrefs, PrefsEditor } from "@/features/profile/ProfileEditors";
+import { SignOutCard } from "@/features/profile/AccountActions";
+import { DetailsEditor, initialPrefs, PrefsEditor, TaxEditor } from "@/features/profile/ProfileEditors";
 import { fonts, palette, radius, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -28,9 +30,9 @@ const THEME: Record<string, string> = { system: "System theme", light: "Light th
 export default function ProfileScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { session, supabase, signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const { profile, saveProfile } = useUserData();
-  const [editor, setEditor] = useState<null | "details" | "prefs">(null);
+  const [editor, setEditor] = useState<null | "details" | "prefs" | "tax">(null);
 
   const email = session?.user?.email || "";
   const firstName = String(profile?.first_name ?? "");
@@ -63,7 +65,8 @@ export default function ProfileScreen() {
         <SectionHeader eyebrow="Account" />
         <Card padding="flush">
           <ListRow icon={<UserRound size={20} color={colors.accentText} />} title="Your details" description={String(profile?.profession || "Name and profession")} onPress={() => setEditor("details")} />
-          <ListRow icon={<Settings size={20} color={colors.accentText} />} title="Preferences and tax" description={`${prefsSummary}\n${taxSummary}`} onPress={() => setEditor("prefs")} divider={false} />
+          <ListRow icon={<Settings size={20} color={colors.accentText} />} title="Preferences" description={prefsSummary} onPress={() => setEditor("prefs")} />
+          <ListRow icon={<Landmark size={20} color={colors.accentText} />} title="Tax details" description={taxSummary} onPress={() => setEditor("tax")} divider={false} />
         </Card>
       </View>
 
@@ -82,20 +85,18 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.section}>
+        <SectionHeader eyebrow="Privacy and data" />
         <Card padding="flush">
-          <ListRow icon={<FileText size={20} color={colors.accentText} />} title="Privacy Policy" onPress={() => router.push("/privacy")} divider={false} />
+          <ListRow icon={<FileText size={20} color={colors.accentText} />} title="Privacy Policy" onPress={() => router.push("/privacy")} />
+          <ListRow icon={<ShieldAlert size={20} color={colors.accentText} />} title="Account and data" description="Sign out everywhere, delete account" onPress={() => router.navigate("/account")} divider={false} />
         </Card>
       </View>
 
-      <AccountActions
-        isPlus={isPlus}
-        onSignOut={signOut}
-        onSignOutEverywhere={() => signOutEverywhere(supabase)}
-        onDeleteAccount={() => deleteMyAccount(supabase)}
-      />
+      <SignOutCard onSignOut={signOut} />
 
       {editor === "details" ? <DetailsEditor profile={profile} onSave={saveProfile} onClose={() => setEditor(null)} /> : null}
       {editor === "prefs" ? <PrefsEditor profile={profile} onSave={saveProfile} onClose={() => setEditor(null)} /> : null}
+      {editor === "tax" ? <TaxEditor profile={profile} onSave={saveProfile} onClose={() => setEditor(null)} /> : null}
     </Screen>
   );
 }

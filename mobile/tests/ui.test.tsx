@@ -239,3 +239,24 @@ describe("money parts on Hermes", () => {
     expect(moneyParts({ format: () => "12,50 €".replace(",", ".") }, 12.5)).toEqual({ symbol: "€", whole: "12", pence: ".50" });
   });
 });
+
+describe("metric rows at large text sizes", () => {
+  const RN = jest.requireActual("react-native") as typeof import("react-native");
+  afterEach(() => jest.restoreAllMocks());
+  it.each([
+    [1, "row"],
+    [1.5, "column"],
+  ])("font scale %p lays metrics out as a %s", async (fontScale, direction) => {
+    jest.spyOn(RN, "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    const { MetricRow, Metric } = jest.requireActual("@/components/ui") as typeof import("@/components/ui");
+    const { renderUi } = jest.requireActual("./render") as typeof import("./render");
+    const view = await renderUi(
+      <MetricRow>
+        <Metric label="Earned" value="£1,234.56" />
+        <Metric label="Hours" value="40h" />
+      </MetricRow>,
+    );
+    const flat = RN.StyleSheet.flatten(view.getByTestId("metric-row").props.style) as { flexDirection?: string };
+    expect(flat.flexDirection ?? "column").toBe(direction);
+  });
+});

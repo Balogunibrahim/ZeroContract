@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowRight, CheckCircle2, Plus, Wallet } from "lucide-react-native";
-import { AppText, Badge, Button, Card, EmptyState, ErrorState, Eyebrow, LoadingBlock, Metric, MoneyDisplay, PageHeader, Screen, SectionHeader, StatusChip, type Status } from "@/components/ui";
+import { AppText, Badge, Button, Card, EmptyState, ErrorState, Eyebrow, Metric, MetricRow, MoneyDisplay, PageHeader, Screen, SectionHeader, Skeleton, StatusChip, type Status } from "@/components/ui";
 import { useUserData, type Shift } from "@/data/DataProvider";
 import {
   allPaydays,
@@ -37,6 +37,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 
 const REGION_LABEL: Record<string, string> = { rest_of_uk: "England, Wales and NI", scotland: "Scotland" };
 const OWED_PREVIEW = 4;
+// The breakdown opens on the three answers people look for; the rest is a tap away.
+const SUMMARY_ROWS = new Set(["Gross pay", "Estimated take home", "Real hourly rate"]);
 
 type Summary = {
   earned: number; expected: number; unpaid: number; paid: number;
@@ -58,6 +60,7 @@ export default function MoneyScreen() {
   const today = todayISO() as string;
   const weekStart = profile?.settings?.weekStart || "Mon";
   const [refreshing, setRefreshing] = useState(false);
+  const [fullBreakdown, setFullBreakdown] = useState(false);
 
   const [kind, setKind] = useState<PeriodKind>("month");
   const [offset, setOffset] = useState(0);
@@ -118,7 +121,14 @@ export default function MoneyScreen() {
   if (!shiftsLoaded && shiftsError) {
     body = <ErrorState title="Couldn't load your money" description="Something went wrong while loading. Your shifts are safe; try again in a moment." retrying={refreshing} onRetry={refresh} />;
   } else if (!shiftsLoaded) {
-    body = <LoadingBlock label="Loading your earnings" />;
+    body = (
+      <View style={styles.stack3} accessibilityLabel="Loading your earnings" accessibilityState={{ busy: true }}>
+        <Skeleton variant="text" width="40%" />
+        <Skeleton height={44} width="60%" />
+        <Skeleton height={64} />
+        <Skeleton height={160} />
+      </View>
+    );
   } else if (shifts.length === 0) {
     body = (
       <Card>
@@ -133,6 +143,25 @@ export default function MoneyScreen() {
   } else {
     body = (
       <View style={styles.page}>
+        <View style={styles.stack1}>
+          <Eyebrow>{`Earned · ${context}`}</Eyebrow>
+          <MoneyDisplay amount={m.earned} size="xl" />
+          <AppText muted>
+            {m.workedCount
+              ? `From ${s(m.workedCount, "shift")} worked · ${formatHours(m.hoursWorked)} · before tax`
+              : period ? "No shifts worked in this period yet" : "Choose a period to see your money"}
+          </AppText>
+          {m.expected > 0 ? (
+            <AppText style={[styles.strong, { color: colors.accentText }]}>{`+ ${formatAmount(m.expected)} expected from ${s(m.scheduledCount, "scheduled shift")}`}</AppText>
+          ) : null}
+        </View>
+
+        <MetricRow>
+          <Metric label="Expected" value={formatAmount(m.expected)} hint="scheduled, before tax" />
+          <Metric label="Unpaid" value={formatAmount(m.unpaid)} hint={m.unpaidCount ? `${s(m.unpaidCount, "shift")} owed` : "nothing owed"} />
+          <Metric label="Paid" value={formatAmount(m.paid)} hint={`${s(m.paidCount, "shift")} marked paid`} />
+        </MetricRow>
+
         <PeriodControls
           kind={kind}
           setKind={(k) => {
@@ -153,32 +182,18 @@ export default function MoneyScreen() {
           customError={customError}
         />
 
-        <View style={styles.stack1}>
-          <Eyebrow>{`Earned · ${context}`}</Eyebrow>
-          <MoneyDisplay amount={m.earned} size="xl" />
-          <AppText muted>
-            {m.workedCount
-              ? `From ${s(m.workedCount, "shift")} worked · ${formatHours(m.hoursWorked)} · before tax`
-              : period ? "No shifts worked in this period yet" : "Choose a period to see your money"}
-          </AppText>
-          {m.expected > 0 ? (
-            <AppText style={[styles.strong, { color: colors.accentText }]}>{`+ ${formatAmount(m.expected)} expected from ${s(m.scheduledCount, "scheduled shift")}`}</AppText>
-          ) : null}
-        </View>
-
-        <View style={styles.metrics}>
-          <Metric label="Expected" value={formatAmount(m.expected)} hint="scheduled, before tax" />
-          <Metric label="Unpaid" value={formatAmount(m.unpaid)} hint={m.unpaidCount ? `${s(m.unpaidCount, "shift")} owed` : "nothing owed"} />
-          <Metric label="Paid" value={formatAmount(m.paid)} hint={`${s(m.paidCount, "shift")} marked paid`} />
-        </View>
-
         <View style={styles.section}>
           <SectionHeader
             title="Earnings breakdown"
             description={period ? `${context} · worked and scheduled shifts` : "Choose a period"}
             action={b.tax ? <Badge tone="outline">Includes estimates</Badge> : undefined}
           />
-          <Facts rows={breakdownRows} />
+          <Facts rows={fullBreakdown ? breakdownRows : breakdownRows.filter((r) => SUMMARY_ROWS.has(r.label))} />
+          <View style={styles.alignStart}>
+            <Button variant="tertiary" size="sm" onPress={() => setFullBreakdown((v) => !v)} accessibilityState={{ expanded: fullBreakdown }}>
+              {fullBreakdown ? "Show less" : "See full breakdown"}
+            </Button>
+          </View>
           <AppText variant="micro" muted>
             {b.tax
               ? `Tax is worked out over a whole tax year, so a period's tax and take home are its share of your ${b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.`
@@ -240,7 +255,6 @@ const styles = StyleSheet.create({
   section: { gap: space[3] },
   stack1: { gap: space[1] },
   stack3: { gap: space[3] },
-  metrics: { flexDirection: "row", gap: space[3] },
   row: { flexDirection: "row", gap: space[3], alignItems: "flex-start" },
   flex: { flex: 1 },
   strong: { fontFamily: fonts.bodySemibold },
