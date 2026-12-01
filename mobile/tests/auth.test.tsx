@@ -85,12 +85,12 @@ describe("session and routes", () => {
   it("signed out: the app opens on log in, never on Home", async () => {
     await start("/");
     expect(await screen.findByRole("header", { name: "Welcome back" })).toBeTruthy();
-    expect(screen.queryByText("Home is on its way")).toBeNull();
+    expect(screen.queryByText("Add your first shift")).toBeNull();
   });
 
   it("a saved session opens the app straight away (restored after a restart)", async () => {
     await start("/", fakeSupabase({ session: SESSION }));
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
     expect(screen.queryByText("Welcome back")).toBeNull();
   });
 
@@ -98,14 +98,14 @@ describe("session and routes", () => {
     const fake = fakeSupabase({ session: SESSION, initialDelay: true });
     await start("/", fake);
     expect(screen.queryByText("Welcome back")).toBeNull();
-    expect(screen.queryByText("Home is on its way")).toBeNull();
+    expect(screen.queryByText("Add your first shift")).toBeNull();
     await act(async () => fake.releaseInitial());
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
   });
 
   it("a signed in user can't open the log in screen", async () => {
     await start("/sign-in", fakeSupabase({ session: SESSION }));
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
   });
 
   it("log out returns to log in", async () => {
@@ -128,7 +128,7 @@ describe("log in", () => {
     await type("Email", " ada@example.com ");
     await type("Password", "correct-horse");
     await press("Log in");
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
     expect(fake.called("signInWithPassword")[0]!.args[0]).toEqual({ email: "ada@example.com", password: "correct-horse" });
   });
 
@@ -236,7 +236,7 @@ describe("password reset", () => {
   it("a reset link opens the new password screen, not the app", async () => {
     const fake = await start("/auth-callback?flow=recovery&code=one-time");
     expect(await screen.findByRole("header", { name: "Set a new password" })).toBeTruthy();
-    expect(screen.queryByText("Home is on its way")).toBeNull();
+    expect(screen.queryByText("Add your first shift")).toBeNull();
     expect(fake.called("exchangeCodeForSession")).toHaveLength(1);
   });
 
@@ -256,7 +256,7 @@ describe("password reset", () => {
     expect(await screen.findByText("Password updated.")).toBeTruthy();
     expect(fake.called("updateUser")[0]!.args[0]).toEqual({ password: "long-enough-1" });
     await press("Go to your ledger");
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
   });
 
   it("reusing the old password gets the web message", async () => {
@@ -287,7 +287,7 @@ describe("password reset", () => {
 describe("email links", () => {
   it("a confirmation link signs in on this phone", async () => {
     const fake = await start("/auth-callback?flow=signup&code=one-time");
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
     expect(fake.called("exchangeCodeForSession")[0]!.args[0]).toBe("one-time");
   });
 
@@ -325,7 +325,7 @@ describe("races and announcements", () => {
     await start("/auth-callback?flow=signup&code=one-time", fake);
     expect(fake.called("exchangeCodeForSession")).toHaveLength(0);
     await act(async () => fake.releaseInitial());
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
     expect(fake.called("exchangeCodeForSession")).toHaveLength(1);
   });
 
@@ -341,7 +341,7 @@ describe("races and announcements", () => {
     await start("/auth-callback?flow=recovery&code=one-time", fake);
     expect(await screen.findByText(LINK_MESSAGES.resetOtherDevice)).toBeTruthy();
     await press("Back to the app");
-    expect(await screen.findByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
   });
 
   it("the link screen opened with nothing to finish doesn't spin forever", async () => {

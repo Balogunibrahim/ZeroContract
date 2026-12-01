@@ -51,8 +51,19 @@ export function fakeSupabase({ session = null as unknown, initialDelay = false }
       return r;
     },
   };
+  // The data tables, for screens that load once signed in: no shifts yet and
+  // an existing profile, so nothing is created.
+  const from = (table: string) => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      order: () => Promise.resolve({ data: [], error: null }),
+      maybeSingle: () => Promise.resolve({ data: table === "profiles" ? { id: "user-1", first_name: "Ada", settings: {} } : null, error: null }),
+    };
+    return q;
+  };
   return {
-    client: { auth } as never,
+    client: { auth, from } as never,
     calls,
     results,
     emit,

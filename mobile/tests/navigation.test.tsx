@@ -14,14 +14,15 @@ import { fakeSupabase, SESSION } from "./fakeSupabase";
 
 jest.mock("lucide-react-native", () => {
   const { Text } = jest.requireActual("react-native");
-  const icon = (name: string) => {
-    function Icon() {
-      return <Text>{name}</Text>;
-    }
-    Icon.displayName = name;
-    return Icon;
-  };
-  return { Home: icon("home icon"), CalendarDays: icon("calendar icon"), Wallet: icon("wallet icon"), UserRound: icon("user icon") };
+  return new Proxy({}, {
+    get: (_t, name: string) => {
+      function Icon() {
+        return <Text>{`${name} icon`}</Text>;
+      }
+      Icon.displayName = name;
+      return Icon;
+    },
+  });
 });
 
 // Signed in (the tabs only exist with a session; see tests/auth.test.tsx).
@@ -44,7 +45,7 @@ describe("tab navigation", () => {
     await renderRouter(routes, { initialUrl: "/" });
     const labels = ["Home", "Work", "Money", "Zero", "Profile"];
     for (const label of labels) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    expect(screen.getByText("Home is on its way")).toBeTruthy();
+    expect(await screen.findByText("Add your first shift")).toBeTruthy();
   });
 
   it.each([
@@ -59,7 +60,7 @@ describe("tab navigation", () => {
     expect(await screen.findByText(heading)).toBeTruthy();
   });
 
-  it("placeholder screens show no money figures", async () => {
+  it("screens show no money figures before there are shifts", async () => {
     for (const path of ["/", "/work", "/money", "/zero", "/profile"]) {
       const view = await renderRouter(routes, { initialUrl: path });
       expect(screen.queryByText(/£\s?\d/)).toBeNull();

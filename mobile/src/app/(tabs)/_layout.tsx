@@ -3,6 +3,8 @@ import { Text, type ColorValue } from "react-native";
 import { CalendarDays, Home, UserRound, Wallet } from "lucide-react-native";
 import { fonts, touch } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useAuth } from "@/auth/AuthProvider";
+import { DataProvider } from "@/data/DataProvider";
 
 // The same five destinations, in the same order, as the web AppShell.
 // Tab tint colours are always strings from the theme.
@@ -14,7 +16,11 @@ function ZeroMark({ color }: { color: string }) {
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { supabase, session } = useAuth();
+  // The guard in the root layout only shows the tabs when signed in.
+  if (!session) return null;
   return (
+    <DataProvider supabase={supabase} user={session.user}>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -30,5 +36,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="zero" options={{ title: "Zero", tabBarIcon: ({ color }) => <ZeroMark color={tint(color)} /> }} />
       <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: ({ color }) => <UserRound size={21} color={tint(color)} /> }} />
     </Tabs>
+    </DataProvider>
   );
 }

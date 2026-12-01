@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, type RefreshControlProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { pageX, sectionGap, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -11,12 +11,21 @@ import { useTheme } from "@/theme/ThemeProvider";
  * KeyboardAvoidingView needs a behavior there too. A tap on a button while
  * the keyboard is open works first time.
  */
-export function Screen({ children, edges = ["top"] }: { children: ReactNode; edges?: ("top" | "bottom")[] }) {
+export function Screen({
+  children,
+  edges = ["top"],
+  refreshControl,
+}: {
+  children: ReactNode;
+  edges?: ("top" | "bottom")[];
+  /** Pull to refresh, for screens that show server data. */
+  refreshControl?: ReactElement<RefreshControlProps>;
+}) {
   const { colors } = useTheme();
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView style={styles.root} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        <ScrollView refreshControl={refreshControl} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

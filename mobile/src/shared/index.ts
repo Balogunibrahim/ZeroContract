@@ -22,6 +22,23 @@ export {
   TAX_REGIONS,
 } from "@web/services/authService";
 
+// Phase 5: shift maths, Home figures and the data services. The services
+// take the Supabase client as a parameter, so they run on the app's client.
+export { enrichShifts, summariseShifts, calcHours, realHourlyRate } from "@web/lib/finance/shifts";
+export {
+  londonClock,
+  nextUpcomingShift,
+  dayLabel,
+  isOvernight,
+  weekSummary,
+  unpaidSummary,
+  homeInsight,
+  greetingFor,
+} from "@web/lib/finance/home";
+export { listShifts, createShift, updateShift, deleteShift, markShiftsPaid, setShiftPaid, isNetworkFailure, shiftToRow } from "@web/services/shiftService";
+export { createShiftData } from "@web/features/shifts/shiftData";
+export { getProfile, createProfile, profileFieldsFromUser, saveProfileUpdates } from "@web/services/profileService";
+
 /** Web modules this bridge reads, relative to the repository's src/. */
 export const SHARED_MODULES = [
   "lib/finance/paye.js",
@@ -31,4 +48,9 @@ export const SHARED_MODULES = [
   "lib/authErrors.js",
   "components/auth/signup.js",
   "services/authService.js",
+  "lib/finance/shifts.js",
+  "lib/finance/home.js",
+  "services/shiftService.js",
+  "features/shifts/shiftData.js",
+  "services/profileService.js",
 ] as const;
