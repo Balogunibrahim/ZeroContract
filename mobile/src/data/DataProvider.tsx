@@ -28,7 +28,7 @@ export type Profile = {
   first_name?: string | null;
   last_name?: string | null;
   tax_region?: string | null;
-  settings?: { weekStart?: "Mon" | "Sun"; currency?: string; [key: string]: unknown } | null;
+  settings?: { weekStart?: "Mon" | "Sun"; currency?: string; theme?: "system" | "light" | "dark"; [key: string]: unknown } | null;
   [key: string]: unknown;
 };
 
@@ -63,6 +63,11 @@ export type UserData = {
   profileLoaded: boolean;
   profileError: boolean;
   retryProfile: () => Promise<void>;
+  /**
+   * Save profile columns and/or a settingsPatch of only the changed keys
+   * (web useProfile.save). Resolves to an error message or null.
+   */
+  saveProfile: (updates: Record<string, unknown>) => Promise<string | null>;
   /** Saved employers (profile settings), as on the web. */
   employers: Employer[];
   /** Remember an employer for next time. Resolves to an error message or null. */
@@ -120,6 +125,21 @@ export function DataProvider({ supabase, user, children }: { supabase: SupabaseC
     };
   }, [store, supabase, userId]);
 
+  const saveProfile = useCallback(
+    async (updates: Record<string, unknown>) => {
+      let r: { profile: unknown; error: unknown };
+      try {
+        r = await saveProfileUpdates(supabase, userRef.current.id, updates);
+      } catch (e) {
+        return e instanceof Error ? e.message : "Couldn't save your changes.";
+      }
+      if (r.error) return String(r.error);
+      if (r.profile) setProf((p) => ({ ...p, profile: r.profile as Profile }));
+      return null;
+    },
+    [supabase],
+  );
+
   const employers = (prof.profile?.settings?.employers as Employer[] | undefined) ?? NO_EMPLOYERS;
   // The server merges a settings patch atomically (update_my_settings), so a
   // stale copy can't overwrite other settings, including the Zero+ ones.
@@ -154,10 +174,11 @@ export function DataProvider({ supabase, user, children }: { supabase: SupabaseC
       profileLoaded: prof.loaded,
       profileError: prof.error,
       retryProfile: fetchProfile,
+      saveProfile,
       employers,
       addEmployer,
     }),
-    [shifts, state.loaded, state.loading, state.error, store, prof, fetchProfile, employers, addEmployer],
+    [shifts, state.loaded, state.loading, state.error, store, prof, fetchProfile, saveProfile, employers, addEmployer],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

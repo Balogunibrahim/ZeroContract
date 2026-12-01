@@ -110,7 +110,7 @@ describe("session and routes", () => {
 
   it("log out returns to log in", async () => {
     const fake = await start("/profile", fakeSupabase({ session: SESSION }));
-    await press("Log out of this device");
+    await fireEvent.press(await screen.findByRole("button", { name: "Sign out of this device" }));
     expect(await screen.findByRole("header", { name: "Welcome back" })).toBeTruthy();
     expect(fake.called("signOut")[0]!.args[0]).toEqual({ scope: "local" });
   });

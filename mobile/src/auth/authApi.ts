@@ -65,3 +65,48 @@ export async function signOutThisDevice(supabase: SupabaseClient): Promise<Resul
   const { error } = await supabase.auth.signOut({ scope: "local" });
   return { data: null, error: error ?? null };
 }
+
+/**
+ * Signs out on every device (web signOutEverywhere). Other devices lose
+ * access when their current access token expires. Resolves to an error
+ * message or null.
+ */
+export async function signOutEverywhere(supabase: SupabaseClient): Promise<string | null> {
+  const { error } = (await supabase.auth.signOut({ scope: "global" })) || {};
+  return error ? "Couldn't sign out of your other devices. Check your connection and try again." : null;
+}
+
+export const DELETE_ACCOUNT_MESSAGES = {
+  failed: "We couldn't delete your account. Nothing has been removed. Please try again.",
+  network: "Couldn't reach Zero Contract. Check your connection and try again.",
+};
+
+/**
+ * Asks the delete-account Edge Function to delete the signed in account (web
+ * deleteMyAccount). The function checks the session and deletes the account
+ * the token belongs to with server only credentials; no user id is sent.
+ * On success this device's session is removed too. Resolves to a message or null.
+ */
+export async function deleteMyAccount(supabase: SupabaseClient): Promise<string | null> {
+  let result: { data: unknown; error: unknown } | undefined;
+  try {
+    result = await supabase.functions.invoke("delete-account", { body: { confirm: true } });
+  } catch {
+    return DELETE_ACCOUNT_MESSAGES.network;
+  }
+  const data = result?.data as { deleted?: boolean } | null | undefined;
+  const error = result?.error as { name?: string; context?: { json?: () => Promise<unknown> } } | null | undefined;
+  if (error || !data?.deleted) {
+    let message = "";
+    try {
+      const body = (await error?.context?.json?.()) as { message?: unknown } | undefined;
+      if (typeof body?.message === "string" && body.message.length < 200) message = body.message;
+    } catch {
+      /* not JSON */
+    }
+    if (!message && (error?.name === "FunctionsFetchError" || error?.name === "FunctionsRelayError")) return DELETE_ACCOUNT_MESSAGES.network;
+    return message || DELETE_ACCOUNT_MESSAGES.failed;
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  return null;
+}

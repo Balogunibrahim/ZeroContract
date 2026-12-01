@@ -7,9 +7,9 @@ type Theme = { scheme: ColorScheme; colors: SemanticColors };
 const ThemeContext = createContext<Theme>({ scheme: "light", colors: colors.light });
 
 /**
- * Follows the device appearance, as the web app's "system" setting does.
- * The saved light/dark/system preference from the profile is wired in with
- * the Profile screen (Phase 5).
+ * Follows the device appearance, as the web app's "system" setting does,
+ * unless `scheme` forces light or dark. Signed in, the tabs pass the saved
+ * light, dark or system preference from the profile.
  */
 export function ThemeProvider({ children, scheme: forced }: { children: ReactNode; scheme?: ColorScheme }) {
   const system = useColorScheme();
