@@ -224,3 +224,18 @@ describe("Overlays", () => {
     jest.useRealTimers();
   });
 });
+
+describe("money parts on Hermes", () => {
+  // Hermes on iOS has Intl.NumberFormat but no formatToParts (Phase 5 crash).
+  const { moneyParts } = jest.requireActual("@/components/ui/Money") as typeof import("@/components/ui/Money");
+  const real = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hermes = { format: (n: number) => real.format(n) };
+
+  it.each([0, 5, 1234.5, 1234567.89])("splits %p the same way without formatToParts", (n) => {
+    expect(moneyParts(hermes, n)).toEqual(moneyParts(real, n));
+  });
+
+  it("handles a symbol after the number", () => {
+    expect(moneyParts({ format: () => "12,50 €".replace(",", ".") }, 12.5)).toEqual({ symbol: "€", whole: "12", pence: ".50" });
+  });
+});

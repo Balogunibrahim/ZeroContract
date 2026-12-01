@@ -29,6 +29,25 @@ type MoneyProps = {
   tone?: "neutral" | "auto";
 };
 
+type MoneyFormatter = { format: (n: number) => string; formatToParts?: (n: number) => Intl.NumberFormatPart[] };
+
+/**
+ * Splits a formatted amount into symbol, whole part and pence. Hermes on iOS
+ * has Intl.NumberFormat but not formatToParts, so the formatted string is
+ * split instead; both give the same pieces for the app's currencies.
+ */
+export function moneyParts(formatter: MoneyFormatter, value: number): { symbol: string; whole: string; pence: string } {
+  if (typeof formatter.formatToParts === "function") {
+    const parts = formatter.formatToParts(value);
+    const pick = (...types: string[]) => parts.filter((p) => types.includes(p.type)).map((p) => p.value).join("");
+    return { symbol: pick("currency"), whole: pick("integer", "group"), pence: pick("decimal", "fraction") };
+  }
+  const text = formatter.format(value);
+  const m = /^(\D*?)(\d[\d,]*)(\.\d+)?(\D*)$/.exec(text);
+  if (!m) return { symbol: "", whole: text, pence: "" };
+  return { symbol: `${m[1] ?? ""}${m[4] ?? ""}`.trim(), whole: m[2] ?? "", pence: m[3] ?? "" };
+}
+
 /**
  * A money figure, formatted by the web app's own formatter (shared), with
  * the same rules: pence smaller on large sizes, true minus sign, and a
@@ -39,11 +58,8 @@ export function MoneyDisplay({ amount, currency, size = "lg", estimated = false,
   const hero = useOnHero();
   const code = currency ?? currencyCode();
   const n = wholePounds ? Math.round(Number(amount) || 0) : Number(amount) || 0;
-  const parts: Intl.NumberFormatPart[] = formatterFor(code).formatToParts(Math.abs(n));
-  const pick = (...types: string[]) => parts.filter((p) => types.includes(p.type)).map((p) => p.value).join("");
-  const symbol = pick("currency");
-  const whole = pick("integer", "group");
-  const pence = wholePounds ? "" : pick("decimal", "fraction");
+  const { symbol, whole, pence: fraction } = moneyParts(formatterFor(code), Math.abs(n));
+  const pence = wholePounds ? "" : fraction;
   const sign = n < 0 ? "−" : signed && n > 0 ? "+" : "";
   const split = size === "xl" || size === "lg";
   const base = SIZE[size];
