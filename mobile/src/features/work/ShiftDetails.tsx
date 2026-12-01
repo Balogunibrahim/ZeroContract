@@ -90,7 +90,7 @@ export function ShiftDetails({
         <Button block variant="outline" iconLeft={<Pencil size={18} color={colors.accentText} />} onPress={() => onEdit(shift)}>Edit shift</Button>
       ) : null}
       {shift.paid ? <Button block variant="outline" loading={busy} onPress={() => onTogglePaid(shift)}>Mark as unpaid</Button> : null}
-      <Button block variant="tertiary" onPress={() => setConfirming(true)}>Delete shift</Button>
+      <Button block variant="dangerText" onPress={() => setConfirming(true)}>Delete shift</Button>
     </View>
   );
 

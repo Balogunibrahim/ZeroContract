@@ -196,7 +196,7 @@ export default function MoneyScreen() {
           </View>
           <AppText variant="micro" muted>
             {b.tax
-              ? `Tax is worked out over a whole tax year, so a period's tax and take home are its share of your ${b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.`
+              ? `Tax is worked out over a whole tax year, so a period's tax and take home are its share of your ${b.tax.taxYears.length ? `${b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} ` : ""}tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.`
               : "Set your tax region in Profile to estimate tax and take home for this period."}
           </AppText>
         </View>

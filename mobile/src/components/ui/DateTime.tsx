@@ -120,7 +120,13 @@ function PickerField({ mode, label, value, onChange, hint, error, warning, optio
             accentColor={colors.accent}
             textColor={colors.text}
             testID="date-time-picker"
-            onValueChange={(_e: DateTimePickerChangeEvent, d: Date) => onChange(format(d))}
+            style={styles.picker}
+            onValueChange={(_e: DateTimePickerChangeEvent, d: Date) => {
+              onChange(format(d));
+              // A calendar tap is a finished choice; a time wheel keeps
+              // turning, so times close with Done.
+              if (mode === "date") close();
+            }}
           />
           <View style={styles.done}>
             <Button variant="tertiary" size="sm" onPress={close}>Done</Button>
@@ -146,5 +152,6 @@ const styles = StyleSheet.create({
   press: { flex: 1, minHeight: control.input - 2, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
   text: { flex: 1, fontFamily: fonts.body, fontSize: fontSize.body },
   inline: { borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
-  done: { alignItems: "flex-end", paddingHorizontal: space[2], paddingBottom: space[2] },
+  picker: { alignSelf: "center" },
+  done: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: space[2], paddingBottom: space[2] },
 });

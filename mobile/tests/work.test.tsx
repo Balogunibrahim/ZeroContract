@@ -1,6 +1,6 @@
 // Work (Phase 5): the list and week views, shift details, mark paid, delete,
 // and adding and editing shifts through the shared web services.
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { DataProvider } from "@/data/DataProvider";
 import { ToastProvider } from "@/components/ui";
 import { addDaysISO, londonClock } from "@web/lib/finance/home";
@@ -234,6 +234,6 @@ describe("Add and edit shift", () => {
     mockParams.add = "123";
     await renderWork(fakeDb([row({ date: addDaysISO(today, 1) })]));
     expect(await screen.findByText("This shift pays")).toBeTruthy();
-    expect(within(screen.getByText("This shift pays").parent!.parent!.parent!).getByText("£100.00")).toBeTruthy();
+    expect(screen.getAllByLabelText("£100.00").length).toBeGreaterThan(1); // the row behind and the estimate
   });
 });

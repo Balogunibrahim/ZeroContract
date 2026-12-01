@@ -66,14 +66,24 @@ export function MoneyDisplay({ amount, currency, size = "lg", estimated = false,
   const base = SIZE[size];
   const color = hero ? colors.onHero : tone === "auto" && n < 0 ? colors.danger : tone === "auto" && n > 0 ? colors.success : colors.text;
   const spoken = `${wholePounds ? `about ${formatAmount(n, code, { signed }).replace(/\.00$/, "")}` : formatAmount(n, code, { signed })}${estimated ? ", estimate" : ""}`;
-  const small = { fontSize: (base.fontSize ?? 16) * 0.62, fontFamily: fonts.displaySemibold };
+  const big = base.fontSize ?? 16;
+  // Each line is tall enough for the font's ascenders: iOS clipped the top
+  // of large figures when the line height was close to the font size.
+  const main = [styles.money, base, { color, lineHeight: Math.round(big * 1.3) }];
+  const small = [styles.money, { fontSize: big * 0.62, lineHeight: Math.round(big * 0.62 * 1.3), fontFamily: fonts.displaySemibold, color }];
 
-  const figure = (
-    <AppText accessibilityLabel={spoken} accessibilityRole="text" style={[styles.money, base, { color, lineHeight: (base.fontSize ?? 16) * 1.15 }]}>
-      {sign}
-      {split ? <AppText style={[small, { color }]}>{symbol}</AppText> : symbol}
-      {whole}
-      {pence ? split ? <AppText style={[small, { color }]}>{pence}</AppText> : pence : null}
+  // Separate texts on a shared baseline, not text nested in text: nested
+  // runs of different sizes are what iOS clipped.
+  const figure = split ? (
+    <View accessible accessibilityRole="text" accessibilityLabel={spoken} style={styles.split}>
+      {sign ? <AppText style={main}>{sign}</AppText> : null}
+      <AppText style={small}>{symbol}</AppText>
+      <AppText style={main}>{whole}</AppText>
+      {pence ? <AppText style={small}>{pence}</AppText> : null}
+    </View>
+  ) : (
+    <AppText accessibilityLabel={spoken} accessibilityRole="text" style={main}>
+      {`${sign}${symbol}${whole}${pence}`}
     </AppText>
   );
   if (!estimated) return figure;
@@ -119,6 +129,7 @@ export function Metric({ label, value, hint }: { label: string; value: string; h
 
 const styles = StyleSheet.create({
   money: { letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  split: { flexDirection: "row", alignItems: "baseline", flexWrap: "nowrap" },
   wrap: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space[2] },
   metric: { gap: 2, minWidth: 0 },
   metricRow: { flexDirection: "row", gap: space[3] },

@@ -169,12 +169,13 @@ export function TakeHome({ taxEstimate, region, today }: { taxEstimate: TaxEstim
   return (
     <Card variant="hero">
       <View style={styles.stack4}>
-        <View style={styles.between}>
-          <View style={[styles.stack1, styles.flex]}>
-            <Eyebrow>{`Whole tax year · ${taxYearDates(taxEstimate.taxYear)}`}</Eyebrow>
-            <AppText variant="h3" accessibilityRole="header">{`Estimated take home, ${year}`}</AppText>
+        <View style={styles.stack1}>
+          <View style={styles.between}>
+            <Eyebrow>Whole tax year</Eyebrow>
+            <Badge tone="gold">Estimate</Badge>
           </View>
-          <Badge tone="gold">Estimate</Badge>
+          <AppText variant="h3" accessibilityRole="header">{`Estimated take home, ${year}`}</AppText>
+          <AppText variant="small" muted>{taxYearDates(taxEstimate.taxYear)}</AppText>
         </View>
         <View style={styles.stack1}>
           <MoneyDisplay amount={takeHome} size="xl" wholePounds />
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
   navTitle: { flex: 1, alignItems: "center" },
   pair: { flexDirection: "row", gap: space[3] },
   half: { flex: 1 },
-  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[2] },
+  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] },
   fact: { flexDirection: "row", gap: space[3], paddingVertical: space[3], borderBottomWidth: StyleSheet.hairlineWidth },
   factLabel: { flex: 1 },
   factValue: { alignItems: "flex-end", maxWidth: "55%" },

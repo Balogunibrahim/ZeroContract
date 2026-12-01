@@ -4,7 +4,7 @@ import { control, fonts, fontSize, heroOverlay, radius, shadow, space, touch } f
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "../AppText";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "tertiary" | "danger" | "onHero";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "tertiary" | "danger" | "dangerText" | "onHero";
 export type ButtonSize = "sm" | "md" | "lg";
 
 type ButtonProps = Omit<PressableProps, "children" | "style"> & {
@@ -44,6 +44,8 @@ export function Button({
     outline: { bg: colors.surface, fg: colors.accentText, border: colors.border },
     tertiary: { bg: "transparent", fg: colors.accentText, border: "transparent" },
     danger: { bg: colors.dangerBg, fg: colors.danger, border: "transparent" },
+    // Text only, in red: a destructive step that asks before it acts.
+    dangerText: { bg: "transparent", fg: colors.danger, border: "transparent" },
     onHero: { bg: "transparent", fg: colors.onHero, border: heroOverlay.border },
   }[variant];
 
@@ -56,7 +58,7 @@ export function Button({
         styles.base,
         size === "lg" && styles.lg,
         size === "sm" && styles.sm,
-        variant === "tertiary" && styles.tertiary,
+        (variant === "tertiary" || variant === "dangerText") && styles.tertiary,
         block && styles.block,
         { backgroundColor: look.bg, borderColor: look.border },
         raised && variant === "primary" && shadow.primary,

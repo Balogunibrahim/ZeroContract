@@ -260,3 +260,17 @@ describe("metric rows at large text sizes", () => {
     expect(flat.flexDirection ?? "column").toBe(direction);
   });
 });
+
+describe("large money figures on iOS", () => {
+  it("are separate texts on a baseline with room above the digits", async () => {
+    const RN = jest.requireActual("react-native") as typeof import("react-native");
+    const { MoneyDisplay } = jest.requireActual("@/components/ui") as typeof import("@/components/ui");
+    const { renderUi } = jest.requireActual("./render") as typeof import("./render");
+    const view = await renderUi(<MoneyDisplay amount={116.25} size="xl" />);
+    const figure = view.getByLabelText("£116.25");
+    expect(RN.StyleSheet.flatten(figure.props.style)).toMatchObject({ flexDirection: "row", alignItems: "baseline" });
+    const whole = view.getByText("116");
+    const flat = RN.StyleSheet.flatten(whole.props.style) as { fontSize: number; lineHeight: number };
+    expect(flat.lineHeight).toBeGreaterThanOrEqual(flat.fontSize * 1.25);
+  });
+});

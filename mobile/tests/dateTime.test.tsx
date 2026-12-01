@@ -30,14 +30,13 @@ describe("picker fields", () => {
     jest.restoreAllMocks();
   });
 
-  it("iOS: opens in place, sets the date, closes with Done", async () => {
+  it("iOS: opens in place, and picking a day sets it and closes", async () => {
     Platform.OS = "ios";
     await renderUi(<Harness />);
     await fireEvent.press(screen.getByLabelText("Payday: not set"));
     await act(async () => {
       screen.getByTestId("date-time-picker").props.onValueChange({ type: "set" }, new Date(2026, 11, 5, 12));
     });
-    await fireEvent.press(screen.getByText("Done"));
     expect(screen.getByLabelText("Payday: Sat 5 Dec 2026")).toBeTruthy();
     expect(screen.queryByTestId("date-time-picker")).toBeNull();
   });
