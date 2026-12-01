@@ -7,6 +7,7 @@ export { Card, StatCard, Eyebrow, type CardVariant } from "./Card";
 export { Badge, StatusChip, Chip, ChipGroup, type BadgeTone, type Status } from "./Badge";
 export { Field, Input, PasswordInput, MoneyInput, Textarea, Select, type SelectOption, type TextInputHandle } from "./Field";
 export { MoneyDisplay, Metric, MetricRow, type MoneySize } from "./Money";
+export { DateInput, TimeInput, dateLabel } from "./DateTime";
 export { ListRow } from "./ListRow";
 export { SectionHeader, PageHeader } from "./SectionHeader";
 export { Skeleton, Spinner, LoadingScreen, LoadingBlock, useReducedMotion } from "./Loading";

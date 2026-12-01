@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { AppText, Badge, Button, Card, Chip, ChipGroup, Eyebrow, IconButton, Input, MoneyDisplay } from "@/components/ui";
+import { AppText, Badge, Button, Card, Chip, ChipGroup, DateInput, Eyebrow, IconButton, MoneyDisplay } from "@/components/ui";
 import { formatAmount, formatShortDate, formatWholeAmount, PERIODS, takeHomeSplit, taxYearFor } from "@/shared";
 import { fonts, heroOverlay, radius, space, splitColors } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -108,10 +108,10 @@ export function PeriodControls({
       {kind === "custom" ? (
         <View style={styles.pair}>
           <View style={styles.half}>
-            <Input label="From" value={custom.start} onChangeText={(v) => setCustom({ ...custom, start: v.trim() })} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} />
+            <DateInput label="From" value={custom.start} onChange={(v) => setCustom({ ...custom, start: v })} />
           </View>
           <View style={styles.half}>
-            <Input label="To" value={custom.end} onChangeText={(v) => setCustom({ ...custom, end: v.trim() })} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} error={customError} />
+            <DateInput label="To" value={custom.end} onChange={(v) => setCustom({ ...custom, end: v })} error={customError} />
           </View>
         </View>
       ) : null}

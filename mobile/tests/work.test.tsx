@@ -216,7 +216,13 @@ describe("Add and edit shift", () => {
     await fireEvent.press(await screen.findByLabelText(/Bistro, 09:00–17:00\. View details/));
     await fireEvent.press(await screen.findByText("Edit shift"));
     expect(await screen.findByText("Save changes")).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText(/^End/), "18:00");
+    // The phone's time picker opens in place; choosing 18:00 sets the end.
+    await fireEvent.press(screen.getByLabelText(/^End: 17:00/));
+    await act(async () => {
+      screen.getByTestId("date-time-picker").props.onValueChange({ type: "set" }, new Date(2000, 0, 1, 18, 0));
+    });
+    await fireEvent.press(screen.getByText("Done"));
+    expect(screen.getByLabelText(/^End: 18:00/)).toBeTruthy();
     await act(async () => {
       await fireEvent.press(screen.getByText("Save changes"));
     });

@@ -9,7 +9,7 @@
 import { useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ChevronDown, ChevronUp, MoonStar } from "lucide-react-native";
-import { AppText, Button, Chip, Eyebrow, Input, MoneyDisplay, MoneyInput, Sheet, Textarea } from "@/components/ui";
+import { AppText, Button, Chip, DateInput, Eyebrow, Input, MoneyDisplay, MoneyInput, Sheet, Textarea, TimeInput } from "@/components/ui";
 import {
   applyEmployer,
   formatAmount,
@@ -174,18 +174,7 @@ export function ShiftForm({
         </View>
 
         <View style={styles.group}>
-          <Input
-            label="Date"
-            value={form.date}
-            onChangeText={(v) => set({ date: v.trim() })}
-            onBlur={leave("date")}
-            error={err("date")}
-            placeholder="YYYY-MM-DD"
-            hint="Year, month, day, like 2026-12-05"
-            keyboardType="numbers-and-punctuation"
-            autoCorrect={false}
-            maxLength={10}
-          />
+          <DateInput label="Date" value={form.date} onChange={(v) => set({ date: v })} onBlur={leave("date")} error={err("date")} />
           <View style={styles.chips}>
             {(quickDates(today) as { label: string; value: string }[]).map((q) => (
               <Chip key={q.value} selected={form.date === q.value} onPress={() => set({ date: q.value })}>{q.label}</Chip>
@@ -195,29 +184,10 @@ export function ShiftForm({
 
         <View style={styles.pair}>
           <View style={styles.half}>
-            <Input
-              label="Start"
-              value={form.start}
-              onChangeText={(v) => set({ start: v.trim() })}
-              onBlur={leave("start")}
-              error={err("start")}
-              placeholder="09:00"
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
-            />
+            <TimeInput label="Start" value={form.start} onChange={(v) => set({ start: v })} onBlur={leave("start")} error={err("start")} initial="09:00" />
           </View>
           <View style={styles.half}>
-            <Input
-              label="End"
-              value={form.end}
-              onChangeText={(v) => set({ end: v.trim() })}
-              onBlur={leave("end")}
-              error={err("end")}
-              warning={warn("end")}
-              placeholder="17:00"
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
-            />
+            <TimeInput label="End" value={form.end} onChange={(v) => set({ end: v })} onBlur={leave("end")} error={err("end")} warning={warn("end")} initial="17:00" />
           </View>
         </View>
         {overnight && !err("end") ? (
@@ -257,17 +227,16 @@ export function ShiftForm({
               error={err("travelCost")}
               placeholder="0.00"
             />
-            <Input
+            <DateInput
               label="Payday"
               optional
+              clearable
               value={form.payday}
-              onChangeText={(v) => set({ payday: v.trim() })}
+              onChange={(v) => set({ payday: v })}
               onBlur={leave("payday")}
               error={err("payday")}
               warning={warn("payday")}
-              placeholder="YYYY-MM-DD"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
+              initial={form.date}
             />
             <View style={styles.chips}>
               <Chip selected={!form.paid} onPress={() => set({ paid: false })}>Not paid yet</Chip>
