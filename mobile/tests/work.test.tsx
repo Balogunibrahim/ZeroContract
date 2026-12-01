@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/ui";
 import { addDaysISO, londonClock } from "@web/lib/finance/home";
 import { renderUi } from "./render";
 
-const mockParams: { add?: string; shift?: string } = {};
+const mockParams: { add?: string; shift?: string; filter?: string; at?: string } = {};
 jest.mock("expo-router", () => ({ ...jest.requireActual("expo-router"), useLocalSearchParams: () => mockParams }));
 
 // eslint-disable-next-line import/first
@@ -113,6 +113,8 @@ async function renderWork(db: ReturnType<typeof fakeDb>) {
 beforeEach(() => {
   delete mockParams.add;
   delete mockParams.shift;
+  delete mockParams.filter;
+  delete mockParams.at;
 });
 
 describe("Work list", () => {
@@ -235,5 +237,14 @@ describe("Add and edit shift", () => {
     await renderWork(fakeDb([row({ date: addDaysISO(today, 1) })]));
     expect(await screen.findByText("This shift pays")).toBeTruthy();
     expect(screen.getAllByLabelText("£100.00").length).toBeGreaterThan(1); // the row behind and the estimate
+  });
+
+  it("opens on unpaid shifts when asked from Home, Zero or Money", async () => {
+    mockParams.filter = "unpaid";
+    mockParams.at = "1";
+    await renderWork(fakeDb([row({ date: addDaysISO(today, 2), employer: "Bistro" }), row({ date: addDaysISO(today, -2), employer: "Cafe" })]));
+    expect(await screen.findByText("Cafe")).toBeTruthy();
+    expect(screen.queryByText("Bistro")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Unpaid" })).toBeChecked();
   });
 });

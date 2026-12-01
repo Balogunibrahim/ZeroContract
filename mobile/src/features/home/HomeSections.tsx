@@ -12,7 +12,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 export type Clock = { date: string; minutes: number };
 export type Week = { start: string; end: string; earned: number; hours: number; realRate: number | null; scheduledCount: number; scheduledEarnings: number };
 export type Unpaid = { count: number; amount: number };
-export type Insight = { id: string; text: string; action: { label: string; target: string } };
+export type Insight = { id: string; text: string; action: { label: string; target: string } | null };
 
 /** The plus on the main Add shift buttons, in the button's text colour. */
 function AddIcon() {
@@ -78,15 +78,19 @@ export function ThisWeek({ week }: { week: Week }) {
       <SectionHeader eyebrow="This week" title="What you've earned" />
       <Card>
         <View style={styles.stack4}>
-          <MetricRow>
-            <Metric label="Earned" value={formatAmount(week.earned)} />
-            <Metric label="Hours worked" value={formatHours(week.hours)} />
-            <Metric
-              label="Real hourly rate"
-              value={week.realRate === null ? "—" : formatAmount(week.realRate)}
-              hint={week.realRate === null ? undefined : "after travel"}
-            />
-          </MetricRow>
+          {week.hours > 0 || week.earned > 0 ? (
+            <MetricRow>
+              <Metric label="Earned" value={formatAmount(week.earned)} />
+              <Metric label="Hours worked" value={formatHours(week.hours)} />
+              <Metric
+                label="Real hourly rate"
+                value={week.realRate === null ? "—" : formatAmount(week.realRate)}
+                hint={week.realRate === null ? undefined : "after travel"}
+              />
+            </MetricRow>
+          ) : (
+            <AppText>{"Nothing worked yet this week."}</AppText>
+          )}
           <AppText variant="small" muted>
             {`${formatShortDate(week.start)} to ${formatShortDate(week.end)} · before tax`}
             {week.scheduledCount > 0 ? ` · ${formatAmount(week.scheduledEarnings)} more scheduled` : ""}
@@ -137,9 +141,11 @@ export function ZeroSays({ insight, onAction }: { insight: Insight; onAction: (t
           <AppText variant="label" accessibilityRole="header" muted>Zero says</AppText>
         </View>
         <AppText variant="bodyLg" style={styles.insight}>{insight.text}</AppText>
-        <View style={styles.alignStart}>
-          <Button variant="tertiary" onPress={() => onAction(insight.action.target)}>{insight.action.label}</Button>
-        </View>
+        {insight.action ? (
+          <View style={styles.alignStart}>
+            <Button variant="tertiary" onPress={() => onAction(insight.action!.target)}>{insight.action.label}</Button>
+          </View>
+        ) : null}
       </View>
     </Card>
   );

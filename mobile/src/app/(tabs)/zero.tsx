@@ -3,17 +3,15 @@
 // (the same one as Home) and says honestly what is coming. It promises no
 // feature that isn't decided yet.
 import { StyleSheet, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useGo, UNPAID_INSIGHTS } from "@/features/useGo";
 import { AppText, Badge, Card, PageHeader, Screen, Skeleton } from "@/components/ui";
 import { useUserData } from "@/data/DataProvider";
 import { homeInsight, londonClock, nextUpcomingShift, unpaidSummary, weekSummary } from "@/shared";
 import { ZeroSays, type Insight } from "@/features/home/HomeSections";
 import { space } from "@/theme/tokens";
 
-const ROUTES: Record<string, Href> = { work: "/work", money: "/money", travel: "/work", zero: "/money" };
-
 export default function ZeroScreen() {
-  const router = useRouter();
+  const navigate = useGo();
   const { shifts, shiftsLoaded, profile } = useUserData();
   const clock = londonClock(new Date()) as { date: string; minutes: number };
   const weekStart = profile?.settings?.weekStart || "Mon";
@@ -22,13 +20,14 @@ export default function ZeroScreen() {
   const unpaid = unpaidSummary(shifts, clock.date);
   const insight = homeInsight({ enriched: shifts, today: clock.date, next, week, unpaid }) as Insight;
 
-  const go = (target: string) =>
-    target === "addShift" ? router.navigate({ pathname: "/work", params: { add: String(Date.now()) } }) : router.navigate(ROUTES[target] ?? "/money");
+  const go = (target: string) => navigate(UNPAID_INSIGHTS.has(insight.id) && target === "work" ? "unpaid" : target);
+  // "Ask Zero" means nothing on Zero's own screen while the chat is paused.
+  const shown = insight.action?.target === "zero" ? { ...insight, action: null } : insight;
 
   return (
     <Screen>
       <PageHeader eyebrow="Your money assistant" title="Zero" />
-      {!shiftsLoaded ? <Skeleton height={140} /> : <ZeroSays insight={insight} onAction={go} />}
+      {!shiftsLoaded ? <Skeleton height={140} /> : <ZeroSays insight={shown} onAction={go} />}
       <Card>
         <View style={styles.stack}>
           <Badge tone="gold">Coming soon</Badge>

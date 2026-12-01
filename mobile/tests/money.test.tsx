@@ -103,4 +103,13 @@ describe("Money", () => {
     await fireEvent.press(screen.getByText("Add a shift"));
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/work", params: { add: expect.any(String) } });
   });
+
+  it("says a period is empty instead of showing zeros, and offers the one before", async () => {
+    await renderMoney([row({ date: addDaysISO(month.start, -3) })]);
+    expect(await screen.findByText(/^Nothing recorded for /)).toBeTruthy();
+    expect(screen.queryByText("Earnings breakdown")).toBeNull();
+    await fireEvent.press(screen.getByText("See last month"));
+    expect(await screen.findByText("Earnings breakdown")).toBeTruthy();
+  });
+
 });

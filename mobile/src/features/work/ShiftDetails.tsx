@@ -95,7 +95,7 @@ export function ShiftDetails({
   );
 
   return (
-    <Sheet open onClose={onClose} title={formatLongDate(shift.date)} description={shift.employer || "No employer"} footer={footer}>
+    <Sheet open onClose={onClose} title={`${formatLongDate(shift.date)}${shift.date.slice(0, 4) !== today.slice(0, 4) ? ` ${shift.date.slice(0, 4)}` : ""}`} description={shift.employer || "No employer"} footer={footer}>
       <View style={styles.summary}>
         <View>
           <MoneyDisplay amount={shift.earnings} size="xl" />

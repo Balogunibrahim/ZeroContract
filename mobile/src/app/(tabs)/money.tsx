@@ -8,7 +8,7 @@
 // need their own screens, and the all time travel costs list.
 import { useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useGo } from "@/features/useGo";
 import { ArrowRight, CheckCircle2, Plus, Wallet } from "lucide-react-native";
 import { AppText, Badge, Button, Card, EmptyState, ErrorState, Eyebrow, Metric, MetricRow, MoneyDisplay, PageHeader, Screen, SectionHeader, Skeleton, StatusChip, type Status } from "@/components/ui";
 import { useUserData, type Shift } from "@/data/DataProvider";
@@ -41,12 +41,27 @@ const OWED_PREVIEW = 4;
 const SUMMARY_ROWS = new Set(["Gross pay", "Estimated take home", "Real hourly rate"]);
 
 type Summary = {
-  earned: number; expected: number; unpaid: number; paid: number;
-  workedCount: number; scheduledCount: number; unpaidCount: number; paidCount: number;
-  hoursWorked: number; unpaidShifts: Shift[]; travelWorked: number; travelSharePct: number | null;
+  earned: number;
+  expected: number;
+  unpaid: number;
+  paid: number;
+  workedCount: number;
+  scheduledCount: number;
+  unpaidCount: number;
+  paidCount: number;
+  hoursWorked: number;
+  unpaidShifts: Shift[];
+  travelWorked: number;
+  travelSharePct: number | null;
 };
 type Breakdown = {
-  gross: number; shiftCount: number; travel: number; hours: number; realRate: number | null; afterTravel: number; effectiveRate: number | null;
+  gross: number;
+  shiftCount: number;
+  travel: number;
+  hours: number;
+  realRate: number | null;
+  afterTravel: number;
+  effectiveRate: number | null;
   tax: { incomeTax: number; ni: number; studentLoan: number; pension: number; takeHome: number; taxYears: string[] } | null;
 };
 type Range = { start: string; end: string };
@@ -55,7 +70,6 @@ const s = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function MoneyScreen() {
   const { colors } = useTheme();
-  const router = useRouter();
   const { shifts, shiftsLoaded, shiftsError, refreshShifts, profile } = useUserData();
   const today = todayISO() as string;
   const weekStart = profile?.settings?.weekStart || "Mon";
@@ -84,9 +98,13 @@ export default function MoneyScreen() {
   const navLabel = range ? (kind === "week" ? formatDateRange(range.start, range.end) : formatMonthYear(range.start)) : "";
   const context =
     kind === "pay"
-      ? chosenPayday ? `Paid on ${formatShortDate(chosenPayday)}` : "No pay period"
+      ? chosenPayday
+        ? `Paid on ${formatShortDate(chosenPayday)}`
+        : "No pay period"
       : kind === "custom"
-        ? period ? formatDateRange((period as Range).start, (period as Range).end) : "Choose dates"
+        ? period
+          ? formatDateRange((period as Range).start, (period as Range).end)
+          : "Choose dates"
         : navLabel;
   const owed = [...m.unpaidShifts].sort((a, c) => (a.date < c.date ? -1 : 1));
 
@@ -95,7 +113,8 @@ export default function MoneyScreen() {
     await refreshShifts();
     setRefreshing(false);
   };
-  const addShift = () => router.navigate({ pathname: "/work", params: { add: String(Date.now()) } });
+  const navigate = useGo();
+  const addShift = () => navigate("addShift");
 
   const breakdownRows: FactRow[] = [
     { label: "Gross pay", value: formatAmount(b.gross), note: `${s(b.shiftCount, "shift")}, before tax` },
@@ -113,7 +132,14 @@ export default function MoneyScreen() {
     { label: "Hours", value: formatHours(b.hours) },
     { label: "Real hourly rate", value: b.realRate === null ? "Not available" : `${formatAmount(b.realRate)}/h`, note: b.realRate === null ? null : "after travel, before tax" },
     ...(b.tax
-      ? ([{ label: "Effective hourly rate", value: b.effectiveRate === null ? "Not available" : `${formatAmount(b.effectiveRate)}/h`, note: b.effectiveRate === null ? null : "after tax and travel, estimate", kind: "est" }] as FactRow[])
+      ? ([
+          {
+            label: "Effective hourly rate",
+            value: b.effectiveRate === null ? "Not available" : `${formatAmount(b.effectiveRate)}/h`,
+            note: b.effectiveRate === null ? null : "after tax and travel, estimate",
+            kind: "est",
+          },
+        ] as FactRow[])
       : []),
   ];
 
@@ -136,31 +162,41 @@ export default function MoneyScreen() {
           icon={<Wallet size={26} color={colors.accentText} />}
           title="Your money starts with your first shift"
           description="Log a shift and Money shows what you've earned, what's still owed, and your estimated take home after tax and travel."
-          action={<Button onPress={addShift} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add a shift</Button>}
+          action={
+            <Button onPress={addShift} iconLeft={<Plus size={18} color={colors.onAccent} />}>
+              Add a shift
+            </Button>
+          }
         />
       </Card>
     );
   } else {
     body = (
       <View style={styles.page}>
-        <View style={styles.stack1}>
-          <Eyebrow>{`Earned · ${context}`}</Eyebrow>
-          <MoneyDisplay amount={m.earned} size="xl" />
-          <AppText muted>
-            {m.workedCount
-              ? `From ${s(m.workedCount, "shift")} worked · ${formatHours(m.hoursWorked)} · before tax`
-              : period ? "No shifts worked in this period yet" : "Choose a period to see your money"}
-          </AppText>
-          {m.expected > 0 ? (
-            <AppText style={[styles.strong, { color: colors.accentText }]}>{`+ ${formatAmount(m.expected)} expected from ${s(m.scheduledCount, "scheduled shift")}`}</AppText>
-          ) : null}
-        </View>
+        {selected.length ? (
+          <>
+            <View style={styles.stack1}>
+              <Eyebrow>{`Earned · ${context}`}</Eyebrow>
+              <MoneyDisplay amount={m.earned} size="xl" />
+              <AppText muted>
+                {m.workedCount
+                  ? `From ${s(m.workedCount, "shift")} worked · ${formatHours(m.hoursWorked)} · before tax`
+                  : period
+                    ? "No shifts worked in this period yet"
+                    : "Choose a period to see your money"}
+              </AppText>
+              {m.expected > 0 ? (
+                <AppText style={[styles.strong, { color: colors.accentText }]}>{`+ ${formatAmount(m.expected)} expected from ${s(m.scheduledCount, "scheduled shift")}`}</AppText>
+              ) : null}
+            </View>
 
-        <MetricRow>
-          <Metric label="Expected" value={formatAmount(m.expected)} hint="scheduled, before tax" />
-          <Metric label="Unpaid" value={formatAmount(m.unpaid)} hint={m.unpaidCount ? `${s(m.unpaidCount, "shift")} owed` : "nothing owed"} />
-          <Metric label="Paid" value={formatAmount(m.paid)} hint={`${s(m.paidCount, "shift")} marked paid`} />
-        </MetricRow>
+            <MetricRow>
+              <Metric label="Expected" value={formatAmount(m.expected)} hint="scheduled, before tax" />
+              <Metric label="Unpaid" value={formatAmount(m.unpaid)} hint={m.unpaidCount ? `${s(m.unpaidCount, "shift")} owed` : "nothing owed"} />
+              <Metric label="Paid" value={formatAmount(m.paid)} hint={`${s(m.paidCount, "shift")} marked paid`} />
+            </MetricRow>
+          </>
+        ) : null}
 
         <PeriodControls
           kind={kind}
@@ -182,51 +218,78 @@ export default function MoneyScreen() {
           customError={customError}
         />
 
-        <View style={styles.section}>
-          <SectionHeader
-            title="Earnings breakdown"
-            description={period ? `${context} · worked and scheduled shifts` : "Choose a period"}
-            action={b.tax ? <Badge tone="outline">Includes estimates</Badge> : undefined}
-          />
-          <Facts rows={fullBreakdown ? breakdownRows : breakdownRows.filter((r) => SUMMARY_ROWS.has(r.label))} />
-          <View style={styles.alignStart}>
-            <Button variant="tertiary" size="sm" onPress={() => setFullBreakdown((v) => !v)} accessibilityState={{ expanded: fullBreakdown }}>
-              {fullBreakdown ? "Show less" : "See full breakdown"}
-            </Button>
-          </View>
-          <AppText variant="micro" muted>
-            {b.tax
-              ? `Tax is worked out over a whole tax year, so a period's tax and take home are its share of your ${b.tax.taxYears.length ? `${b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} ` : ""}tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.`
-              : "Set your tax region in Profile to estimate tax and take home for this period."}
-          </AppText>
-        </View>
-
-        <View style={styles.section}>
-          <SectionHeader title="Still owed" action={m.unpaidCount > 0 ? <AppText style={styles.strong}>{formatAmount(m.unpaid)}</AppText> : undefined} />
-          {m.unpaidCount === 0 ? (
-            <View style={styles.row}>
-              <CheckCircle2 size={22} color={colors.success} />
-              <AppText style={styles.flex}>{m.workedCount ? "Every shift worked in this period is marked as paid." : "Nothing owed in this period."}</AppText>
+        {selected.length ? (
+          <>
+            <View style={styles.section}>
+              <SectionHeader
+                title="Earnings breakdown"
+                description={period ? `${context} · worked and scheduled shifts` : "Choose a period"}
+                action={b.tax ? <Badge tone="outline">Includes estimates</Badge> : undefined}
+              />
+              <Facts rows={fullBreakdown ? breakdownRows : breakdownRows.filter((r) => SUMMARY_ROWS.has(r.label))} />
+              <View style={styles.alignStart}>
+                <Button variant="tertiary" size="sm" onPress={() => setFullBreakdown((v) => !v)} accessibilityState={{ expanded: fullBreakdown }}>
+                  {fullBreakdown ? "Show less" : "See full breakdown"}
+                </Button>
+              </View>
+              <AppText variant="micro" muted>
+                {b.tax
+                  ? `Tax is worked out over a whole tax year, so a period's tax and take home are its share of your ${b.tax.taxYears.length ? `${b.tax.taxYears.map((k) => k.replace("-", "/")).join(" and ")} ` : ""}tax year estimate, in proportion to what you earn in it. A rough estimate, not financial advice.`
+                  : "Set your tax region in Profile to estimate tax and take home for this period."}
+              </AppText>
             </View>
-          ) : (
-            <View style={styles.stack3}>
-              {owed.slice(0, OWED_PREVIEW).map((sh) => (
-                <View key={sh.id} style={[styles.owed, { borderBottomColor: colors.border }]}>
-                  <View style={[styles.flex, styles.stack1]}>
-                    <AppText style={styles.medium}>{`${formatShortDate(sh.date)} · ${sh.employer || "No employer"}`}</AppText>
-                    <View style={styles.alignStart}>
-                      <StatusChip status={shiftStatus(sh, today) as Status} />
-                    </View>
-                  </View>
-                  <AppText style={styles.strong}>{formatAmount(sh.earnings)}</AppText>
+
+            <View style={styles.section}>
+              <SectionHeader title="Still owed" action={m.unpaidCount > 0 ? <AppText style={styles.strong}>{formatAmount(m.unpaid)}</AppText> : undefined} />
+              {m.unpaidCount === 0 ? (
+                <View style={styles.row}>
+                  <CheckCircle2 size={22} color={colors.success} />
+                  <AppText style={styles.flex}>{m.workedCount ? "Every shift worked in this period is marked as paid." : "Nothing owed in this period."}</AppText>
                 </View>
-              ))}
-              <Button variant="outline" iconRight={<ArrowRight size={18} color={colors.accentText} />} onPress={() => router.navigate("/work")}>
-                {owed.length > OWED_PREVIEW ? `Review all ${owed.length} in Work` : "Review in Work"}
+              ) : (
+                <View style={styles.stack3}>
+                  {owed.slice(0, OWED_PREVIEW).map((sh) => (
+                    <View key={sh.id} style={[styles.owed, { borderBottomColor: colors.border }]}>
+                      <View style={[styles.flex, styles.stack1]}>
+                        <AppText style={styles.medium}>{`${formatShortDate(sh.date)} · ${sh.employer || "No employer"}`}</AppText>
+                        <View style={styles.alignStart}>
+                          <StatusChip status={shiftStatus(sh, today) as Status} />
+                        </View>
+                      </View>
+                      <AppText style={styles.strong}>{formatAmount(sh.earnings)}</AppText>
+                    </View>
+                  ))}
+                  <Button variant="outline" iconRight={<ArrowRight size={18} color={colors.accentText} />} onPress={() => navigate("unpaid")}>
+                    {owed.length > OWED_PREVIEW ? `Review all ${owed.length} in Work` : "Review in Work"}
+                  </Button>
+                </View>
+              )}
+            </View>
+          </>
+        ) : (
+          <Card variant="tint">
+            <View style={styles.stack3}>
+              <AppText variant="h3" accessibilityRole="header">
+                {period ? `Nothing recorded for ${context}` : "Choose a period"}
+              </AppText>
+              <AppText muted>
+                {period
+                  ? "Shifts you work or plan in this period will show here, with what you earned and what you're owed."
+                  : kind === "custom"
+                    ? "Pick a start and end date to see your money for that range."
+                    : "Add a payday to a shift to see pay periods here."}
+              </AppText>
+              {kind === "week" || kind === "month" ? (
+                <Button variant="outline" onPress={() => setOffset((o) => o - 1)}>
+                  {kind === "week" ? "See last week" : "See last month"}
+                </Button>
+              ) : null}
+              <Button variant="tertiary" iconLeft={<Plus size={18} color={colors.accentText} />} onPress={addShift}>
+                Add a shift
               </Button>
             </View>
-          )}
-        </View>
+          </Card>
+        )}
 
         <TakeHome taxEstimate={taxEstimate} region={REGION_LABEL[profile?.tax_region ?? ""]} today={today} />
 

@@ -76,6 +76,9 @@ describe("Home", () => {
     expect(screen.getByText("Still marked unpaid")).toBeTruthy();
     expect(screen.getByText("from 1 completed shift")).toBeTruthy();
     expect(screen.getByText("What you've earned")).toBeTruthy();
+    // Review opens Work already filtered to the unpaid shifts.
+    await fireEvent.press(screen.getByText("Review unpaid shifts"));
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/work", params: { filter: "unpaid", at: expect.any(String) } });
   });
 
   it("welcomes a new user with no shifts", async () => {

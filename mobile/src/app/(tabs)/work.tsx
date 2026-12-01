@@ -49,7 +49,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 export default function WorkScreen() {
   const { colors } = useTheme();
   const toast = useToast();
-  const params = useLocalSearchParams<{ add?: string; shift?: string }>();
+  const params = useLocalSearchParams<{ add?: string; shift?: string; filter?: string; at?: string }>();
   const data = useUserData();
   const { shifts, shiftsLoaded, shiftsError, refreshShifts, profile, employers, addEmployer } = data;
   const today = londonClock(new Date()).date as string;
@@ -77,12 +77,20 @@ export default function WorkScreen() {
   // Requests from Home: open the form or a shift's details. Each request
   // carries a fresh value, so it is acted on once (state set during render,
   // the React pattern for responding to a changed prop).
-  const [handled, setHandled] = useState<{ add?: string; shift?: string }>({});
+  const [handled, setHandled] = useState<{ add?: string; shift?: string; at?: string }>({});
   if (params.add && params.add !== handled.add) {
     setHandled((h) => ({ ...h, add: params.add }));
     setEditing(null);
     setSaveError("");
     setFormOpen(true);
+  }
+  // "Review unpaid shifts" from Home, Zero or Money: the list, on Unpaid.
+  if (params.filter && params.at && params.at !== handled.at) {
+    setHandled((h) => ({ ...h, at: params.at }));
+    setView("list");
+    setFilter(params.filter);
+    setQuery("");
+    setSearchOpen(false);
   }
   if (params.shift && params.shift !== handled.shift) {
     setHandled((h) => ({ ...h, shift: params.shift }));

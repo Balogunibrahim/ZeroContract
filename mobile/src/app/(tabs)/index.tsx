@@ -3,7 +3,8 @@
 // know. Every figure comes from the user's shifts via lib/finance/home.js.
 import { useEffect, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useRouter } from "expo-router";
+import { useGo, UNPAID_INSIGHTS } from "@/features/useGo";
 import { Plus } from "lucide-react-native";
 import { Button, ErrorState, PageHeader, Screen } from "@/components/ui";
 import { useUserData } from "@/data/DataProvider";
@@ -25,14 +26,6 @@ import {
 import { space } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 
-// Where Zero's suggestions and the Home buttons lead. Adding and viewing
-// shifts live on Work (see go below).
-const ROUTES: Record<string, Href> = {
-  work: "/work",
-  money: "/money",
-  travel: "/work",
-  zero: "/zero",
-};
 
 /** London time, updated every minute so "In progress" and the greeting stay right. */
 function useClock(): Clock {
@@ -63,8 +56,9 @@ export default function HomeScreen() {
   }, [shifts, today, clock.minutes, weekStart]);
 
   // A fresh stamp each time, so Work opens the form for every tap.
-  const go = (target: string) =>
-    target === "addShift" ? router.navigate({ pathname: "/work", params: { add: String(Date.now()) } }) : router.navigate(ROUTES[target] ?? "/work");
+  const navigate = useGo();
+  // Zero's unpaid tips open Work on the Unpaid filter.
+  const go = (target: string) => navigate(UNPAID_INSIGHTS.has(data.insight.id) && target === "work" ? "unpaid" : target);
   const addShift = () => go("addShift");
   const retry = async () => {
     setRetrying(true);
@@ -102,10 +96,10 @@ export default function HomeScreen() {
                   </Button>
                 </>
               ) : (
-                <HomeNothingPlanned onAddShift={addShift} onSeePast={() => go("work")} />
+                <HomeNothingPlanned onAddShift={addShift} onSeePast={() => navigate("work")} />
               )}
               <ThisWeek week={data.week} />
-              <MoneyToChase unpaid={data.unpaid} onReview={() => go("work")} />
+              <MoneyToChase unpaid={data.unpaid} onReview={() => navigate("unpaid")} />
               {data.insight.id !== "no-shifts" ? <ZeroSays insight={data.insight} onAction={go} /> : null}
             </>
           )}
