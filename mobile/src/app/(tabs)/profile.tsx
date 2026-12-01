@@ -46,7 +46,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <PageHeader eyebrow="Account" title="Settings" />
+      <PageHeader title="Settings" />
 
       <Card onPress={() => setEditor("details")} accessibilityLabel={`${displayName}, ${email}. Edit profile`}>
         <View style={styles.identity}>

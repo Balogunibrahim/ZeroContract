@@ -35,5 +35,5 @@ export function Screen({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: pageX, paddingTop: space[4], paddingBottom: space[12], gap: sectionGap },
+  content: { flexGrow: 1, paddingHorizontal: pageX, paddingTop: space[2], paddingBottom: space[12], gap: sectionGap },
 });

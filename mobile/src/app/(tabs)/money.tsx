@@ -307,7 +307,7 @@ export default function MoneyScreen() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accentText} colors={[colors.accentText]} />}>
-      <PageHeader eyebrow="Earnings and pay" title="Money" />
+      <PageHeader title="Money" />
       {body}
     </Screen>
   );

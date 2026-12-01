@@ -26,7 +26,7 @@ export default function ZeroScreen() {
 
   return (
     <Screen>
-      <PageHeader eyebrow="Your money assistant" title="Zero" />
+      <PageHeader title="Zero" />
       {!shiftsLoaded ? <Skeleton height={140} /> : <ZeroSays insight={shown} onAction={go} />}
       <Card>
         <View style={styles.stack}>

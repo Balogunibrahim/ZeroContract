@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useGo, UNPAID_INSIGHTS } from "@/features/useGo";
+import { needsOnboarding, Onboarding } from "@/features/onboarding/Onboarding";
 import { Plus } from "lucide-react-native";
 import { Button, ErrorState, PageHeader, Screen } from "@/components/ui";
 import { useUserData } from "@/data/DataProvider";
@@ -40,7 +41,10 @@ function useClock(): Clock {
 export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { shifts, shiftsLoaded, shiftsError, refreshShifts, profile } = useUserData();
+  const { shifts, shiftsLoaded, shiftsError, refreshShifts, profile, employers, addEmployer, saveProfile } = useUserData();
+  // First run setup, once, for a brand new account (closed for this visit when skipped).
+  const [setupClosed, setSetupClosed] = useState(false);
+  const showSetup = shiftsLoaded && !setupClosed && needsOnboarding(profile, shifts.length, employers.length);
   const clock = useClock();
   const today = clock.date;
   const weekStart = profile?.settings?.weekStart || "Mon";
@@ -105,6 +109,9 @@ export default function HomeScreen() {
           )}
         </View>
       )}
+      {showSetup ? (
+        <Onboarding profile={profile} addEmployer={addEmployer} saveProfile={saveProfile} onAddShift={addShift} onClose={() => setSetupClosed(true)} />
+      ) : null}
     </Screen>
   );
 }

@@ -18,7 +18,11 @@ export function SectionHeader({ eyebrow, title, description, action }: { eyebrow
   );
 }
 
-/** Screen title block: eyebrow and the screen's one top level heading. */
+/**
+ * Screen title block: the screen's one top level heading. Tabs drop the
+ * eyebrow (the tab bar already names the screen) so content starts higher;
+ * Home keeps it for the date.
+ */
 export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: ReactNode }) {
   return (
     <View style={[styles.row, styles.page]}>
@@ -34,5 +38,5 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: space[3] },
   text: { flex: 1, gap: space[1], minWidth: 0 },
-  page: { marginBottom: space[2] },
+  page: { marginBottom: 0, minHeight: 44 },
 });

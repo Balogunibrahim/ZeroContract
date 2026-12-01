@@ -10,8 +10,10 @@ import { useLocalSearchParams } from "expo-router";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react-native";
 import { AppText, Button, ChipGroup, EmptyState, ErrorState, IconButton, Input, Metric, MetricRow, PageHeader, Screen, SectionHeader, Skeleton, StatusChip, useToast } from "@/components/ui";
 import { useUserData, type ChangeResult, type Shift } from "@/data/DataProvider";
+import * as haptics from "@/lib/haptics";
 import { FILTERS, formatAmount, formatHours, formatShortDate, londonClock, newId, weekView, workSections } from "@/shared";
 import { ShiftRow } from "@/features/work/ShiftRow";
+import { CalendarView } from "@/features/work/CalendarView";
 import { ShiftDetails } from "@/features/work/ShiftDetails";
 import { ShiftForm, type ShiftFormValues } from "@/features/work/ShiftForm";
 import { space } from "@/theme/tokens";
@@ -20,6 +22,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 const VIEWS = [
   { id: "list", label: "List" },
   { id: "week", label: "Week" },
+  { id: "calendar", label: "Calendar" },
 ] as const;
 const COMPLETED_STEP = 10;
 const REFRESH_ERROR = "Couldn't refresh your shifts. Your change was saved; check your connection.";
@@ -55,7 +58,7 @@ export default function WorkScreen() {
   const today = londonClock(new Date()).date as string;
   const weekStart = profile?.settings?.weekStart || "Mon";
 
-  const [view, setView] = useState<"list" | "week">("list");
+  const [view, setView] = useState<"list" | "week" | "calendar">("list");
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [completedLimit, setCompletedLimit] = useState(COMPLETED_STEP);
@@ -68,6 +71,7 @@ export default function WorkScreen() {
   };
 
   const [formOpen, setFormOpen] = useState(false);
+  const [addDate, setAddDate] = useState<string | null>(null);
   const [editing, setEditing] = useState<Shift | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -82,6 +86,7 @@ export default function WorkScreen() {
     setHandled((h) => ({ ...h, add: params.add }));
     setEditing(null);
     setSaveError("");
+    setAddDate(null);
     setFormOpen(true);
   }
   // "Review unpaid shifts" from Home, Zero or Money: the list, on Unpaid.
@@ -120,9 +125,12 @@ export default function WorkScreen() {
     const r = await data.setShiftPaid(s.id, !s.paid);
     setBusyId(null);
     report(r, () => void togglePaid(s, undo));
+    if (!r.error && !undo) haptics.tap(); // an undo
     // A wrong tap is easy to make, so every change offers an undo.
     if (!r.error && !r.refreshError && undo) {
       const back = { ...s, paid: !s.paid };
+      if (s.paid) haptics.tap();
+      else haptics.success();
       toast.show(s.paid ? "Marked as unpaid." : "Marked as paid.", { tone: "success", action: { label: "Undo", run: () => void togglePaid(back, false) } });
     }
   };
@@ -134,11 +142,13 @@ export default function WorkScreen() {
     report(r, () => void remove(s));
     if (!r.error) {
       setDetailId(null);
+      haptics.warning();
       toast.show("Shift deleted.");
     }
   };
 
-  const openAdd = () => {
+  const openAdd = (date?: string) => {
+    setAddDate(date ?? null);
     setEditing(null);
     setSaveError("");
     setFormOpen(true);
@@ -160,7 +170,10 @@ export default function WorkScreen() {
       return;
     }
     if (r.refreshError) toast.show(REFRESH_ERROR, { tone: "danger", action: { label: "Refresh", run: () => void refreshShifts() } });
-    else toast.show(editing ? "Shift updated." : "Shift added.", { tone: "success" });
+    else {
+      haptics.success();
+      toast.show(editing ? "Shift updated." : "Shift added.", { tone: "success" });
+    }
     // Remember a new employer so it's offered next time (web behaviour).
     const name = String(r.row?.employer ?? form.employer ?? "").trim();
     const rate = Number(r.row?.rate ?? form.rate);
@@ -189,7 +202,19 @@ export default function WorkScreen() {
         icon={<CalendarDays size={26} color={colors.accentText} />}
         title="No shifts yet"
         description="Add your first shift to plan your week and see what you'll earn."
-        action={<Button onPress={openAdd} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add shift</Button>}
+        action={<Button onPress={() => openAdd()} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add shift</Button>}
+      />
+    );
+  } else if (view === "calendar") {
+    body = (
+      <CalendarView
+        shifts={shifts}
+        today={today}
+        weekStart={weekStart}
+        busyId={busyId}
+        onOpen={(s) => setDetailId(s.id)}
+        onTogglePaid={togglePaid}
+        onAdd={(date) => openAdd(date)}
       />
     );
   } else if (view === "week") {
@@ -318,9 +343,8 @@ export default function WorkScreen() {
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accentText} colors={[colors.accentText]} />}>
       <PageHeader
-        eyebrow="Shifts and calendar"
         title="Work"
-        action={<Button onPress={openAdd} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add shift</Button>}
+        action={<Button onPress={() => openAdd()} iconLeft={<Plus size={18} color={colors.onAccent} />}>Add shift</Button>}
       />
       {shiftsLoaded && shifts.length ? (
         <ChipGroup label="View" value={view} options={VIEWS} onChange={setView} />
@@ -342,6 +366,7 @@ export default function WorkScreen() {
       {formOpen && shiftsLoaded ? (
         <ShiftForm
           editingShift={editing}
+          initialDate={addDate}
           shifts={shifts}
           employers={employers}
           today={today}

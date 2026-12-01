@@ -66,6 +66,7 @@ export function ShiftEstimate({ hours, rate, travel }: { hours: number; rate: nu
 
 export function ShiftForm({
   editingShift,
+  initialDate,
   shifts,
   employers,
   today,
@@ -75,6 +76,8 @@ export function ShiftForm({
   onClose,
 }: {
   editingShift: Shift | null;
+  /** A new shift's date, when it was added from a day on the calendar. */
+  initialDate?: string | null;
   shifts: Shift[];
   employers: Employer[];
   today: string;
@@ -87,7 +90,9 @@ export function ShiftForm({
   const editing = !!editingShift;
   const lastWorkAddress = useMemo(() => [...shifts].reverse().find((s) => s.workAddress)?.workAddress ?? "", [shifts]);
   const [form, setForm] = useState<ShiftFormValues>(() =>
-    editing ? formFromShift(editingShift) : initialNewShift({ shifts, employers, today, lastWorkAddress }),
+    editing
+      ? formFromShift(editingShift)
+      : { ...initialNewShift({ shifts, employers, today, lastWorkAddress }), ...(initialDate ? { date: initialDate } : {}) },
   );
   const touched = useRef(new Set<string>());
   const recent = useMemo(() => recentEmployers(shifts, employers, 4) as { name: string; rate: number }[], [shifts, employers]);
